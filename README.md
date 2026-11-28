@@ -4,6 +4,7 @@ The [results](results/) use BB(n,k) for n states and k symbols, or BB(n) for bin
 
 ## Highlights
 
+- An eight-state binary machine gives lower bounds for both final ones and moves using Pavel Kropitz’s seven-state evaluator. [Paper](results/bb-8-2/rank56.pdf) · [Machine table and verification](support/verification/bb-8-2/rank56/)
 - With at most one left-moving nonhalting instruction in its table, a 7-state binary machine that halts from blank takes fewer than $2^{251}$ steps, even if it uses that instruction repeatedly. [Running-time bound](results/families/one-left.pdf)
 - For both binary Bigfoot and Jacobzheng’s machine, every context-free language of marked tapes that contains the whole run from blank also contains a configuration from which the machine halts. [Context-free tape separators](results/bb-7-2/certificate-barriers.pdf)
 
@@ -49,6 +50,12 @@ The [results](results/) use BB(n,k) for n states and k symbols, or BB(n) for bin
 | [Two tape-restoring detours](results/bb-7-2/restoring-detours.pdf) | Deleting two helper states reduces 721 machines from a historical BB(7) holdout list to 33 five-state nonhalters. |
 
 [Jacobzheng verification code](support/verification/bb-7-2/jacobzheng/) · [Seven-to-five-state reduction data](support/data/bb-7-2/restoring-detours/)
+
+## BB(8)
+
+| Paper | Result |
+|---|---|
+| [Busy Beaver lower bounds for Σ(8) and S(8)](results/bb-8-2/rank56.pdf) | The machine halts from blank with $W^{[3]}(56)<\sigma<W^{[3]}(57)$ ones and takes at least $\sigma$ moves. Ketchersid’s M8 takes fewer than $W^{[3]}(13)$ moves on the same scale, where $[3]$ denotes iteration. [Machine table and verification](support/verification/bb-8-2/rank56/) |
 
 ## Machine families
 
