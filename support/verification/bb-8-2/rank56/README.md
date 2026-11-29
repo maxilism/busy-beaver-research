@@ -20,6 +20,16 @@ In a separate simulator, after 35,243 moves the head should scan 0 in A at +227.
 
 The seven-state evaluator is the third of Pavel Kropitz’s machines in the wiki’s Top Halters table at revision 11820. The eight-state construction reaches 56 separators from blank. AI assisted the search, proof development and internal review. [BB(7) wiki](https://wiki.bbchallenge.org/wiki/BB%287%29?oldid=11820#Top_Halters)
 
+## Check the running time
+
+The rank-56 machine takes more than $\sigma^2/2$ moves to reach Z, where $\sigma$ is its final number of ones. From this directory, use Python 3.10 or later and Lean 4.36.0 to check the move count from blank. [Follow-up note](../../../../results/bb-8-2/rank56-time.pdf)
+
+```sh
+python3 -B verify.py Clock
+```
+
+The last line should read `Verified Clock from 35 source modules.` The theorem `PublishedClock.rank56_time` gives the exact first halting time `totalClock 27 2` and proves the inequality for the population at that time. The recurrence counts the final move into Z. [Main theorem](lean/Clock.lean) · [Exact recurrence](lean/FullClock.lean) · [Durations of the last rewrites](lean/ExactSuffix.lean)
+
 ## Check the M8 running-time bound in Coq
 
 The Coq theorem concerns the earlier M8 machine. If its halt tape has $N$ ones, its running time, counting one final move at H1, is at most $16N\,2^{2N}$ and strictly below $W^{[3]}(13)$. The proof uses Ketchersid’s M8 simulation and BusyCoq’s tape semantics. For each of Ketchersid’s five C04 transitions, `C04Density.v` proves that the word on the far side of the head stays at least half ones. [Coq theorem](coq/M8ReachedTime.v) · [C04 transitions](https://github.com/jeff87654/busy-beaver/blob/b272f40957556e4f201038e18ba1aa89650bc447/BB9/verify_c04/fgh/Exact.v#L104-L161)

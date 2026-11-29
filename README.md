@@ -56,6 +56,7 @@ The [results](results/) use BB(n,k) for n states and k symbols, or BB(n) for bin
 | Paper | Result |
 |---|---|
 | [Busy Beaver lower bounds for Σ(8) and S(8)](results/bb-8-2/rank56.pdf) | The machine halts from blank with $W^{[3]}(56)<\sigma<W^{[3]}(57)$ ones and takes at least $\sigma$ moves. Ketchersid’s M8 takes fewer than $W^{[3]}(13)$ moves on the same scale, where $[3]$ denotes iteration. [Machine table and verification](support/verification/bb-8-2/rank56/) |
+| [An improved lower bound for S(8,2) from the rank-56 machine](results/bb-8-2/rank56-time.pdf) | Its first halting time $T$ satisfies $S(8,2)\ge T>\sigma^2/2$, where $\sigma$ is its final number of ones. A recurrence gives the exact move count. [Lean verification](support/verification/bb-8-2/rank56/#check-the-running-time) |
 
 ## Machine families
 
