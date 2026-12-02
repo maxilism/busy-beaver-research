@@ -44,6 +44,14 @@ The [cubic helix checker](../verification/bb-5-2/cubic-helix/) regenerates the s
 python3 support/verification/bb-5-2/cubic-helix/check-dfa.py
 ```
 
+## BB(5,5)
+
+The [mixed-counter verification package](../verification/bb-5-5/mixed-counter/) checks the blank-tape halt and nonzero count in Lean 4.36.0. It also checks the comparison machine’s clock bound under the schedule derived in the [paper](../../results/bb-5-5/mixed-counter.pdf).
+
+```sh
+(cd support/verification/bb-5-5/mixed-counter && ./verify.sh)
+```
+
 ## BB(6)
 
 For #184, the script compares the arithmetic updates with the published return rule on a finite grid and checks consecutive runs of updates from the blank launch. The options below give a short run.

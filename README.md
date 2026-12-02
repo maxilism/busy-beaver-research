@@ -28,6 +28,12 @@ The [results](results/) use BB(n,k) for n states and k symbols, or BB(n) for bin
 | [Regular separation for the cubic helix](results/bb-5-2/cubic-helix.pdf) | For machine 4817065, a regular language contains the blank orbit and excludes every configuration that eventually halts. No such regular language is closed under machine steps. [Automaton, proofs, and checks](support/verification/bb-5-2/cubic-helix/) |
 | [The state cost of bounded induction for a five-state cubic helix](results/bb-5-2/cubic-helix-state-complexity.pdf) | For machine 4817065, separating the blank orbit from all eventually halting configurations takes $\Theta(W)$ states for both deterministic and nondeterministic finite automata when step closure is required from every accepted source of span at most $W$. |
 
+## BB(5,5)
+
+| Paper | Result |
+|---|---|
+| [A lower bound for the five-state, five-symbol Busy Beaver problem](results/bb-5-5/mixed-counter.pdf) | A machine halts from blank with more than $2 f_{\omega+3}(2)$ nonzero cells. A second machine differing in two transitions halts in fewer than $f_{\omega+3}(2)$ steps. [Lean proofs and replay instructions](support/verification/bb-5-5/mixed-counter/) |
+
 ## BB(6)
 
 | Paper | Result |
