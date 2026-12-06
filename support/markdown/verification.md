@@ -87,6 +87,12 @@ The [BB(22) and BB(23) Hydra reflection package](../verification/bb-x-2/hydra-22
 (cd support/verification/bb-x-2/hydra-22-23 && ./verify.sh)
 ```
 
+The [BB(25, 26, 28, 29, 31, 32) LPrSS self-reflection package](../verification/bb-x-2/lprss-reflect-25-32/) checks all six canonical `1RB`-TNF tables (`LPRSS25_F2`, `LPRSS26_F4`, `LPRSS28_F2`, `LPRSS29_F4`, `LPRSS31_F2`, `LPRSS32_F4`), `23 + 4d` core bisimulation, global `min_pos >= -2` left-wall invariance, blank-tape boots, all-$K \ge 2$ `J = 9` reflection laws, all-$K \ge 0$ framed halts, and concrete `1,629`-step Pass 1 + Visit 1 on `LPRSS26_F4` in Lean 4.36.0 (`124` theorems total, `87` audited) alongside a standard-library Python verifier (including exact rational bounds for $d \in \{2, 3, 4\}$ and the $d = 5$ extension):
+
+```sh
+(cd support/verification/bb-x-2/lprss-reflect-25-32 && ./verify.sh)
+```
+
 ## One-sided two-state machines
 
 The [proof bundle](../verification/families/two-state-halting-times/proof-bundle.zip) contains the rational certificates and the partition of all 4,096 tables. The [independent replay](../verification/families/two-state-halting-times/independent-replay.zip) reconstructs the partition and checks the time bounds. Extract the archives into **separate** directories: each has its own `two-state/` directory.
