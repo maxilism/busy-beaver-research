@@ -1,0 +1,47 @@
+(*%sha256 540b4baf32ea21a97ccaa5551752580de62fca91bce586ab943efaeca5fc7aae *)
+(* Mixed-source Coq module. Includes and adapts work from jeff87654/busy-beaver
+   at 830ef24141c48b7e779e4d8a024440ea6e36c26f. For credits and terms, see
+   support/verification/lib/SOURCES.md. No whole-module authorship or license is claimed. *)
+From BusyCoq Require Export Individual.
+From New18 Require Export BB182.
+
+(*%include BB18/verify/multifile/Individual182.v 4:13 *)
+
+(* Explicit notations for all 18 states so [{{Q}}>] etc. remain unambiguous
+   even when identifiers like [Q], [L], [R], [O], [C], [F], [G], [H], [U] are in scope. *)
+Notation "l '{{A}}>'  r" := (l {{New18.BB182.A}}> r) (at level 30).
+Notation "l '<{{A}}' r"  := (l <{{New18.BB182.A}} r) (at level 30).
+Notation "l '{{B}}>'  r" := (l {{New18.BB182.B}}> r) (at level 30).
+Notation "l '<{{B}}' r"  := (l <{{New18.BB182.B}} r) (at level 30).
+Notation "l '{{C}}>'  r" := (l {{New18.BB182.C}}> r) (at level 30).
+Notation "l '<{{C}}' r"  := (l <{{New18.BB182.C}} r) (at level 30).
+Notation "l '{{D}}>'  r" := (l {{New18.BB182.D}}> r) (at level 30).
+Notation "l '<{{D}}' r"  := (l <{{New18.BB182.D}} r) (at level 30).
+Notation "l '{{E}}>'  r" := (l {{New18.BB182.E}}> r) (at level 30).
+Notation "l '<{{E}}' r"  := (l <{{New18.BB182.E}} r) (at level 30).
+Notation "l '{{F}}>'  r" := (l {{New18.BB182.F}}> r) (at level 30).
+Notation "l '<{{F}}' r"  := (l <{{New18.BB182.F}} r) (at level 30).
+Notation "l '{{G}}>'  r" := (l {{New18.BB182.G}}> r) (at level 30).
+Notation "l '<{{G}}' r"  := (l <{{New18.BB182.G}} r) (at level 30).
+Notation "l '{{H}}>'  r" := (l {{New18.BB182.H}}> r) (at level 30).
+Notation "l '<{{H}}' r"  := (l <{{New18.BB182.H}} r) (at level 30).
+Notation "l '{{I}}>'  r" := (l {{New18.BB182.I}}> r) (at level 30).
+Notation "l '<{{I}}' r"  := (l <{{New18.BB182.I}} r) (at level 30).
+Notation "l '{{J}}>'  r" := (l {{New18.BB182.J}}> r) (at level 30).
+Notation "l '<{{J}}' r"  := (l <{{New18.BB182.J}} r) (at level 30).
+Notation "l '{{K}}>'  r" := (l {{New18.BB182.K}}> r) (at level 30).
+Notation "l '<{{K}}' r"  := (l <{{New18.BB182.K}} r) (at level 30).
+Notation "l '{{L}}>'  r" := (l {{New18.BB182.L}}> r) (at level 30).
+Notation "l '<{{L}}' r"  := (l <{{New18.BB182.L}} r) (at level 30).
+Notation "l '{{M}}>'  r" := (l {{New18.BB182.M}}> r) (at level 30).
+Notation "l '<{{M}}' r"  := (l <{{New18.BB182.M}} r) (at level 30).
+Notation "l '{{N}}>'  r" := (l {{New18.BB182.N}}> r) (at level 30).
+Notation "l '<{{N}}' r"  := (l <{{New18.BB182.N}} r) (at level 30).
+Notation "l '{{O}}>'  r" := (l {{New18.BB182.O}}> r) (at level 30).
+Notation "l '<{{O}}' r"  := (l <{{New18.BB182.O}} r) (at level 30).
+Notation "l '{{P}}>'  r" := (l {{New18.BB182.P}}> r) (at level 30).
+Notation "l '<{{P}}' r"  := (l <{{New18.BB182.P}} r) (at level 30).
+Notation "l '{{Q}}>'  r" := (l {{New18.BB182.Q}}> r) (at level 30).
+Notation "l '<{{Q}}' r"  := (l <{{New18.BB182.Q}} r) (at level 30).
+Notation "l '{{R}}>'  r" := (l {{New18.BB182.R}}> r) (at level 30).
+Notation "l '<{{R}}' r"  := (l <{{New18.BB182.R}} r) (at level 30).

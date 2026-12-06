@@ -1,0 +1,15 @@
+# Namespace, source directory, modules in compile order.
+BB8 upstream:BB17/verify_j17/multifile BB162 Individual162 BB172 Individual172 JZ_UB
+New18 ../r4-5d/proof BB182 Individual182 BB18_R4_5D
+BB8 machines BB16_G6 BB16_G6_cmp G45Q16 G45Q17 Compare45 Ceiling45
+Historical historical BB16_G6_S BB17_G12 BB17_G12_cmp BB17_G12_S
+Cert cert Raw Physical
+Historical historical History
+Disk disk Poly ModPoly Checker Tables Sound Laws
+Base base Low
+High high Higher
+Finish finish Final
+Cert cert Residue Champions
+Predecessors upstream:BB17/verify_j17/multifile BB16_J16_w2 BB17_J17_w2_champ
+Published comparisons PredecessorOrder
+theorems Cert.Residue.residue45 Cert.Champions.blank_productivity_order Published.PredecessorOrder.named_predecessors

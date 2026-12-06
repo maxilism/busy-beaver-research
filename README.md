@@ -68,8 +68,14 @@ The [results](results/) use BB(n,k) for n states and k symbols, or BB(n) for bin
 
 ## BB(x,2)
 
-- $\Sigma(10,2)>\sigma(\mathrm{n1})$. [Note](results/bb-x-2/ten-parity.pdf) · [Tape verification](support/verification/bb-10-2/ten-parity/)
-- $\sigma(\mathrm{C4}_D)>\sigma(\mathrm{C4}_A)$, where the subscript denotes the initial state. [Note](results/bb-x-2/c4-start-d.pdf) · [Coq proof](support/verification/bb-11-2/c4-start-d/)
+[Papers](results/bb-x-2/) · [Verification](support/verification/bb-x-2/)
+
+- $\Sigma(10,2)>\sigma(\mathrm{n1})$. [Note](results/bb-x-2/ten-parity.pdf) · [Tape verification](support/verification/bb-x-2/ten-parity/)
+- $\sigma(\mathrm{C4}_D)>\sigma(\mathrm{C4}_A)$, where the subscript denotes the initial state. [Note](results/bb-x-2/c4-start-d.pdf) · [Coq proof](support/verification/bb-x-2/c4-start-d/)
+
+- **15 states:** On a blank tape, W2 leaves more ones than `J15_fw13` and exceeds the four-loop `M14_fw3x4` count by at least two. [Note](results/bb-x-2/w2.pdf) · [Coq proof](support/verification/bb-x-2/w2/)
+- **16 and 17 states:** G45Q16 leaves more ones than `J16_w2`, `J17_champ`, G6 and G12. G45Q17 leaves at least four more ones than G45Q16. [Note](results/bb-x-2/g45.pdf) · [Coq proof](support/verification/bb-x-2/g45/)
+- **18 states:** R4-5D leaves more ones than roromachine14 and R18c. Its `0RB` twin leaves the same count in one more step. [Note](results/bb-x-2/r4-5d.pdf) · [Coq proof](support/verification/bb-x-2/r4-5d/)
 
 ## Machine families
 

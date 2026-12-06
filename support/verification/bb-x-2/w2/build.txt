@@ -1,0 +1,6 @@
+# Namespace, source directory, modules in compile order.
+BB8 upstream:BB14/verify_m14_fw3x4/multifile BB142 Individual142 BB14_M14_fw3x4
+BB8 upstream:BB15/verify/multifile BB152 Individual152 BB15_J15_fw13
+BB8 upstream:BB17/verify_j17/multifile JZ_UB
+BB8 proof BB15_W2 BB15_W2_S BB15_W2_cmp Macro Phases Threshold Join Joined14 Joined15
+theorems BB8.Joined14.both_blank_scores BB8.Joined15.both_blank_scores BB8.BB15_W2_S.twin_W9_J15_w2_S

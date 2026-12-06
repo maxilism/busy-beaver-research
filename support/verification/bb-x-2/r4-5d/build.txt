@@ -1,0 +1,4 @@
+# Namespace, source directory, modules in compile order.
+BB8 upstream:BB19/verify_j19sq/multifile BB182 Individual182 BB192 Individual192 BB202 Individual202 JZ_UB BB18_R18c BB20_JZ20 BB19_J19_w2_sq BB19_J19sq_cmp
+New18 proof BB182 Individual182 BB18_R4_5D Joined18
+theorems New18.Joined18.beats_R18c_blank New18.BB18_R4_5D.beats_BB18_roromachine14_exact New18.BB18_R4_5D.twin_0RB_strict_steps

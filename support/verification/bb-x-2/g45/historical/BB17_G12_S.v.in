@@ -1,0 +1,695 @@
+(*%sha256 08fe77e08a41a68058ff4bccdf204becda3701c3eaf8c520fa08e1cbbb237c02 *)
+(* Mixed-source Coq module. Includes and adapts work from jeff87654/busy-beaver
+   at 830ef24141c48b7e779e4d8a024440ea6e36c26f. For credits and terms, see
+   support/verification/lib/SOURCES.md. No whole-module authorship or license is claimed. *)
+(* machine: 0LI1RC_1LG1LB_0LD1LG_0RE1LD_0RP1RL_1RA1RF_1LH0LB_1RF0RN_1LJ1LI_0LK1RI_1RC1RE_0RL0RF_0LG0RN_1RZ1RO_1LQ1RM_0LP0RO_0LI0LJ *)
+From BB8 Require Import Individual172. From Historical Require Import BB17_G12.
+From Historical Require BB17_G12_cmp. From BB8 Require JZ_UB.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 3:5 *)
+Ltac Zify.zify_pre_hook ::= idtac.
+Opaque h hc Gk G ho hoc f f_omega f_wk f_w2.
+
+(** * Formal Synchronized Bisimulation & Activity Upgrade Proof for W10_BB17_G12_S
+    Historical 17-state activity twin (17 states, 2 symbols, canonical blank A@0):
+      0LI1RC_1LG1LB_0LD1LG_0RE1LD_0RP1RL_1RA1RF_1LH0LB_1RF0RN_1LJ1LI_0LK1RI_1RC1RE_0RL0RF_0LG0RN_1RZ1RO_1LQ1RM_0LP0RO_0LI0LJ
+    Differs from W10_BB17_G12 [BB17_G12.tm] in exactly 3 pairwise-disjoint slots (all 34/34 slots live):
+      J1  : 1LI -> 1RI  (+2 steps/visit via I1=1LI -> I1=1LI whenever cell right of [J:1] is 1, guaranteed by I0=1LJ)
+      K0  : 1RL -> 1RC  (+4 steps/visit via C0=0LD -> D1=1LD -> D0=0RE -> E1=1RL whenever 0 [K:0] 0 at left edge)
+      QQ1 : 0LE -> 0LJ  (+2 steps/visit via J0=0LK -> K1=1RE whenever 1 0 [QQ:1] r, guaranteed by O0=1LQ)
+
+    Boot lengths: CO 5 [13; 1; 1] at 313 vs 283 (+30), CO 44 [12; 1; 1] at 1089 vs 1051 (+38),
+    plus +k^2 + k + 6 on EX (3k+1) and +2/#J1 + 4/#K0 across R0, R1, OEX, EX (3k+2).
+
+    We prove, with zero axioms (Closed under the global context):
+      - [twin_W10_BB17_G12_S]       : both W10_BB17_G12 and W10_BB17_G12_S halt from blank c0 on the EXACT SAME
+                                      halted configuration [Hc j] (identical Sigma = N + 1 = 2*j + 3 with
+                                      N > f_(omega*2)(f_omega^10(f_15(2)))), while S1 < S2!
+      - [halt_S]                    : halts tmS c0
+      - [sigma_lower_bound_S]       : all 4 FGH lower bounds up to f_w2 (iter 10 f_omega (f 15 2)) < N for tmS
+      - [beats_W9_BB16_G6_S_exact]  : exact score dominance of tmS over W9_BB16_G6 (with S1 < S2)
+      - [beats_J17_S_exact]         : exact score dominance of tmS over J17_champ (with S1 < S2)
+      - [beats_J16_S_exact]         : exact score dominance of tmS over J16_w2 (with S1 < S2)
+*)
+
+Definition tmS : TM := fun '(q, s) =>
+  match q, s with
+  | A, 0 => Some (0, TM.L, I)       | A, 1 => Some (1, TM.R, C)
+  | B, 0 => Some (1, TM.L, BB172.G) | B, 1 => Some (1, TM.L, B)
+  | C, 0 => Some (0, TM.L, D)       | C, 1 => Some (1, TM.L, BB172.G)
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 37:39 B=A *)
+  | BB172.G, 0 => Some (1, TM.L, H) | BB172.G, 1 => Some (0, TM.L, B)
+  | H, 0 => Some (1, TM.R, F)       | H, 1 => Some (0, TM.R, N)
+  | I, 0 => Some (1, TM.L, J)       | I, 1 => Some (1, TM.L, I)
+  | J, 0 => Some (0, TM.L, K)       | J, 1 => Some (1, TM.R, I)
+  | K, 0 => Some (1, TM.R, C)       | K, 1 => Some (1, TM.R, E)
+  | L, 0 => Some (0, TM.R, L)       | L, 1 => Some (0, TM.R, F)
+  | M, 0 => Some (0, TM.L, BB172.G) | M, 1 => Some (0, TM.R, N)
+  | N, 0 => None                    | N, 1 => Some (1, TM.R, O)
+  | O, 0 => Some (1, TM.L, QQ)      | O, 1 => Some (1, TM.R, M)
+  | P, 0 => Some (0, TM.L, P)       | P, 1 => Some (0, TM.R, O)
+  | QQ, 0 => Some (0, TM.L, I)      | QQ, 1 => Some (0, TM.L, J)
+  end.
+
+Lemma multistep_evstep : forall (M : TM) n c c',
+  multistep M n c c' -> c -[ M ]->* c'.
+Proof.
+  intros M n c c' H. induction H.
+  - apply evstep_refl.
+  - eapply evstep_step; eassumption.
+Qed.
+
+(** ** Synchronized step-counting simulation relations *)
+Definition sim_ge (c c' : Q * tape) : Prop :=
+  exists n1 n2, (n1 <= n2)%nat /\ multistep tm n1 c c' /\ multistep tmS n2 c c'.
+
+Definition sim_gt (c c' : Q * tape) : Prop :=
+  exists n1 n2, (n1 < n2)%nat /\ multistep tm n1 c c' /\ multistep tmS n2 c c'.
+
+Lemma sim_ge_refl : forall c, sim_ge c c.
+Proof. intros c. exists 0%nat, 0%nat. repeat split; auto. Qed.
+
+Lemma sim_ge_refl' : forall c c', c = c' -> sim_ge c c'.
+Proof. intros c c' ->. apply sim_ge_refl. Qed.
+
+Lemma sim_ge_trans : forall c1 c2 c3, sim_ge c1 c2 -> sim_ge c2 c3 -> sim_ge c1 c3.
+Proof.
+  intros c1 c2 c3 (n1 & n2 & Hle & H1 & H2) (m1 & m2 & Hle' & H1' & H2').
+  exists (n1 + m1)%nat, (n2 + m2)%nat.
+  repeat split; [lia | eapply multistep_trans; eauto | eapply multistep_trans; eauto].
+Qed.
+
+Lemma sim_gt_ge : forall c1 c2 c3, sim_gt c1 c2 -> sim_ge c2 c3 -> sim_gt c1 c3.
+Proof.
+  intros c1 c2 c3 (n1 & n2 & Hlt & H1 & H2) (m1 & m2 & Hle & H1' & H2').
+  exists (n1 + m1)%nat, (n2 + m2)%nat.
+  repeat split; [lia | eapply multistep_trans; eauto | eapply multistep_trans; eauto].
+Qed.
+
+Lemma sim_ge_gt : forall c1 c2 c3, sim_ge c1 c2 -> sim_gt c2 c3 -> sim_gt c1 c3.
+Proof.
+  intros c1 c2 c3 (n1 & n2 & Hle & H1 & H2) (m1 & m2 & Hlt & H1' & H2').
+  exists (n1 + m1)%nat, (n2 + m2)%nat.
+  repeat split; [lia | eapply multistep_trans; eauto | eapply multistep_trans; eauto].
+Qed.
+
+Lemma sim_gt_weaken : forall c1 c2, sim_gt c1 c2 -> sim_ge c1 c2.
+Proof.
+  intros c1 c2 (n1 & n2 & Hlt & H1 & H2). exists n1, n2. repeat split; [lia | exact H1 | exact H2].
+Qed.
+
+Lemma sim_ge_same : forall c c', c -[ tm ]-> c' -> c -[ tmS ]-> c' -> sim_ge c c'.
+Proof.
+  intros c c' H1 H2. exists 1%nat, 1%nat.
+  repeat split; [lia | eapply multistep_S; [exact H1 | apply multistep_0]
+                     | eapply multistep_S; [exact H2 | apply multistep_0]].
+Qed.
+
+Ltac sim_follow H := eapply sim_ge_trans; [eapply H |].
+Ltac sim_step := eapply sim_ge_trans; [eapply sim_ge_same; [prove_step | prove_step] |];
+  cbn [move_left move_right Streams.hd Streams.tl]; repeat rewrite <- const_unfold.
+Ltac sim_exec := repeat (apply sim_ge_refl || sim_step).
+Ltac sim_finish := apply sim_ge_refl'; norm_nat; align_tape; repeat rewrite <- const_unfold; try reflexivity; lia_refl.
+
+(** ** The 3 Exact Syntactic Local Bisimulation Detours *)
+
+(** Detour 1 (J1: 1LI -> 1RI): +2 steps whenever cell right of [J:1] is 1 (syntactic via I0=1LJ). *)
+Lemma detour_J1 : forall l r,
+  sim_gt (1 >> l <{{J}} (1 >> r)) (l <{{I}} (1 >> 1 >> r)).
+Proof.
+  intros l r. exists 1%nat, 3%nat. repeat split; [lia | |].
+  - eapply multistep_S; [prove_step | apply multistep_0].
+  - do 3 (eapply multistep_S; [prove_step |]). apply multistep_0.
+Qed.
+
+Lemma detour_J1_ge : forall l r,
+  sim_ge (1 >> l <{{J}} (1 >> r)) (l <{{I}} (1 >> 1 >> r)).
+Proof. intros. apply sim_gt_weaken, detour_J1. Qed.
+
+(** Detour 2 (K0: 1RL -> 1RC): +4 steps whenever 0 [K:0] 0 (left blank edge + right 0 via J0=0LK). *)
+Lemma detour_K0 : forall l r,
+  sim_gt ((0 >> 0 >> l) <{{K}} (0 >> r)) ((1 >> 0 >> l) {{L}}> (0 >> r)).
+Proof.
+  intros l r. exists 1%nat, 5%nat. repeat split; [lia | |].
+  - eapply multistep_S; [prove_step | apply multistep_0].
+  - do 5 (eapply multistep_S; [prove_step |]). apply multistep_0.
+Qed.
+
+Lemma detour_K0_const : forall r,
+  sim_gt (const 0 <{{K}} (0 >> r)) ((1 >> const 0) {{L}}> (0 >> r)).
+Proof.
+  intros r. pose proof (detour_K0 (const 0) r) as H.
+  rewrite <- !const_unfold in H. exact H.
+Qed.
+
+Lemma detour_K0_const_ge : forall r,
+  sim_ge (const 0 <{{K}} (0 >> r)) ((1 >> const 0) {{L}}> (0 >> r)).
+Proof. intros. apply sim_gt_weaken, detour_K0_const. Qed.
+
+(** Detour 3 (QQ1: 0LE -> 0LJ): +2 steps whenever 1 0 [QQ:1] r (syntactic via O0=1LQ in RF1_step). *)
+Lemma detour_Q1 : forall l r,
+  sim_gt ((1 >> 0 >> 1 >> l) <{{QQ}} r) ((1 >> l) {{E}}> (0 >> 0 >> r)).
+Proof.
+  intros l r. exists 1%nat, 3%nat. repeat split; [lia | |].
+  - eapply multistep_S; [prove_step | apply multistep_0].
+  - do 3 (eapply multistep_S; [prove_step |]). apply multistep_0.
+Qed.
+
+Lemma detour_Q1_ge : forall l r,
+  sim_ge ((1 >> 0 >> 1 >> l) <{{QQ}} r) ((1 >> l) {{E}}> (0 >> 0 >> r)).
+Proof. intros. apply sim_gt_weaken, detour_Q1. Qed.
+
+(** ** Synchronized Walks *)
+Lemma walkF_sim : forall n l r, sim_ge (l {{F}}> [1]^^n *> r) ([1]^^n *> l {{F}}> r).
+Proof. induction n; intros. - apply sim_ge_refl. - sim_exec. sim_follow IHn. sim_finish. Qed.
+Lemma walkB_sim : forall n l r, sim_ge ([1]^^n *> l <{{B}} r) (l <{{B}} [1]^^n *> r).
+Proof. induction n; intros. - apply sim_ge_refl. - sim_exec. sim_follow IHn. sim_finish. Qed.
+Lemma walkD_sim : forall n l r, sim_ge ([1]^^n *> l <{{D}} r) (l <{{D}} [1]^^n *> r).
+Proof. induction n; intros. - apply sim_ge_refl. - sim_exec. sim_follow IHn. sim_finish. Qed.
+Lemma walkI_sim : forall n l r, sim_ge ([1]^^n *> l <{{I}} r) (l <{{I}} [1]^^n *> r).
+Proof. induction n; intros. - apply sim_ge_refl. - sim_exec. sim_follow IHn. sim_finish. Qed.
+Lemma zigBG_sim : forall n l r, sim_ge ([0;1]^^n *> l <{{B}} r) (l <{{B}} [0;1]^^n *> r).
+Proof. induction n; intros. - apply sim_ge_refl. - sim_exec. sim_follow IHn. sim_finish. Qed.
+
+Lemma zigIJ_sim : forall n l r, sim_ge ([0;1]^^n *> l <{{I}} r) (l <{{I}} [1;1]^^n *> r).
+Proof.
+  induction n; intros.
+  - apply sim_ge_refl.
+  - sim_exec.
+    sim_follow detour_J1_ge.
+    sim_follow IHn. sim_finish.
+Qed.
+
+Lemma triNOM_sim : forall n l r, sim_ge (l {{N}}> [1;1;1]^^n *> r) ([0;1;1]^^n *> l {{N}}> r).
+Proof. induction n; intros. - apply sim_ge_refl. - sim_exec. sim_follow IHn. sim_finish. Qed.
+Lemma triOMN_sim : forall n l r, sim_ge (l {{O}}> [1;1;1]^^n *> r) ([1;0;1]^^n *> l {{O}}> r).
+Proof. induction n; intros. - apply sim_ge_refl. - sim_exec. sim_follow IHn. sim_finish. Qed.
+Lemma triBGB_sim : forall n l r, sim_ge ([0;1;1]^^n *> l <{{B}} r) (l <{{B}} [1;0;1]^^n *> r).
+Proof. induction n; intros. - apply sim_ge_refl. - sim_exec. sim_follow IHn. sim_finish. Qed.
+Lemma triBBG_sim : forall n l r, sim_ge ([1;0;1]^^n *> l <{{B}} r) (l <{{B}} [0;1;1]^^n *> r).
+Proof. induction n; intros. - apply sim_ge_refl. - sim_exec. sim_follow IHn. sim_finish. Qed.
+
+Lemma triIJI_sim : forall n l r, sim_ge ([1;0;1]^^n *> l <{{I}} r) (l <{{I}} [1;1;1]^^n *> r).
+Proof.
+  induction n; intros.
+  - apply sim_ge_refl.
+  - sim_exec.
+    sim_follow detour_J1_ge.
+    sim_follow IHn. sim_finish.
+Qed.
+
+(** ** Synchronized Sweep & Inner Macro Rules *)
+Lemma SW_pass_sim : forall l j y ds R, sim_ge (SW l j y (1%nat :: ds) R) (SW l (S j) y ds R).
+Proof.
+  intros. unfold SW. cbn [rl lpow app Str_app].
+  sim_exec.
+  sim_follow walkD_sim.
+  rewrite align_lpow. simpl app.
+  sim_exec.
+  rewrite !one_shift.
+  sim_exec.
+  sim_follow walkF_sim. sim_finish.
+Qed.
+
+Lemma SW_pass_iter_sim : forall n l j y ds R,
+  sim_ge (SW l j y (repeat 1%nat n ++ ds) R) (SW l (j + n) y ds R).
+Proof.
+  induction n; intros; simpl.
+  - replace (j + 0)%nat with j by lia. apply sim_ge_refl.
+  - sim_follow SW_pass_sim. sim_follow IHn. replace (S j + n)%nat with (j + S n)%nat by lia. apply sim_ge_refl.
+Qed.
+
+Lemma SW_E_sim : forall l j y e ds R,
+  sim_ge (SW l j y (S (S e) :: ds) R) (l <{{G}} (1 >> [0;1]^^j *> [1]^^(S y) *> 0 >> rl (S e :: ds) R)).
+Proof.
+  intros. unfold SW. cbn [rl lpow app Str_app].
+  sim_exec.
+  sim_follow walkB_sim.
+  sim_follow zigBG_sim.
+  sim_exec. sim_finish.
+Qed.
+
+Lemma SW_exit_in_sim : forall j y R,
+  sim_ge (SW (const 0) j y [] (0 >> R)) (CO (y + 2 * j + 1) R).
+Proof.
+  intros. unfold SW. cbn [rl].
+  sim_exec.
+  sim_follow walkI_sim.
+  sim_follow zigIJ_sim.
+  sim_exec.
+  sim_follow detour_K0_const_ge.
+  sim_exec.
+  rewrite pairs_ones. unfold CO. apply sim_ge_refl.
+Qed.
+
+Lemma SW_exit_out_sim : forall j y N, N = (y + 2 * j + 2)%nat ->
+  sim_ge (SW (0 >> 1 >> const 0) j y [] (const 0)) (EX N).
+Proof.
+  intros j y N HN. unfold SW. cbn [rl].
+  sim_exec.
+  sim_follow walkI_sim.
+  sim_follow zigIJ_sim.
+  do 3 sim_step.
+  rewrite pairs_ones.
+  unfold EX. replace N with (S (y + 2 * j + 1))%nat by lia.
+  apply sim_ge_refl.
+Qed.
+
+Lemma CI_SW_sim : forall x ds R, sim_ge (CI x ds R) (SW (const 0) 0 (S x) ds R).
+Proof. intros. unfold CI, SW. sim_exec. sim_follow walkF_sim. sim_finish. Qed.
+
+Lemma SW_G_in_sim : forall j y e ds R,
+  sim_ge (SW (const 0) j y (S (S e) :: ds) R)
+         (const 0 <{{H}} (1 >> 1 >> [0;1]^^j *> [1]^^(S y) *> 0 >> rl (S e :: ds) R)).
+Proof. intros. sim_follow SW_E_sim. sim_step. sim_finish. Qed.
+
+Lemma CI_E0_sim : forall x e ds R, sim_ge (CI x (S (S e) :: ds) R) (CI (x + 4) (S e :: ds) R).
+Proof.
+  intros. sim_follow CI_SW_sim. sim_follow SW_G_in_sim. unfold CI.
+  replace (x + 4)%nat with (S (S (S (S x))))%nat by lia. apply sim_ge_refl.
+Qed.
+
+Lemma CI_E1_sim : forall x j e ds R,
+  sim_ge (CI x (repeat 1%nat (S j) ++ S (S e) :: ds) R)
+         (CI 2 (repeat 1%nat j ++ (x + 3)%nat :: S e :: ds) R).
+Proof.
+  intros. sim_follow CI_SW_sim. sim_follow SW_pass_iter_sim. sim_follow SW_G_in_sim. unfold CI.
+  rewrite rl_app, rl_rep1. cbn [rl lpow app Str_app].
+  replace (0 + S j)%nat with (S j)%nat by lia.
+  replace (x + 3)%nat with (S (S (S x)))%nat by lia. cbn [lpow app Str_app].
+  rewrite (align_lpow 1 [0]). simpl app. apply sim_ge_refl.
+Qed.
+
+Lemma CI_exit_sim : forall x n R, sim_ge (CI x (repeat 1%nat n) (0 >> R)) (CO (x + 2 * n + 2) R).
+Proof.
+  intros. sim_follow CI_SW_sim.
+  rewrite <- (app_nil_r (repeat 1%nat n)).
+  sim_follow SW_pass_iter_sim. sim_follow SW_exit_in_sim.
+  replace (x + 2 * n + 2)%nat with (S x + 2 * (0 + n) + 1)%nat by lia. apply sim_ge_refl.
+Qed.
+
+(** ** Synchronized EX(3k+r) Selector Branches (r = 0, 2, 1) *)
+
+Lemma RF_halt_sim : forall j, sim_ge (EX (3 * S j)) (Hc j).
+Proof.
+  intros j. unfold EX, Hc.
+  replace (3 * S j)%nat with (1 + (3 * j + 2))%nat by lia.
+  do 2 rewrite <- ones_add. rewrite <- pow111.
+  sim_exec.
+  sim_follow triOMN_sim.
+  sim_exec; repeat rewrite <- const_unfold; sim_finish.
+Qed.
+
+Lemma RF_refill_sim : forall k, sim_ge (EX (3 * k + 2)) (CO 5 (rl (repeat 2%nat k) (const 0))).
+Proof.
+  intros k. unfold EX, CO. rewrite rl_rep2.
+  replace (3 * k + 2)%nat with (1 + (3 * k + 1))%nat by lia.
+  do 2 rewrite <- ones_add. rewrite <- pow111.
+  sim_exec.
+  sim_follow triOMN_sim.
+  sim_exec.
+  sim_follow triBBG_sim.
+  align_tape.
+  sim_exec.
+  sim_follow detour_K0_const_ge.
+  sim_exec; repeat rewrite <- const_unfold; sim_finish.
+Qed.
+
+Lemma RF1_step_sim : forall m R,
+  sim_ge ((1 >> const 0) {{E}}> (0 >> [1]^^(3 * S m + 1) *> 0 >> R))
+         ((1 >> const 0) {{E}}> (0 >> [1]^^(3 * m + 1) *> 0 >> 1 >> 0 >> 1 >> R)).
+Proof.
+  intros m R.
+  replace (3 * S m + 1)%nat with (1 + 3 * S m)%nat by lia.
+  rewrite <- ones_add, <- pow111.
+  sim_exec.
+  sim_follow triOMN_sim.
+  change (1 >> 0 >> 1 >> 0 >> 0 >> 1 >> const 0) with ([1; 0; 1] *> (0 >> 0 >> 1 >> const 0)).
+  rewrite lpow_shift. cbn [Str_app].
+  sim_exec.
+  sim_follow detour_Q1_ge.
+  sim_exec.
+  sim_follow triIJI_sim.
+  do 3 sim_step.
+  rewrite pow111.
+  replace (3 * m + 1)%nat with (S (3 * m))%nat by lia.
+  sim_finish.
+Qed.
+
+Lemma RF1_iter_sim : forall k R,
+  sim_ge ((1 >> const 0) {{E}}> (0 >> [1]^^(3 * k + 1) *> 0 >> 1 >> R))
+         ((1 >> const 0) {{E}}> (0 >> 1 >> 0 >> 1 >> [0;1;1]^^k *> R)).
+Proof.
+  induction k as [| k IH]; intros R.
+  - cbn [Nat.mul Nat.add lpow app Str_app]. apply sim_ge_refl.
+  - sim_follow (RF1_step_sim k (1 >> R)).
+    sim_follow (IH (0 >> 1 >> 1 >> R)).
+    replace ([0; 1; 1] ^^ S k) with ([0; 1; 1] ^^ k ++ [0; 1; 1]).
+    + rewrite Str_app_assoc. cbn [Str_app]. apply sim_ge_refl.
+    + clear. induction k as [| k IHk]; [reflexivity | simpl; rewrite IHk; reflexivity].
+Qed.
+
+Lemma RF1_base_gt : forall R,
+  sim_gt ((1 >> const 0) {{E}}> (0 >> 1 >> 0 >> 1 >> R))
+         ((0 >> 0 >> 1 >> const 0) {{F}}> (1 >> 1 >> 0 >> 1 >> 1 >> R)).
+Proof.
+  intros R. exists 11%nat, 17%nat. repeat split; [lia | |].
+  - do 11 (eapply multistep_S; [prove_step |]).
+    repeat rewrite <- const_unfold. apply multistep_0.
+  - do 17 (eapply multistep_S; [prove_step |]).
+    repeat rewrite <- const_unfold. apply multistep_0.
+Qed.
+
+Lemma RF1_base_sim : forall R,
+  sim_ge ((1 >> const 0) {{E}}> (0 >> 1 >> 0 >> 1 >> R))
+         ((0 >> 0 >> 1 >> const 0) {{F}}> (1 >> 1 >> 0 >> 1 >> 1 >> R)).
+Proof. intros R. apply sim_gt_weaken, RF1_base_gt. Qed.
+
+Lemma RF_refill1_sim : forall k,
+  sim_ge (EX (3 * S k + 1)) (CO 2 (rl (repeat 2%nat (S k) ++ [1%nat]) (const 0))).
+Proof.
+  intros k.
+  replace (EX (3 * S k + 1)) with
+    ((1 >> const 0) {{E}}> (0 >> [1]^^(3 * S k + 1) *> 0 >> const 0))
+    by (unfold EX; rewrite <- const_unfold; reflexivity).
+  sim_follow (RF1_step_sim k (const 0)).
+  sim_follow (RF1_iter_sim k (0 >> 1 >> const 0)).
+  sim_follow RF1_base_sim.
+  unfold CO. rewrite rl_app, rl_rep2.
+  cbn [rl lpow app Str_app].
+  rewrite (align_lpow 0 [1; 1]). simpl app.
+  rewrite <- const_unfold. apply sim_ge_refl.
+Qed.
+
+(** ** Synchronized Outer Rounds *)
+Lemma CO_SW_sim : forall a ds R, sim_ge (CO a (rl ds R)) (SW (0 >> 1 >> const 0) 0 a ds R).
+Proof. intros. unfold CO, SW. sim_follow walkF_sim. apply sim_ge_refl. Qed.
+
+Lemma OEX_sim : forall a n N, N = (a + 2 * n + 2)%nat ->
+  sim_ge (CO a (rl (repeat 1%nat n) (const 0))) (EX N).
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 265:270 CO_SW=CO_SW_sim R1_raw=R1_raw_sim SW_exit_out=SW_exit_out_sim SW_pass_iter=SW_pass_iter_sim follow=sim_follow *)
+  sim_ge (CO a (rl (repeat 1%nat (S p) ++ S (S e) :: os) (const 0)))
+         (CO 5 (1 >> [0;1]^^p *> [1]^^(S a) *> 0 >> rl (S e :: os) (const 0))).
+Proof.
+  intros. sim_follow CO_SW_sim. sim_follow SW_pass_iter_sim. sim_follow SW_E_sim.
+  replace (0 + S p)%nat with (S p)%nat by lia. cbn [lpow app Str_app].
+  sim_exec.
+  sim_follow detour_K0_const_ge.
+  sim_exec; unfold CO; sim_finish.
+Qed.
+
+Lemma R1_sim : forall a p e os,
+  sim_ge (CO a (rl (repeat 1%nat (S p) ++ S (S e) :: os) (const 0)))
+         (CO 5 (rl (repeat 1%nat p ++ (a + 2)%nat :: S e :: os) (const 0))).
+Proof.
+  intros. sim_follow R1_raw_sim. rewrite rl_app, rl_rep1.
+  replace (a + 2)%nat with (S (S a))%nat by lia. cbn [rl lpow app Str_app].
+  rewrite (align_lpow 1 [0]). simpl app. apply sim_ge_refl.
+Qed.
+
+(** ** Synchronized Inner & Outer Levels (reusing all arithmetic from BB17_G12!) *)
+Lemma LV_in_sim : forall m e x ds R,
+  sim_ge (CI x (repeat 1%nat m ++ S e :: ds) R)
+         (CI (iter e (h m) x) (repeat 1%nat (S m) ++ ds) R).
+Proof.
+  induction m as [| m IHm]; intros e; induction e as [| e IHe]; intros x ds R.
+  - simpl. apply sim_ge_refl.
+  - simpl app. sim_follow CI_E0_sim. sim_follow IHe. rewrite iter_S', h_0. apply sim_ge_refl.
+  - rewrite rep_snoc. apply sim_ge_refl.
+  - sim_follow CI_E1_sim.
+    replace (x + 3)%nat with (S (x + 2))%nat by lia.
+    sim_follow (IHm (x + 2)%nat 2%nat (S e :: ds) R).
+    rewrite <- h_S.
+    sim_follow IHe. rewrite iter_S'. apply sim_ge_refl.
+Qed.
+
+Lemma Chain_in_sim : forall n m x R,
+  sim_ge (CI x (repeat 1%nat m ++ repeat 2%nat n) R)
+         (CI (hc m n x) (repeat 1%nat (m + n)) R).
+Proof.
+  induction n as [| n IHn]; intros m x R.
+  - rewrite app_nil_r, Nat.add_0_r, hc_0. apply sim_ge_refl.
+  - simpl repeat. sim_follow (LV_in_sim m 1%nat x (repeat 2%nat n) R).
+    cbn [iter].
+    sim_follow IHn. replace (S m + n)%nat with (m + S n)%nat by lia.
+    rewrite hc_S. apply sim_ge_refl.
+Qed.
+
+Lemma R0_CI_sim : forall k R,
+  sim_ge ((0 >> 1 >> const 0) <{{G}} (1 >> [1]^^(S (3 * k + 2)) *> 0 >> R))
+         (CI 3%nat (repeat 2%nat (S k)) (0 >> R)).
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 359:370 R0_k=R0_k_sim execute=sim_exec finish_norm=sim_finish follow=sim_follow triAGA=triBGB_sim triNOM=triNOM_sim *)
+  sim_ge (CO (3 * k + 2)%nat (rl (S (S e) :: os) (const 0)))
+         (CO (G (3 * k + 2)%nat) (rl (S e :: os) (const 0))).
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 372:376 CO_SW=CO_SW_sim Chain_in=Chain_in_sim R0_CI=R0_CI_sim SW_E=SW_E_sim follow=sim_follow *)
+  cbn [Nat.add].
+  sim_follow CI_exit_sim.
+  rewrite G_k. apply sim_ge_refl.
+Qed.
+
+Lemma R0_sim : forall a e os, (exists k, a = (3 * k + 2)%nat) ->
+  sim_ge (CO a (rl (S (S e) :: os) (const 0)))
+         (CO (G a) (rl (S e :: os) (const 0))).
+Proof.
+  intros a e os [k Hk]. subst a. apply R0_k_sim.
+Qed.
+
+Local Open Scope nat_scope.
+
+Lemma LV_out_sim : forall m e a os, (exists k, a = 3 * k + 2) ->
+  sim_ge (CO a (rl (repeat 1 m ++ S e :: os) (const S0)))
+         (CO (iter e (ho m) a) (rl (repeat 1 (S m) ++ os) (const S0))).
+Proof.
+  induction m as [| m IHm]; intros e; induction e as [| e IHe]; intros a os Ha.
+  - simpl. apply sim_ge_refl.
+  - simpl app. sim_follow (R0_sim a e os Ha).
+    sim_follow (IHe (G a) os (G_mod3 a)). rewrite iter_S'. apply sim_ge_refl.
+  - rewrite rep_snoc. apply sim_ge_refl.
+  - sim_follow R1_sim.
+    assert (H5 : exists k, 5 = 3 * k + 2) by (exists 1; lia).
+    replace (a + 2) with (S (a + 1)) by lia.
+    sim_follow (IHm (a + 1) 5 (S e :: os) H5).
+    rewrite <- ho_S.
+    sim_follow (IHe (ho (S m) a) os (ho_mod3 (S m) a)).
+    rewrite iter_S'. apply sim_ge_refl.
+Qed.
+
+Lemma Chain_out_sim : forall n m a os, (exists k, a = 3 * k + 2) ->
+  sim_ge (CO a (rl (repeat 1 m ++ repeat 2 n ++ os) (const S0)))
+         (CO (hoc m n a) (rl (repeat 1 (m + n) ++ os) (const S0))).
+Proof.
+  induction n as [| n IHn]; intros m a os Ha.
+  - rewrite Nat.add_0_r, hoc_0. apply sim_ge_refl.
+  - simpl repeat. cbn [app]. sim_follow (LV_out_sim m 1 a (repeat 2 n ++ os) Ha).
+    cbn [iter].
+    sim_follow (IHn (S m) (ho m a) os (ho_mod3 m a)).
+    replace (S m + n) with (m + S n) by lia.
+    rewrite hoc_S. apply sim_ge_refl.
+Qed.
+
+Lemma LV_out_eq_sim : forall m e a os b, (exists k, a = 3 * k + 2) -> b = iter e (ho m) a ->
+  sim_ge (CO a (rl (repeat 1 m ++ S e :: os) (const S0)))
+         (CO b (rl (repeat 1 (S m) ++ os) (const S0))).
+Proof. intros. subst b. apply LV_out_sim. assumption. Qed.
+
+Lemma Chain_out_eq_sim : forall n m a os b, (exists k, a = 3 * k + 2) -> b = hoc m n a ->
+  sim_ge (CO a (rl (repeat 1 m ++ repeat 2 n ++ os) (const S0)))
+         (CO b (rl (repeat 1 (m + n) ++ os) (const S0))).
+Proof. intros. subst b. apply Chain_out_sim. assumption. Qed.
+
+(** ** Boot strictly faster in tm than tmS to the exact same CO 5 [13; 1; 1]
+    (c0 -> EX 2: 12 steps in tm vs 16 steps in tmS via detour_K0,
+     full boot c0 -> CO 5 [13; 1; 1]: 283 steps in tm vs 313 steps in tmS) *)
+Lemma boot_EX2_gt : sim_gt c0 (EX 2).
+Proof.
+  exists 12, 16. repeat split; [lia | |].
+  - unfold EX. cbn [lpow app Str_app].
+    do 12 (eapply multistep_S; [prove_step |]).
+    repeat rewrite <- const_unfold. apply multistep_0.
+  - unfold EX. cbn [lpow app Str_app].
+    do 16 (eapply multistep_S; [prove_step |]).
+    repeat rewrite <- const_unfold. apply multistep_0.
+Qed.
+
+Lemma boot_gt : sim_gt c0 (CO 5 (rl [13; 1; 1] (const S0))).
+Proof.
+  eapply sim_gt_ge; [exact boot_EX2_gt |].
+  sim_follow (RF_refill_sim 0).
+  sim_follow (OEX_sim 5 0 7 eq_refl).
+  sim_follow (RF_refill1_sim 1).
+  cbn [repeat app].
+  assert (H2 : exists k, 2 = 3 * k + 2) by (exists 0; lia).
+  sim_follow (R0_sim 2 0 [2; 1] H2).
+  rewrite G2_eq.
+  exact (R1_sim 11 0 0 [1]).
+Qed.
+
+Lemma run_sim_gen : forall a1 k1 q1 a2 j,
+  a1 = iter 12 (ho 0) 5 ->
+  a1 + 7 = 3 * k1 ->
+  k1 = 3 * S q1 ->
+  a2 = hoc 0 k1 2 ->
+  a2 + 2 * k1 + 4 = 3 * S j ->
+  sim_gt c0 (Hc j).
+Proof.
+  intros a1 k1 q1 a2 j Ha1 Hk1 Hq1 Ha2 Hj.
+  assert (H5 : exists k, 5 = 3 * k + 2) by (exists 1; lia).
+  assert (H2 : exists k, 2 = 3 * k + 2) by (exists 0; lia).
+  eapply sim_gt_ge; [exact boot_gt |].
+  sim_follow (LV_out_eq_sim 0 12 5 [1; 1] a1 H5 Ha1).
+  cbn [repeat app].
+  destruct k1 as [| k1']; [lia |].
+  sim_follow (OEX_sim a1 3 (3 * S k1' + 1) ltac:(lia)).
+  sim_follow (RF_refill1_sim k1').
+  change (repeat 2 (S k1') ++ [1]) with (repeat 1 0 ++ repeat 2 (S k1') ++ [1]).
+  sim_follow (Chain_out_eq_sim (S k1') 0 2 [1] a2 H2 Ha2).
+  cbn [Nat.add].
+  rewrite rep_snoc, app_nil_r.
+  sim_follow (OEX_sim a2 (S (S k1')) (3 * S j) ltac:(lia)).
+  apply RF_halt_sim.
+Qed.
+
+Lemma Hc_halted_S : forall j, halted tmS (Hc j).
+Proof. intros. reflexivity. Qed.
+
+(** ** Main Twin Theorem: exact same halted configuration & Sigma, strictly larger S (S1 < S2)! *)
+Theorem twin_W10_BB17_G12_S :
+  exists (c : Q * tape) (N S1 S2 : nat),
+    multistep tm S1 c0 c /\ halted tm c /\
+    multistep tmS S2 c0 c /\ halted tmS c /\
+    ones c N /\
+    f_w2 (f 15 2) < N /\
+    f_w2 (iter 3 f_omega (f 14 2)) < N /\
+    f_w2 (iter 4 f_omega (f 15 2)) < N /\
+    f_w2 (iter 10 f_omega (f 15 2)) < N /\
+    S1 < S2.
+Proof.
+  destruct run as (k1 & q1 & a2 & j & Hk1 & Hq1 & Ha2 & Hj & _).
+  destruct (run_sim_gen (iter 12 G 5) k1 q1 a2 j (eq_sym (iter_ho0_G 12 5)) Hk1 Hq1 Ha2 Hj)
+    as (S1 & S2 & Hlt & H1 & H2).
+  pose proof (bound_gen (iter 10 f_omega (f 15 2)) (iter 12 G 5) k1 a2 j
+                Y0_ge2 G12_5_bound Hk1 Ha2 Hj) as HB10.
+  pose proof (f_w2_mono _ _ beat_G6_inner) as HG6.
+  pose proof (f_w2_mono _ _ beat_J17_inner) as H17.
+  pose proof (f_w2_mono _ _ beat_J16_inner) as H16.
+  exists (Hc j), (2 * j + 2), S1, S2.
+  split; [exact H1 |].
+  split; [apply Hc_halted |].
+  split; [exact H2 |].
+  split; [apply Hc_halted_S |].
+  split; [apply ones_Hc |].
+  split; [exact (Nat.le_lt_trans _ _ _ (Nat.le_trans _ _ _ H16 (Nat.le_trans _ _ _ H17 HG6)) HB10) |].
+  split; [exact (Nat.le_lt_trans _ _ _ (Nat.le_trans _ _ _ H17 HG6) HB10) |].
+  split; [exact (Nat.le_lt_trans _ _ _ HG6 HB10) |].
+  split; [exact HB10 | exact Hlt].
+Qed.
+
+Theorem halt_S : halts tmS c0.
+Proof.
+  destruct twin_W10_BB17_G12_S as (c & N & S1 & S2 & _ & _ & H2 & Hh & _).
+  eapply halts_multistep; [apply halted_halts, Hh | exact H2].
+Qed.
+
+Theorem sigma_lower_bound_S :
+  exists c N, c0 -[ tmS ]->* c /\ halted tmS c /\ ones c N /\
+    f_w2 (f 15 2) < N /\
+    f_w2 (iter 3 f_omega (f 14 2)) < N /\
+    f_w2 (iter 4 f_omega (f 15 2)) < N /\
+    f_w2 (iter 10 f_omega (f 15 2)) < N.
+Proof.
+  destruct twin_W10_BB17_G12_S as (c & N & S1 & S2 & _ & _ & H2 & Hh & Ho & HB1 & HB2 & HB3 & HB4 & _).
+  exists c, N.
+  split; [eapply multistep_evstep; exact H2 |].
+  split; [exact Hh |].
+  split; [exact Ho |].
+  split; [exact HB1 | split; [exact HB2 | split; [exact HB3 | exact HB4]]].
+Qed.
+
+(** ** Lifting exact score domination over W9_BB16_G6, J17_champ, and J16_w2 to tmS *)
+Lemma G12S_U_bound :
+  exists (c : Q * tape) (N S1 S2 : nat),
+    multistep tm S1 c0 c /\ halted tm c /\
+    multistep tmS S2 c0 c /\ halted tmS c /\
+    ones c N /\ JZ_UB.f_w2 (JZ_UB.iter 10 JZ_UB.f_omega (JZ_UB.f 15 2)) < N /\ S1 < S2.
+Proof.
+  destruct twin_W10_BB17_G12_S as (c & N & S1 & S2 & H1 & Hh1 & H2 & Hh2 & Ho & _ & _ & _ & HB & Hlt).
+  rewrite BB17_G12_cmp.G12_f, BB17_G12_cmp.G12_iter,
+          (JZ_UB.iter_ext f_omega JZ_UB.f_omega BB17_G12_cmp.G12_f_omega),
+          BB17_G12_cmp.G12_f_w2 in HB.
+  exists c, N, S1, S2.
+  split; [exact H1 |]. split; [exact Hh1 |].
+  split; [exact H2 |]. split; [exact Hh2 |].
+  split; [exact Ho |]. split; [exact HB | exact Hlt].
+Qed.
+
+Theorem beats_W9_BB16_G6_S_exact :
+  exists (c : Q * tape) (N S1 S2 : nat),
+    multistep tm S1 c0 c /\ halted tm c /\
+    multistep tmS S2 c0 c /\ halted tmS c /\
+    ones c N /\ S1 < S2 /\
+    forall k1 q1 a2 j,
+      iter 6 G 5 + 4 = 3 * k1 ->
+      k1 = 3 * q1 + 1 ->
+      a2 = hoc 0 k1 5 ->
+      a2 + 2 * k1 + 2 = 3 * S j ->
+      2 * j + 2 + 1 < N.
+Proof.
+  destruct G12S_U_bound as (c & N & S1 & S2 & H1 & Hh1 & H2 & Hh2 & Ho & HB & Hlt).
+  exists c, N, S1, S2.
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 1256:1257 Ha1=H1 Ha2=Hh2 Hb0=H2 Hj=Ho Hk1=Hh1 Hrun=Hlt *)
+  intros k1 q1 a2 j Hk Hq Ha2 Hj.
+  pose proof (BB17_G12_cmp.G6_count_ub k1 a2 j Ha2 Hj) as Hc.
+  pose proof (BB17_G12_cmp.G6_Z_ub k1 Hk) as Hz.
+  pose proof (JZ_UB.f_w2_mono _ _ Hz) as Hm.
+  exact (Nat.le_lt_trans _ _ _ (Nat.le_trans _ _ _ Hc Hm) HB).
+Qed.
+
+Theorem beats_J17_S_exact :
+  exists (c : Q * tape) (N S1 S2 : nat),
+    multistep tm S1 c0 c /\ halted tm c /\
+    multistep tmS S2 c0 c /\ halted tmS c /\
+    ones c N /\ S1 < S2 /\
+    forall q1 k1 a2 j,
+      iter 5 BB17_G12_cmp.K_G 4 + 6 = 9 * S q1 + 1 ->
+      k1 = 3 * q1 + 1 ->
+      a2 = BB17_G12_cmp.K_hoc 1 (S k1) 4 ->
+      a2 + 2 * (3 * S q1) + 2 = 3 * S (S j) ->
+      2 * j + 4 + 1 < N.
+Proof.
+  destruct G12S_U_bound as (c & N & S1 & S2 & H1 & Hh1 & H2 & Hh2 & Ho & HB & Hlt).
+  exists c, N, S1, S2.
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 1256:1257 Ha1=H1 Ha2=Hh2 Hb0=H2 Hj=Ho Hk1=Hh1 Hrun=Hlt *)
+  intros q1 k1 a2 j Hq1 Hk1 Ha2 Hj.
+  pose proof (BB17_G12_cmp.J17_count_ub q1 k1 a2 j Hk1 Ha2 Hj) as Hc.
+  pose proof (BB17_G12_cmp.J17_Z_ub q1 k1 Hq1 Hk1) as Hz.
+  pose proof (JZ_UB.f_w2_mono _ _ Hz) as Hm.
+  exact (Nat.le_lt_trans _ _ _ (Nat.le_trans _ _ _ Hc Hm) HB).
+Qed.
+
+Theorem beats_J16_S_exact :
+  exists (c : Q * tape) (N S1 S2 : nat),
+    multistep tm S1 c0 c /\ halted tm c /\
+    multistep tmS S2 c0 c /\ halted tmS c /\
+    ones c N /\ S1 < S2 /\
+    forall k1 q1 a2 j,
+      G 44 + 4 = 3 * (k1 + 3) ->
+      k1 = 3 * q1 + 2 ->
+      a2 = hoc 1 k1 (G 44) ->
+      a2 + 2 * S k1 + 2 = 3 * S j + 1 ->
+      2 * j + 4 + 1 < N.
+Proof.
+  destruct G12S_U_bound as (c & N & S1 & S2 & H1 & Hh1 & H2 & Hh2 & Ho & HB & Hlt).
+  exists c, N, S1, S2.
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 1256:1257 Ha1=H1 Ha2=Hh2 Hb0=H2 Hj=Ho Hk1=Hh1 Hrun=Hlt *)
+  intros k1 q1 a2 j Hk Hq Ha2 Hj.
+  pose proof (BB17_G12_cmp.J16_count_ub k1 a2 j Ha2 Hj) as Hc.
+  pose proof (BB17_G12_cmp.J16_Z_ub k1 Hk) as Hz.
+  pose proof (JZ_UB.f_w2_mono _ _ Hz) as Hm.
+  exact (Nat.le_lt_trans _ _ _ (Nat.le_trans _ _ _ Hc Hm) HB).
+Qed.
+
+Print Assumptions twin_W10_BB17_G12_S.
+Print Assumptions halt_S.
+Print Assumptions sigma_lower_bound_S.
+Print Assumptions beats_W9_BB16_G6_S_exact.
+Print Assumptions beats_J17_S_exact.
+Print Assumptions beats_J16_S_exact.

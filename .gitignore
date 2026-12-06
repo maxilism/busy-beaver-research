@@ -3,3 +3,32 @@ __pycache__/
 paper.tex
 /support/verification/bb-3-3/ternary-entry/basin
 /support/verification/bb-3-3/ternary-entry/returns.bin
+
+# Release notes ship as PDFs. Previously tracked sources remain tracked.
+*.tex
+!/support/verification/bb-x-2/ten-parity/ten-parity.tex
+!/support/verification/bb-x-2/c4-start-d/c4-start-d.tex
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+*.toc
+*.out
+
+# Coq builds and tactic caches; publish the .v inputs, not compiled objects.
+*.vo
+*.vos
+*.vok
+*.vio
+*.glob
+*.v.beautified
+.coq-native/
+.lia.cache
+.nia.cache
+
+# Local verification transcripts and worker metadata.
+events.jsonl
+receipt.json
+*.exit

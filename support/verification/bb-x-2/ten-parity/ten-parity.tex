@@ -25,7 +25,7 @@ For a binary machine $M$, let $\sigma(M)$ count the ones on the halted tape, inc
 \head{Theorem} The following machine $M_{10}$ halts from state A with $\sigma(M_{10})>\sigma(\nref)$. Each row lists the read-0 and read-1 transitions in order.
 \begin{center}\small\verb|1RE1LG_0LB1LD_1LH1LA_0LB0LC_1RD1RF_0RE1RG_0RF1RE_1RG1LI_0LJ0LH_1RZ1LB|\end{center}
 
-\head{Proof} Interchange the state labels A and D in $M_{10}$. Write $D=01$, $T=11$, $X=10$ and $W=1110$ for tape words. At \href{https://github.com/maxilism/busy-beaver-research/blob/main/support/verification/bb-10-2/ten-parity/verify.py}{step 124} the word is $TDT^4D$ starting at cell $-4$, with zeros elsewhere and A on its right blank. A word in $D,T$ has rank $s$ equal to its number of $T$ tokens. At the end of each rewrite below A scans the right blank unless another head position is specified.
+\head{Proof} Interchange the state labels A and D in $M_{10}$. Write $D=01$, $T=11$, $X=10$ and $W=1110$ for tape words. At \href{https://github.com/maxilism/busy-beaver-research/blob/main/support/verification/bb-x-2/ten-parity/verify.py}{step 124} the word is $TDT^4D$ starting at cell $-4$, with zeros elsewhere and A on its right blank. A word in $D,T$ has rank $s$ equal to its number of $T$ tokens. At the end of each rewrite below A scans the right blank unless another head position is specified.
 
 \head{Tape rewrites}
 For $n\ge0$, the interior and wall rewrites are

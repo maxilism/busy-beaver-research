@@ -1,0 +1,1293 @@
+(*%sha256 2676fc38257dbd459d80b13316c02203415e6600c5afc410ae2f3f0a4f808fda *)
+(* Mixed-source Coq module. Includes and adapts work from jeff87654/busy-beaver
+   at 830ef24141c48b7e779e4d8a024440ea6e36c26f. For credits and terms, see
+   support/verification/lib/SOURCES.md. No whole-module authorship or license is claimed. *)
+(* machine: 1LG1LA_0LI1RC_0LD1LG_0RK1LD_0RH1RL_1RB1RF_1LH0LA_1RF0RN_1LJ1LI_0LK1LI_1RL1RE_0RL0RF_0LG0RN_1LM1RO_1RZ1RM *)
+(*%include BB15/verify/multifile/BB15_J15_fw13.v 26:29 *)
+
+(** * Formal Verification of W9_J15_w2
+    Machine (15 states, 2 symbols, blank start A@0):
+      1LG1LA_0LI1RC_0LD1LG_0RK1LD_0RH1RL_1RB1RF_1LH0LA_1RF0RN_1LJ1LI_0LK1LI_1RL1RE_0RL0RF_0LG0RN_1LM1RO_1RZ1RM
+    Halting transition is O0 (1RZ), read on 0 and writing 1, so Sigma = N + 1 where N is
+    the number of ones in the halted configuration [Hc j].
+    We prove, with zero axioms (Closed under the global context):
+      - [halt]              : halts tm c0
+      - [score_exact]       : exact final score 2 * j + 2 ones in halted configuration
+      - [sigma_lower_bound] : N > f_(omega*2)(f_14(2))
+      - [beats_J15]         : N > f_(omega+13)(20) (above the published lower bound for J15_fw13)
+*)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 11:15 *)
+  | D, 0 => Some (0, TM.R, K)   | D, 1 => Some (1, TM.L, D)
+  | E, 0 => Some (0, TM.R, H)   | E, 1 => Some (1, TM.R, L)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 18:25 *)
+  | N, 0 => Some (1, TM.L, M)   | N, 1 => Some (1, TM.R, O)
+(*%include BB15/verify/multifile/BB15_J15_fw13.v 48:79 *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 60:65 *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 70:75 *)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 78:92 *)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 100:102 *)
+  replace (3 * S j)%nat with (S (S (S (3 * j))))%nat by lia. simpl. rewrite IHj. reflexivity.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 106:110 *)
+
+(** Sweep configuration for W9_J15_w2: because D0 = 0RK -> K1 = 1RE -> E1 = 1RL -> L1 = 0RF,
+    each passed 1-digit parks a (1 1 0) block [0;1;1] on the left and consumes 1 from y. *)
+Definition SW (l : side) (j y : nat) (ds : list nat) (R : side) : Q * tape :=
+  ([1]^^y *> [0;1;1]^^j *> 0 >> l) {{F}}> (0 >> rl ds R).
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 117:127 *)
+
+Lemma SW_pass : forall l j y ds R, SW l j (S y) (1%nat :: ds) R -->* SW l (S j) y ds R.
+Proof.
+  intros. unfold SW. cbn [rl lpow app Str_app].
+  execute.
+  follow walkD.
+  rewrite (align_lpow 0 [1;1]). simpl app.
+  execute.
+  rewrite !one_shift. execute.
+  follow walkF. finish_norm.
+Qed.
+
+Lemma SW_pass_iter : forall n l j y ds R, SW l j (n + y) (repeat 1%nat n ++ ds) R -->* SW l (j + n) y ds R.
+Proof.
+  induction n; intros; simpl.
+  - replace (j + 0)%nat with j by lia. finish.
+  - follow SW_pass. follow IHn. replace (S j + n)%nat with (j + S n)%nat by lia. finish.
+Qed.
+
+Lemma SW_E : forall l j y e ds R,
+  SW l j y (S (S e) :: ds) R -->* l <{{G}} (1 >> [1;0;1]^^j *> [1]^^(S y) *> 0 >> rl (S e :: ds) R).
+Proof.
+  intros. unfold SW. cbn [rl lpow app Str_app].
+  execute.
+  follow walkA.
+  follow triAGA.
+  execute.
+  finish_norm.
+Qed.
+
+Lemma triples_ones : forall j y (X : side), [1;1;1]^^j *> [1]^^y *> 1 >> X = [1]^^(y + 3 * j + 1) *> X.
+Proof.
+  intros. rewrite pow111, ones_add, one_shift.
+  replace (y + 3 * j + 1)%nat with (S (3 * j + y))%nat by lia. reflexivity.
+Qed.
+
+(** inner exit: the exhausted inner list merges into the new outer accumulator *)
+Lemma SW_exit_in : forall j y R, SW (const 0) j y [] (0 >> R) -->* CO (y + 3 * j + 1) R.
+Proof.
+  intros. unfold SW. cbn [rl].
+  execute.
+  follow walkI.
+  follow triIJI.
+  execute.
+  rewrite triples_ones. unfold CO. finish.
+Qed.
+
+(** outer exit: the exhausted outer list merges into EX N *)
+Lemma SW_exit_out : forall j y N, N = (y + 3 * j + 2)%nat ->
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 177:181 *)
+  follow triIJI.
+  do 3 (eapply evstep_step; [prove_step |]).
+  rewrite triples_ones.
+  unfold EX. replace N with (S (y + 3 * j + 1))%nat by lia.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 186:196 *)
+  const 0 <{{H}} (1 >> 1 >> [1;0;1]^^j *> [1]^^(S y) *> 0 >> rl (S e :: ds) R).
+Proof.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 199:204 *)
+  replace (x + 4)%nat with (S (S (S (S x))))%nat by lia. finish.
+Qed.
+
+Lemma shift_101 : forall j y (X : side),
+  1 >> [1;0;1]^^j *> 1 >> [1]^^y *> 0 >> X = [1;1;0]^^j *> [1]^^(y + 2) *> 0 >> X.
+Proof.
+  induction j; intros y X; cbn [lpow app Str_app].
+  - replace (y + 2)%nat with (S (S y))%nat by lia. reflexivity.
+  - rewrite <- IHj. reflexivity.
+Qed.
+
+Lemma CI_E1 : forall y j e ds R,
+  CI (j + y) (repeat 1%nat (S j) ++ S (S e) :: ds) R -->*
+  CI 3%nat (repeat 2%nat j ++ (y + 2)%nat :: S e :: ds) R.
+Proof.
+  intros. follow CI_SW.
+  replace (S (j + y))%nat with (S j + y)%nat by lia.
+  follow (SW_pass_iter (S j) (const 0) 0 y (S (S e) :: ds) R).
+  follow SW_G_in. unfold CI.
+  rewrite rl_app, rl_rep2. cbn [rl lpow app Str_app].
+  replace (0 + S j)%nat with (S j)%nat by lia. cbn [lpow app Str_app].
+  rewrite shift_101. finish.
+Qed.
+
+Lemma CI_exit : forall x n R, (n <= S x)%nat ->
+  CI x (repeat 1%nat n) (0 >> R) -->* CO (x + 2 * n + 2) R.
+Proof.
+  intros x n R Hnx. follow CI_SW.
+  rewrite <- (app_nil_r (repeat 1%nat n)).
+  replace (S x) with (n + (S x - n))%nat by lia.
+  follow (SW_pass_iter n (const 0) 0 (S x - n) [] (0 >> R)).
+  follow SW_exit_in.
+  replace (x + 2 * n + 2)%nat with (S x - n + 3 * (0 + n) + 1)%nat by lia. finish.
+Qed.
+
+(** ** Refill & Halting from EX *)
+Definition Hc (j : nat) : Q * tape :=
+  (1 >> [0;1;1]^^j *> 0 >> 0 >> 1 >> const 0) {{O}}> (const 0).
+
+Lemma Hc_halted : forall j, halted tm (Hc j).
+Proof. intros. reflexivity. Qed.
+
+Lemma RF_halt : forall j, EX (3 * j + 2) -->* Hc j.
+Proof.
+  intros j. unfold EX, Hc.
+  replace (3 * j + 2)%nat with (1 + (3 * j + 1))%nat by lia.
+  do 2 rewrite <- ones_add. rewrite <- pow111.
+  execute.
+  follow triNOM.
+  execute; repeat rewrite <- const_unfold; finish_norm.
+Qed.
+
+Lemma RF_0 : forall k, EX (3 * (k + 2)) -->* CO 5 (rl (3%nat :: repeat 2%nat k) (const 0)).
+Proof.
+  intros k. unfold EX, CO. cbn [rl]. rewrite rl_rep2.
+  replace (3 * (k + 2))%nat with (1 + (3 * k + 5))%nat by lia.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 251:262 *)
+
+Lemma OEX : forall a n N, (n <= a)%nat -> N = (a + 2 * n + 2)%nat ->
+  CO a (rl (repeat 1%nat n) (const 0)) -->* EX N.
+Proof.
+  intros a n N Hna HN. rewrite <- (app_nil_r (repeat 1%nat n)).
+  follow CO_SW.
+  replace a with (n + (a - n))%nat by lia.
+  follow (SW_pass_iter n (0 >> 1 >> const 0) 0 (a - n) [] (const 0)).
+  apply (SW_exit_out (0 + n) (a - n) N). lia.
+Qed.
+
+Lemma R1_raw : forall X,
+  (0 >> 1 >> const 0) <{{G}} (1 >> 1 >> 0 >> X) -->* CO 5 (1 >> X).
+Proof.
+  intros X. unfold CO. execute; repeat rewrite <- const_unfold; finish_norm.
+Qed.
+
+Lemma R1_1 : forall y e os,
+  CO (1 + y) (rl (1%nat :: S (S e) :: os) (const 0)) -->*
+  CO 5 (rl ((y + 3)%nat :: S e :: os) (const 0)).
+Proof.
+  intros. follow CO_SW.
+  follow (SW_pass (0 >> 1 >> const 0) 0 y (S (S e) :: os) (const 0)).
+  follow SW_E. cbn [lpow app Str_app].
+  follow R1_raw. cbn [rl lpow app Str_app].
+  replace (y + 3)%nat with (S (S (S y)))%nat by lia. finish.
+Qed.
+
+Lemma R1_2 : forall p y e os,
+  CO (S (S p) + y) (rl (repeat 1%nat (S (S p)) ++ S (S e) :: os) (const 0)) -->*
+  CO 5 (rl (3%nat :: repeat 2%nat p ++ (y + 2)%nat :: S e :: os) (const 0)).
+Proof.
+  intros. follow CO_SW.
+  follow (SW_pass_iter (S (S p)) (0 >> 1 >> const 0) 0 y (S (S e) :: os) (const 0)).
+  follow SW_E. replace (0 + S (S p))%nat with (S (S p))%nat by lia.
+  cbn [lpow app Str_app].
+  follow R1_raw.
+  cbn [rl]. rewrite rl_app, rl_rep2. cbn [rl lpow app Str_app].
+  rewrite shift_101. finish.
+Qed.
+
+(** ** Exact hierarchy functions for W9_J15_w2 *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 289:301 *)
+
+(** Inner level maps [h m] and seeds [c m]:
+      c 0 = 3,  c (S m) = h m (c m)
+      h 0 x = x + 4,  h (S m) x = iter (x + 1 - m) (h m) (c m)   [valid for x >= m] *)
+Fixpoint h_pair (m : nat) : (nat -> nat) * nat :=
+  match m with
+  | 0 => (fun x => x + 4, 3)
+  | S m' =>
+      let '(hm, cm) := h_pair m' in
+      (fun x => iter (x + 1 - m') hm cm, hm cm)
+  end.
+
+Definition h (m : nat) : nat -> nat := fst (h_pair m).
+Definition c (m : nat) : nat := snd (h_pair m).
+
+Lemma h_0 : forall x, h 0 x = x + 4.  Proof. reflexivity. Qed.
+Lemma c_0 : c 0 = 3.  Proof. reflexivity. Qed.
+Lemma h_S : forall m x, h (S m) x = iter (x + 1 - m) (h m) (c m).
+Proof. intros m x. unfold h, c. simpl. destruct (h_pair m). reflexivity. Qed.
+Lemma c_S : forall m, c (S m) = h m (c m).
+Proof. intros m. unfold h, c. simpl. destruct (h_pair m). reflexivity. Qed.
+
+Fixpoint hc (m n x : nat) : nat :=
+  match n with
+  | 0 => x
+  | S n' => hc (S m) n' (h m x)
+  end.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 473:474 *)
+Lemma hc_c : forall n m, hc m n (c m) = c (m + n).
+Proof.
+  induction n as [| n IH]; intros m.
+  - rewrite hc_0, Nat.add_0_r. reflexivity.
+  - rewrite hc_S, <- c_S, IH. f_equal. lia.
+Qed.
+
+Definition Gk (k : nat) : nat := c (S k) + 2 * S k + 2.
+Definition G (a : nat) : nat := Gk (a / 3).
+
+(** Outer level maps [ho m] and seeds [b m]:
+      ho 0 a = G a,   b 0 = 5
+      ho 1 a = iter (a + 1) G 5,   b 1 = G (G 5) = G 41
+      ho (S (S m)) a = iter (a - S m) (ho (S m)) (b (S m)),   b (S (S m)) = ho (S m) (b (S m)) *)
+Fixpoint ho_pair (m : nat) : (nat -> nat) * nat :=
+  match m with
+  | 0 => (fun a => iter (a + 1) G 5, G (G 5))
+  | S m' =>
+      let '(hm, bm) := ho_pair m' in
+      (fun a => iter (a - S m') hm bm, hm bm)
+  end.
+
+Definition ho (m : nat) : nat -> nat :=
+  match m with
+  | 0 => G
+  | S m' => fst (ho_pair m')
+  end.
+
+Definition b (m : nat) : nat :=
+  match m with
+  | 0 => 5
+  | S m' => snd (ho_pair m')
+  end.
+
+Lemma ho_0 : forall a, ho 0 a = G a.  Proof. reflexivity. Qed.
+Lemma ho_1 : forall a, ho 1 a = iter (a + 1) G 5.  Proof. reflexivity. Qed.
+Lemma b_1 : b 1 = G (G 5).  Proof. reflexivity. Qed.
+Lemma ho_SS : forall m a, ho (S (S m)) a = iter (a - S m) (ho (S m)) (b (S m)).
+Proof. intros m a. unfold ho, b. simpl. destruct (ho_pair m). reflexivity. Qed.
+Lemma b_SS : forall m, b (S (S m)) = ho (S m) (b (S m)).
+Proof. intros m. unfold ho, b. simpl. destruct (ho_pair m). reflexivity. Qed.
+
+Fixpoint hoc (m n a : nat) : nat :=
+  match n with
+  | 0 => a
+  | S n' => hoc (S m) n' (ho m a)
+  end.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 478:480 *)
+Lemma hoc_b : forall n m, hoc (S m) n (b (S m)) = b (S (m + n)).
+Proof.
+  induction n as [| n IH]; intros m.
+  - rewrite hoc_0, Nat.add_0_r. reflexivity.
+  - rewrite hoc_S, <- b_SS, IH. f_equal. lia.
+Qed.
+
+Lemma Gk_eq : forall k, Gk k = c (S k) + 2 * S k + 2.  Proof. reflexivity. Qed.
+Lemma G_Gk : forall a, G a = Gk (a / 3).  Proof. reflexivity. Qed.
+Lemma G_eq : forall a, G a = c (S (a / 3)) + 2 * S (a / 3) + 2.  Proof. reflexivity. Qed.
+Lemma b_0 : b 0 = 5.  Proof. reflexivity. Qed.
+
+Ltac Zify.zify_pre_hook ::= idtac.
+Opaque h c h_pair hc Gk G ho b ho_pair hoc.
+Strategy opaque [h c h_pair hc Gk G ho b ho_pair hoc].
+
+(** ** Growth lower bounds needed for zero-underflow in LV_in and LV_out *)
+Lemma iter_linK_ge : forall g K B, (forall y, B <= y -> y + K <= g y) ->
+  forall j x, B <= x -> x + j * K <= iter j g x.
+Proof.
+  intros g K B Hg. induction j as [| j IH]; intros x Hx; cbn [iter].
+  - lia.
+  - specialize (IH x Hx). pose proof (Hg (iter j g x) ltac:(lia)). lia.
+Qed.
+
+Lemma h_ge_and_c_ge : forall m,
+  (forall x, m <= S x -> x + 4 <= h m x) /\ m + 3 <= c m.
+Proof.
+  induction m as [| m [IHh IHc]].
+  - split; [intros x _; rewrite h_0; lia | rewrite c_0; lia].
+  - split.
+    + intros x Hx. rewrite h_S.
+      pose proof (iter_linK_ge (h m) 4 m ltac:(intros y Hy; apply IHh; lia) (x + 1 - m) (c m) ltac:(lia)).
+      lia.
+    + rewrite c_S. pose proof (IHh (c m) ltac:(lia)). lia.
+Qed.
+
+Lemma h_ge : forall m x, m <= S x -> x + 4 <= h m x.
+Proof. intros m. apply h_ge_and_c_ge. Qed.
+
+Lemma c_ge : forall m, m + 3 <= c m.
+Proof. intros m. apply h_ge_and_c_ge. Qed.
+
+Lemma c_ge_lin4 : forall m, 4 * m + 3 <= c m.
+Proof.
+  induction m as [| m IH].
+  - rewrite c_0. lia.
+  - rewrite c_S. pose proof (h_ge m (c m) ltac:(lia)). lia.
+Qed.
+
+Lemma G_ge : forall a, a + 6 <= G a.
+Proof.
+  intros a. rewrite G_eq.
+  pose proof (c_ge_lin4 (S (a / 3))).
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1173:1176 *)
+
+Lemma ho_ge_and_b_ge : forall m,
+  (forall a, m <= a -> a + 6 <= ho m a) /\ m + 5 <= b m.
+Proof.
+  induction m as [| m [IHh IHb]].
+  - split; [intros a _; rewrite ho_0; apply G_ge | rewrite b_0; lia].
+  - destruct m as [| m'].
+    + split.
+      * intros a _. rewrite ho_1.
+        pose proof (iter_linK_ge G 6 0 ltac:(intros y _; apply G_ge) (a + 1) 5 ltac:(lia)).
+        lia.
+      * rewrite b_1. pose proof (G_ge 5). pose proof (G_ge (G 5)). lia.
+    + split.
+      * intros a Ha. rewrite ho_SS.
+        pose proof (iter_linK_ge (ho (S m')) 6 (S m') ltac:(intros y Hy; apply IHh; lia) (a - S m') (b (S m')) ltac:(lia)).
+        lia.
+      * rewrite b_SS. pose proof (IHh (b (S m')) ltac:(lia)). lia.
+Qed.
+
+Lemma ho_ge : forall m a, m <= a -> a + 6 <= ho m a.
+Proof. intros m. apply ho_ge_and_b_ge. Qed.
+
+Lemma b_ge : forall m, m + 5 <= b m.
+Proof. intros m. apply ho_ge_and_b_ge. Qed.
+
+Close Scope nat_scope.
+
+(** ** Inner levels (zero-underflow for all m <= S x) *)
+Lemma LV_and_Chain_in : forall m,
+  (forall e x ds R, (m <= S x)%nat ->
+     CI x (repeat 1%nat m ++ S e :: ds) R -->* CI (iter e (h m) x) (repeat 1%nat (S m) ++ ds) R) /\
+  (forall ds R, CI 3%nat (repeat 2%nat m ++ ds) R -->* CI (c m) (repeat 1%nat m ++ ds) R).
+Proof.
+  induction m as [| m [IHlv IHch]].
+  - split.
+    + induction e as [| e IHe]; intros x ds R _.
+      * simpl. finish.
+      * simpl app. follow CI_E0. follow (IHe (x + 4)%nat ds R ltac:(lia)).
+        rewrite iter_S', h_0. finish.
+    + intros ds R. simpl. rewrite c_0. finish.
+  - assert (Hlv : forall e x ds R, (S m <= S x)%nat ->
+      CI x (repeat 1%nat (S m) ++ S e :: ds) R -->* CI (iter e (h (S m)) x) (repeat 1%nat (S (S m)) ++ ds) R).
+    { induction e as [| e IHe]; intros x ds R Hx.
+      - rewrite rep_snoc. finish.
+      - replace x with (m + (x - m))%nat by lia.
+        follow (CI_E1 (x - m) m e ds R).
+        follow (IHch ((x - m + 2)%nat :: S e :: ds) R).
+        replace (x - m + 2)%nat with (S (x - m + 1))%nat by lia.
+        pose proof (c_ge m) as Hcm.
+        follow (IHlv (x - m + 1)%nat (c m) (S e :: ds) R ltac:(lia)).
+        replace (iter (x - m + 1) (h m) (c m)) with (h (S m) (m + (x - m))).
+        2: { rewrite h_S. f_equal. lia. }
+        pose proof (h_ge (S m) (m + (x - m)) ltac:(lia)).
+        follow (IHe (h (S m) (m + (x - m))) ds R ltac:(lia)).
+        rewrite iter_S'. finish. }
+    split; [exact Hlv |].
+    intros ds R.
+    replace (repeat 2%nat (S m)) with (repeat 2%nat m ++ [2%nat]).
+    2: { clear. induction m; simpl; [reflexivity | f_equal; exact IHm]. }
+    rewrite <- app_assoc. follow IHch.
+    cbn [app]. pose proof (c_ge m) as Hcm.
+    follow (IHlv 1%nat (c m) ds R ltac:(lia)).
+    cbn [iter]. rewrite <- c_S. finish.
+Qed.
+
+Lemma LV_in : forall m e x ds R, (m <= S x)%nat ->
+  CI x (repeat 1%nat m ++ S e :: ds) R -->* CI (iter e (h m) x) (repeat 1%nat (S m) ++ ds) R.
+Proof. intros m. apply LV_and_Chain_in. Qed.
+
+Lemma Chain_in : forall m ds R,
+  CI 3%nat (repeat 2%nat m ++ ds) R -->* CI (c m) (repeat 1%nat m ++ ds) R.
+Proof. intros m. apply LV_and_Chain_in. Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 356:375 *)
+  rewrite <- (app_nil_r (repeat 2%nat (S k))).
+  follow (Chain_in (S k) [] (0 >> rl (S e :: os) (const 0))).
+  rewrite app_nil_r.
+  pose proof (c_ge (S k)).
+  follow (CI_exit (c (S k)) (S k) (rl (S e :: os) (const 0)) ltac:(lia)).
+  rewrite Gk_eq. finish.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 381:384 *)
+  rewrite G_Gk. replace ((3 * k + 2) / 3)%nat with k by (apply Nat.div_unique with 2%nat; lia).
+  apply R0_k.
+Qed.
+
+Local Open Scope nat_scope.
+
+(** ** The mod-3 invariant *)
+Definition P1_ge (m : nat) (g : nat -> nat) : Prop :=
+  forall x, m <= S x -> exists q, g x = x + 1 + 3 * q.
+
+Lemma iter_P1_ge : forall m g, P1_ge m g ->
+  forall n z, m <= S z -> exists q, iter n g z = z + n + 3 * q.
+Proof.
+  intros m g Hg. induction n as [| n IH]; intros z Hz.
+  - exists 0. simpl. lia.
+  - destruct (IH z Hz) as [q Hq].
+    destruct (Hg (iter n g z) ltac:(lia)) as [q' Hq'].
+    exists (q + q'). simpl. rewrite Hq', Hq. lia.
+Qed.
+
+Lemma h_P1_and_c_mod3 : forall m,
+  P1_ge m (h m) /\ exists q, c m = m + 3 * q.
+Proof.
+  induction m as [| m [IHh [qc Hqc]]].
+  - split; [intros x _; exists 1; rewrite h_0; lia | exists 1; rewrite c_0; lia].
+  - split.
+    + intros x Hx. rewrite h_S.
+      pose proof (c_ge m).
+      destruct (iter_P1_ge m (h m) IHh (x + 1 - m) (c m) ltac:(lia)) as [q Hq].
+      exists (qc + q). rewrite Hq, Hqc. lia.
+    + rewrite c_S. pose proof (c_ge m).
+      destruct (IHh (c m) ltac:(lia)) as [q Hq].
+      exists (qc + q). rewrite Hq, Hqc. lia.
+Qed.
+
+Lemma c_mod3 : forall m, exists q, c m = m + 3 * q.
+Proof. intros m. apply h_P1_and_c_mod3. Qed.
+
+Lemma Gk_mod3 : forall k, exists q, Gk k = 3 * q + 2.
+Proof.
+  intros k. rewrite Gk_eq. destruct (c_mod3 (S k)) as [q Hq].
+  exists (q + S k). lia.
+Qed.
+
+Lemma G_mod3 : forall a, exists q, G a = 3 * q + 2.
+Proof.
+  intros a. rewrite G_eq. destruct (c_mod3 (S (a / 3))) as [q Hq].
+  exists (q + S (a / 3)). lia.
+Qed.
+
+Lemma ho_and_b_mod3 : forall m,
+  (forall a, exists q, ho m a = 3 * q + 2) /\ (exists q, b m = 3 * q + 2).
+Proof.
+  induction m as [| m [IHh IHb]].
+  - split; [intros a; rewrite ho_0; apply G_mod3 | rewrite b_0; exists 1; lia].
+  - destruct m as [| m'].
+    + split.
+      * intros a. rewrite ho_1. replace (a + 1) with (S a) by lia. simpl iter. apply G_mod3.
+      * rewrite b_1. apply G_mod3.
+    + split.
+      * intros a. rewrite ho_SS. destruct (a - S m'); simpl iter; [exact IHb | apply IHh].
+      * rewrite b_SS. apply IHh.
+Qed.
+
+Lemma ho_mod3 : forall m a, exists q, ho m a = 3 * q + 2.
+Proof. intros m. apply ho_and_b_mod3. Qed.
+
+Lemma b_mod3 : forall m, exists q, b m = 3 * q + 2.
+Proof. intros m. apply ho_and_b_mod3. Qed.
+
+Lemma hoc_mod3 : forall n m a, (exists q, a = 3 * q + 2) -> exists q, hoc m n a = 3 * q + 2.
+Proof.
+  induction n as [| n IHn]; intros m a Ha.
+  - rewrite hoc_0. exact Ha.
+  - rewrite hoc_S. apply IHn, ho_mod3.
+Qed.
+
+(** ** Outer levels (zero-underflow for all m <= a and a ≡ 2 mod 3) *)
+Lemma LV_out_0 : forall e a os, (exists k, a = 3 * k + 2) ->
+  CO a (rl (S e :: os) (const S0)) -->* CO (iter e (ho 0) a) (rl (1 :: os) (const S0)).
+Proof.
+  induction e as [| e IHe]; intros a os Ha.
+  - simpl. finish.
+  - follow (R0 a e os Ha).
+    follow (IHe (G a) os (G_mod3 a)).
+    rewrite iter_S'. finish.
+Qed.
+
+Lemma LV_out_1 : forall e a os, 1 <= a -> (exists k, a = 3 * k + 2) ->
+  CO a (rl (1 :: S e :: os) (const S0)) -->*
+  CO (iter e (ho 1) a) (rl (repeat 1 2 ++ os) (const S0)).
+Proof.
+  induction e as [| e IHe]; intros a os Ha1 Ha.
+  - simpl. finish.
+  - replace a with (1 + (a - 1)) by lia.
+    follow (R1_1 (a - 1) e os).
+    assert (H5 : exists k, 5 = 3 * k + 2) by (exists 1; lia).
+    replace (a - 1 + 3) with (S (a - 1 + 2)) by lia.
+    follow (LV_out_0 (a - 1 + 2) 5 (S e :: os) H5).
+    replace (iter (a - 1 + 2) (ho 0) 5) with (ho 1 (1 + (a - 1))).
+    2: { rewrite ho_1. f_equal. lia. }
+    pose proof (ho_ge 1 (1 + (a - 1)) ltac:(lia)).
+    follow (IHe (ho 1 (1 + (a - 1))) os ltac:(lia) (ho_mod3 1 (1 + (a - 1)))).
+    rewrite iter_S'. finish.
+Qed.
+
+Lemma LV_and_Chain_out_S : forall p,
+  (forall e a os, S p <= a -> (exists k, a = 3 * k + 2) ->
+     CO a (rl (repeat 1 (S p) ++ S e :: os) (const S0)) -->*
+     CO (iter e (ho (S p)) a) (rl (repeat 1 (S (S p)) ++ os) (const S0))) /\
+  (forall os,
+     CO (b 1) (rl (1 :: repeat 2 p ++ os) (const S0)) -->*
+     CO (b (S p)) (rl (repeat 1 (S p) ++ os) (const S0))).
+Proof.
+  induction p as [| p [IHlv IHch]].
+  - split.
+    + intros e a os Ha1 Ha. exact (LV_out_1 e a os Ha1 Ha).
+    + intros os. simpl. finish.
+  - assert (Hch : forall os,
+      CO (b 1) (rl (1 :: repeat 2 (S p) ++ os) (const S0)) -->*
+      CO (b (S (S p))) (rl (repeat 1 (S (S p)) ++ os) (const S0))).
+    { intros os.
+      replace (repeat 2 (S p)) with (repeat 2 p ++ [2]).
+      2: { clear. induction p; simpl; [reflexivity | f_equal; exact IHp]. }
+      rewrite <- app_assoc. follow IHch. cbn [app].
+      pose proof (b_ge (S p)).
+      follow (IHlv 1 (b (S p)) os ltac:(lia) (b_mod3 (S p))).
+      cbn [iter]. rewrite <- b_SS. finish. }
+    split; [| exact Hch].
+    induction e as [| e IHe]; intros a os Ha Ham.
+    + rewrite rep_snoc. finish.
+    + replace a with (S (S p) + (a - S (S p))) by lia.
+      follow (R1_2 p (a - S (S p)) e os).
+      assert (H5 : exists k, 5 = 3 * k + 2) by (exists 1; lia).
+      follow (LV_out_0 2 5 (repeat 2 p ++ (a - S (S p) + 2) :: S e :: os) H5).
+      replace (iter 2 (ho 0) 5) with (b 1) by (cbn [iter]; rewrite !ho_0, b_1; reflexivity).
+      follow (IHch ((a - S (S p) + 2) :: S e :: os)).
+      replace (a - S (S p) + 2) with (S (a - S (S p) + 1)) by lia.
+      pose proof (b_ge (S p)).
+      follow (IHlv (a - S (S p) + 1) (b (S p)) (S e :: os) ltac:(lia) (b_mod3 (S p))).
+      replace (iter (a - S (S p) + 1) (ho (S p)) (b (S p))) with (ho (S (S p)) (S (S p) + (a - S (S p)))).
+      2: { rewrite ho_SS. f_equal. lia. }
+      pose proof (ho_ge (S (S p)) (S (S p) + (a - S (S p))) ltac:(lia)).
+      follow (IHe (ho (S (S p)) (S (S p) + (a - S (S p)))) os ltac:(lia) (ho_mod3 (S (S p)) _)).
+      rewrite iter_S'. finish.
+Qed.
+
+Lemma LV_out : forall m e a os, m <= a -> (exists k, a = 3 * k + 2) ->
+  CO a (rl (repeat 1 m ++ S e :: os) (const S0)) -->*
+  CO (iter e (ho m) a) (rl (repeat 1 (S m) ++ os) (const S0)).
+Proof.
+  destruct m as [| p]; intros e a os Ha Ham.
+  - exact (LV_out_0 e a os Ham).
+  - exact (proj1 (LV_and_Chain_out_S p) e a os Ha Ham).
+Qed.
+
+Lemma Chain_out_b : forall p os,
+  CO (b 1) (rl (1 :: repeat 2 p ++ os) (const S0)) -->*
+  CO (b (S p)) (rl (repeat 1 (S p) ++ os) (const S0)).
+Proof. intros p. apply LV_and_Chain_out_S. Qed.
+
+(** ** Exact Mod-9 / Mod-18 Proof of Halting for W9_J15_w2 *)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 484:486 *)
+Lemma h1_eq : forall x, h 1 x = 4 * x + 7.
+Proof. intros. rewrite h_S, c_0, iter_h0. lia. Qed.
+
+Lemma c1_eq : c 1 = 7.
+Proof. rewrite c_S, c_0, h_0. lia. Qed.
+
+Lemma c2_eq : c 2 = 35.
+Proof. rewrite c_S, c1_eq, h1_eq. lia. Qed.
+
+Lemma G5_eq : G 5 = 41.
+Proof.
+  rewrite G_eq. replace (5 / 3) with 1 by (apply Nat.div_unique with 2; lia).
+  rewrite c2_eq. lia.
+Qed.
+
+Lemma h_odd_and_c_odd : forall m,
+  (forall x, exists q, h (S m) x = 2 * q + 1) /\ exists q, c (S m) = 2 * q + 1.
+Proof.
+  induction m as [| m [IHh IHc]].
+  - split.
+    + intros x. rewrite h1_eq. exists (2 * x + 3). lia.
+    + rewrite c1_eq. exists 3. lia.
+  - split.
+    + intros x. rewrite h_S. destruct (x + 1 - S m) eqn:Ed.
+      * simpl iter. exact IHc.
+      * simpl iter. apply IHh.
+    + rewrite c_S. apply IHh.
+Qed.
+
+Lemma h_odd : forall m x, exists q, h (S m) x = 2 * q + 1.
+Proof. intros m. apply h_odd_and_c_odd. Qed.
+
+Lemma c_odd : forall m, exists q, c m = 2 * q + 1.
+Proof. destruct m; [rewrite c_0; exists 1; lia | apply h_odd_and_c_odd]. Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 497:514 *)
+Proof. intros z. cbn [iter]. rewrite !h1_eq. exists (7 * z + 16). lia. Qed.
+
+Lemma h2_step3 : forall x, 1 <= x -> exists q, h 2 (x + 3) = h 2 x + 3 + 9 * q.
+Proof.
+  intros x Hx. rewrite !h_S. replace (x + 3 + 1 - 1) with (3 + (x + 1 - 1)) by lia.
+  rewrite iter_add. apply iter3_h1.
+Qed.
+
+Lemma h2_step3k : forall k r, 1 <= r -> exists q, h 2 (3 * k + r) = h 2 r + 3 * k + 9 * q.
+Proof.
+  induction k as [| k IHk]; intros r Hr.
+  - exists 0. replace (3 * 0 + r) with r by lia. lia.
+  - replace (3 * S k + r) with ((3 * k + r) + 3) by lia.
+    destruct (h2_step3 (3 * k + r) ltac:(lia)) as [q1 H1].
+    destruct (IHk r Hr) as [q2 H2].
+    exists (q1 + q2). lia.
+Qed.
+
+Lemma h2_123 : h 2 1 = 35 /\ h 2 2 = 147 /\ h 2 3 = 595.
+Proof. rewrite !h_S, c1_eq. cbn [Nat.add Nat.sub iter]. rewrite !h1_eq. lia. Qed.
+
+Lemma h2_mod9_1 : forall k, exists q, h 2 (3 * k + 1) = 3 * k + 8 + 9 * q.
+Proof.
+  intros k. destruct (h2_step3k k 1 ltac:(lia)) as [q Hq]. destruct h2_123 as (H1 & _).
+  exists (q + 3). lia.
+Qed.
+
+Lemma h2_mod9_2 : forall k, exists q, h 2 (3 * k + 2) = 3 * k + 3 + 9 * q.
+Proof.
+  intros k. destruct (h2_step3k k 2 ltac:(lia)) as [q Hq]. destruct h2_123 as (_ & H2 & _).
+  exists (q + 16). lia.
+Qed.
+
+Lemma h2_mod9_0 : forall k, exists q, h 2 (3 * S k) = 3 * S k + 7 + 9 * q.
+Proof.
+  intros k. replace (3 * S k) with (3 * k + 3) by lia.
+  destruct (h2_step3k k 3 ltac:(lia)) as [q Hq]. destruct h2_123 as (_ & _ & H3).
+  exists (q + 65). lia.
+Qed.
+
+Lemma iter3_h2 : forall z, 1 <= z -> exists q, iter 3 (h 2) z = z + 6 + 9 * q.
+Proof.
+  intros z Hz. cbn [iter]. destruct (mod3_cases z) as [[k Hk] | [[k Hk] | [k Hk]]]; subst z.
+  - destruct k as [| k']; [lia |].
+    destruct (h2_mod9_0 k') as [q1 H1].
+    replace (3 * S k' + 7 + 9 * q1) with (3 * (S k' + 3 * q1 + 2) + 1) in H1 by lia. rewrite H1.
+    destruct (h2_mod9_1 (S k' + 3 * q1 + 2)) as [q2 H2].
+    replace (3 * (S k' + 3 * q1 + 2) + 8 + 9 * q2) with (3 * (S k' + 3 * q1 + 3 * q2 + 4) + 2) in H2 by lia. rewrite H2.
+    destruct (h2_mod9_2 (S k' + 3 * q1 + 3 * q2 + 4)) as [q3 H3].
+    exists (q1 + q2 + q3 + 1). lia.
+  - destruct (h2_mod9_1 k) as [q1 H1].
+    replace (3 * k + 8 + 9 * q1) with (3 * (k + 3 * q1 + 2) + 2) in H1 by lia. rewrite H1.
+    destruct (h2_mod9_2 (k + 3 * q1 + 2)) as [q2 H2].
+    replace (3 * (k + 3 * q1 + 2) + 3 + 9 * q2) with (3 * S (k + 3 * q1 + 3 * q2 + 2)) in H2 by lia. rewrite H2.
+    destruct (h2_mod9_0 (k + 3 * q1 + 3 * q2 + 2)) as [q3 H3].
+    exists (q1 + q2 + q3 + 1). lia.
+  - destruct (h2_mod9_2 k) as [q1 H1].
+    replace (3 * k + 3 + 9 * q1) with (3 * S (k + 3 * q1)) in H1 by lia. rewrite H1.
+    destruct (h2_mod9_0 (k + 3 * q1)) as [q2 H2].
+    replace (3 * S (k + 3 * q1) + 7 + 9 * q2) with (3 * (k + 3 * q1 + 3 * q2 + 3) + 1) in H2 by lia. rewrite H2.
+    destruct (h2_mod9_1 (k + 3 * q1 + 3 * q2 + 3)) as [q3 H3].
+    exists (q1 + q2 + q3 + 1). lia.
+Qed.
+
+Lemma h3_step3 : forall x, 2 <= x -> exists q, h 3 (x + 3) = h 3 x + 6 + 9 * q.
+Proof.
+  intros x Hx. rewrite !h_S. replace (x + 3 + 1 - 2) with (3 + (x + 1 - 2)) by lia.
+  rewrite iter_add. apply iter3_h2.
+  pose proof (iter_linK_ge (h 2) 4 2 ltac:(intros y Hy; apply h_ge; lia) (x + 1 - 2) (c 2) ltac:(rewrite c2_eq; lia)).
+  rewrite c2_eq in *. lia.
+Qed.
+
+Lemma h3_step3k : forall k r, 2 <= r -> exists q, h 3 (3 * k + r) = h 3 r + 6 * k + 9 * q.
+Proof.
+  induction k as [| k IHk]; intros r Hr.
+  - exists 0. replace (3 * 0 + r) with r by lia. lia.
+  - replace (3 * S k + r) with ((3 * k + r) + 3) by lia.
+    destruct (h3_step3 (3 * k + r) ltac:(lia)) as [q1 H1].
+    destruct (IHk r Hr) as [q2 H2].
+    exists (q1 + q2). lia.
+Qed.
+
+Lemma h3_234 :
+  (exists q, h 3 2 = 9 * q) /\
+  (exists q, h 3 3 = 7 + 9 * q) /\
+  (exists q, h 3 4 = 5 + 9 * q).
+Proof.
+  assert (H32 : exists q, h 3 2 = 9 * q).
+  { rewrite h_S, c2_eq. cbn [Nat.add Nat.sub iter].
+    replace 35 with (3 * 11 + 2) by lia.
+    destruct (h2_mod9_2 11) as [q Hq]. exists (q + 4). lia. }
+  destruct H32 as [q2 Hq2].
+  assert (Hge2 : 1 <= h 3 2) by (pose proof (h_ge 3 2 ltac:(lia)); lia).
+  destruct q2 as [| q2']; [lia |].
+  assert (H33 : exists q, h 3 3 = 7 + 9 * q).
+  { rewrite h_S. replace (3 + 1 - 2) with (S (2 + 1 - 2)) by lia. cbn [iter].
+    rewrite <- h_S, Hq2.
+    assert (Eq2 : 9 * S q2' = 3 * S (3 * q2' + 2)) by lia. rewrite Eq2.
+    destruct (h2_mod9_0 (3 * q2' + 2)) as [q Hq]. exists (q + S q2'). lia. }
+  destruct H33 as [q3 Hq3].
+  assert (H34 : exists q, h 3 4 = 5 + 9 * q).
+  { rewrite h_S. replace (4 + 1 - 2) with (S (3 + 1 - 2)) by lia. cbn [iter].
+    rewrite <- h_S, Hq3.
+    assert (Eq3 : 7 + 9 * q3 = 3 * (3 * q3 + 2) + 1) by lia. rewrite Eq3.
+    destruct (h2_mod9_1 (3 * q3 + 2)) as [q Hq]. exists (q + q3 + 1). lia. }
+  split; [exists (S q2'); exact Hq2 | split; [exists q3; exact Hq3 | exact H34]].
+Qed.
+
+Lemma h3_mod9_2 : forall k, exists q, h 3 (3 * k + 2) = 6 * k + 9 * q.
+Proof.
+  intros k. destruct (h3_step3k k 2 ltac:(lia)) as [q Hq]. destruct h3_234 as ([q0 H0] & _).
+  exists (q + q0). lia.
+Qed.
+
+Lemma h3_mod9_3 : forall k, exists q, h 3 (3 * k + 3) = 6 * k + 7 + 9 * q.
+Proof.
+  intros k. destruct (h3_step3k k 3 ltac:(lia)) as [q Hq]. destruct h3_234 as (_ & [q0 H0] & _).
+  exists (q + q0). lia.
+Qed.
+
+Lemma h3_mod9_4 : forall k, exists q, h 3 (3 * k + 4) = 6 * k + 5 + 9 * q.
+Proof.
+  intros k. destruct (h3_step3k k 4 ltac:(lia)) as [q Hq]. destruct h3_234 as (_ & _ & [q0 H0]).
+  exists (q + q0). lia.
+Qed.
+
+(** Combine mod-9 with oddness of h 3 to get the exact 6-cycle mod 18: 9 -> 1 -> 17 -> 3 -> 7 -> 11 -> 9 *)
+Lemma h3_18_9 : forall k, exists k', h 3 (18 * k + 9) = 18 * k' + 1.
+Proof.
+  intros k. replace (18 * k + 9) with (3 * (6 * k + 2) + 3) by lia.
+  destruct (h3_mod9_3 (6 * k + 2)) as [q Hq].
+  destruct (h_odd 2 (3 * (6 * k + 2) + 3)) as [w Hw].
+  destruct (mod2_cases q) as [[m Hm] | [m Hm]]; [exists (2 * k + m + 1) | exfalso]; lia.
+Qed.
+
+Lemma h3_18_1 : forall k, exists k', h 3 (18 * S k + 1) = 18 * k' + 17.
+Proof.
+  intros k. replace (18 * S k + 1) with (3 * (6 * k + 5) + 4) by lia.
+  destruct (h3_mod9_4 (6 * k + 5)) as [q Hq].
+  destruct (h_odd 2 (3 * (6 * k + 5) + 4)) as [w Hw].
+  destruct (mod2_cases q) as [[m Hm] | [m Hm]]; [exists (2 * k + m + 1) | exfalso]; lia.
+Qed.
+
+Lemma h3_18_17 : forall k, exists k', h 3 (18 * k + 17) = 18 * k' + 3.
+Proof.
+  intros k. replace (18 * k + 17) with (3 * (6 * k + 5) + 2) by lia.
+  destruct (h3_mod9_2 (6 * k + 5)) as [q Hq].
+  destruct (h_odd 2 (3 * (6 * k + 5) + 2)) as [w Hw].
+  destruct (mod2_cases q) as [[m Hm] | [m Hm]]; [exfalso | exists (2 * k + m + 2)]; lia.
+Qed.
+
+Lemma h3_18_3 : forall k, exists k', h 3 (18 * k + 3) = 18 * k' + 7.
+Proof.
+  intros k. replace (18 * k + 3) with (3 * (6 * k) + 3) by lia.
+  destruct (h3_mod9_3 (6 * k)) as [q Hq].
+  destruct (h_odd 2 (3 * (6 * k) + 3)) as [w Hw].
+  destruct (mod2_cases q) as [[m Hm] | [m Hm]]; [exists (2 * k + m) | exfalso]; lia.
+Qed.
+
+Lemma h3_18_7 : forall k, exists k', h 3 (18 * k + 7) = 18 * k' + 11.
+Proof.
+  intros k. replace (18 * k + 7) with (3 * (6 * k + 1) + 4) by lia.
+  destruct (h3_mod9_4 (6 * k + 1)) as [q Hq].
+  destruct (h_odd 2 (3 * (6 * k + 1) + 4)) as [w Hw].
+  destruct (mod2_cases q) as [[m Hm] | [m Hm]]; [exists (2 * k + m) | exfalso]; lia.
+Qed.
+
+Lemma h3_18_11 : forall k, exists k', h 3 (18 * k + 11) = 18 * k' + 9.
+Proof.
+  intros k. replace (18 * k + 11) with (3 * (6 * k + 3) + 2) by lia.
+  destruct (h3_mod9_2 (6 * k + 3)) as [q Hq].
+  destruct (h_odd 2 (3 * (6 * k + 3) + 2)) as [w Hw].
+  destruct (mod2_cases q) as [[m Hm] | [m Hm]]; [exfalso | exists (2 * k + m + 1)]; lia.
+Qed.
+
+Lemma c3_18 : exists k, c 3 = 18 * k + 9.
+Proof.
+  rewrite c_S, c2_eq. replace 35 with (3 * 11 + 2) by lia.
+  pose proof (h2_mod9_2 11) as Hq. pose proof (h_odd 1 (3 * 11 + 2)) as Hw.
+  generalize dependent (h 2 (3 * 11 + 2)).
+  intros z [q Hq] [w Hw].
+  destruct (mod2_cases q) as [[m Hm] | [m Hm]]; [exfalso | exists (m + 2)]; lia.
+Qed.
+
+Lemma iter6_h3_18 : forall k, exists k', iter 6 (h 3) (18 * k + 9) = 18 * k' + 9.
+Proof.
+  intros k. cbn [iter].
+  destruct (h3_18_9 k) as [k1 H1].
+  assert (Hk1pos : 1 <= k1).
+  { pose proof (h_ge 3 (18 * k + 9) ltac:(lia)). lia. }
+  destruct k1 as [| k1']; [lia |]. rewrite H1.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 687:693 h3_18_0=h3_18_1 h3_18_14=h3_18_3 h3_18_16=h3_18_11 h3_18_4=h3_18_17 h3_18_6=h3_18_7 k1=k1' *)
+Lemma iter6w_h3_c3 : forall w, exists k', iter (6 * w) (h 3) (c 3) = 18 * k' + 9.
+Proof.
+  induction w as [| w [k IH]].
+  - simpl. apply c3_18.
+  - replace (6 * S w) with (6 + 6 * w) by lia.
+    rewrite iter_add, IH. apply iter6_h3_18.
+Qed.
+
+Lemma c4_18 : exists k, c 4 = 18 * k + 1.
+Proof.
+  rewrite c_S. destruct c3_18 as [k Hk]; rewrite Hk. apply h3_18_9.
+Qed.
+
+Lemma h4_18_odd :
+  (forall k, exists k', h 4 (6 * S k + 1) = 18 * k' + 11) /\
+  (forall k, exists k', h 4 (6 * k + 3) = 18 * k' + 1) /\
+  (forall k, exists k', h 4 (6 * k + 5) = 18 * k' + 3).
+Proof.
+  split; [| split]; intros k; rewrite h_S.
+  - replace (6 * S k + 1 + 1 - 3) with (5 + 6 * k) by lia.
+    rewrite iter_add. destruct (iter6w_h3_c3 k) as [k0 H0]; rewrite H0.
+    cbn [iter].
+    destruct (h3_18_9 k0) as [k1 H1].
+    assert (Hk1pos : 1 <= k1) by (pose proof (h_ge 3 (18 * k0 + 9) ltac:(lia)); lia).
+    destruct k1 as [| k1']; [lia |]. rewrite H1.
+    destruct (h3_18_1 k1') as [k2 H2]; rewrite H2.
+    destruct (h3_18_17 k2) as [k3 H3]; rewrite H3.
+    destruct (h3_18_3 k3) as [k4 H4]; rewrite H4.
+    apply h3_18_7.
+  - replace (6 * k + 3 + 1 - 3) with (1 + 6 * k) by lia.
+    rewrite iter_add. destruct (iter6w_h3_c3 k) as [k0 H0]; rewrite H0.
+    cbn [iter]. apply h3_18_9.
+  - replace (6 * k + 5 + 1 - 3) with (3 + 6 * k) by lia.
+    rewrite iter_add. destruct (iter6w_h3_c3 k) as [k0 H0]; rewrite H0.
+    cbn [iter].
+    destruct (h3_18_9 k0) as [k1 H1].
+    assert (Hk1pos : 1 <= k1) by (pose proof (h_ge 3 (18 * k0 + 9) ltac:(lia)); lia).
+    destruct k1 as [| k1']; [lia |]. rewrite H1.
+    destruct (h3_18_1 k1') as [k2 H2]; rewrite H2.
+    apply h3_18_17.
+Qed.
+
+Lemma iter3_h4_18 : forall k, exists k', iter 3 (h 4) (18 * S k + 1) = 18 * S k' + 1.
+Proof.
+  intros k. destruct h4_18_odd as (H1 & H3 & H5). cbn [iter].
+  replace (18 * S k + 1) with (6 * S (3 * k + 2) + 1) by lia.
+  destruct (H1 (3 * k + 2)) as [k1 Hk1]; rewrite Hk1.
+  replace (18 * k1 + 11) with (6 * (3 * k1 + 1) + 5) by lia.
+  destruct (H5 (3 * k1 + 1)) as [k2 Hk2]; rewrite Hk2.
+  replace (18 * k2 + 3) with (6 * (3 * k2) + 3) by lia.
+  destruct (H3 (3 * k2)) as [k3 Hk3].
+  assert (Hk3pos : 1 <= k3) by (pose proof (h_ge 4 (6 * (3 * k2) + 3) ltac:(lia)); lia).
+  destruct k3 as [| k3']; [lia |]. exists k3'. exact Hk3.
+Qed.
+
+Lemma iter3w_h4_c4 : forall w, exists k', iter (3 * w) (h 4) (c 4) = 18 * S k' + 1.
+Proof.
+  induction w as [| w [k IH]].
+  - simpl. destruct c4_18 as [k Hk].
+    assert (Hkpos : 1 <= k) by (pose proof (c_ge_lin4 4); lia).
+    destruct k as [| k']; [lia |]. exists k'. exact Hk.
+  - replace (3 * S w) with (3 + 3 * w) by lia.
+    rewrite iter_add, IH. apply iter3_h4_18.
+Qed.
+
+(** For ALL m >= 5, h m mod 18 is IDENTICAL and depends ONLY on x mod 3 (for x >= m - 1)! *)
+Definition Cyc3 (m : nat) : Prop :=
+  (forall x, m <= S x -> (exists k, x = 3 * k) -> exists k', h m x = 18 * k' + 1) /\
+  (forall x, m <= S x -> (exists k, x = 3 * k + 1) -> exists k', h m x = 18 * k' + 11) /\
+  (forall x, m <= S x -> (exists k, x = 3 * k + 2) -> exists k', h m x = 18 * k' + 3).
+
+Lemma h5_Cyc3 : Cyc3 5.
+Proof.
+  destruct h4_18_odd as (H1 & H3 & H5).
+  split; [| split]; intros x Hx [k Hk]; subst x; rewrite h_S.
+  - replace (3 * k + 1 - 4) with (3 * (k - 1)) by lia.
+    destruct (iter3w_h4_c4 (k - 1)) as [k' Hk']. exists (S k'). exact Hk'.
+  - replace (3 * k + 1 + 1 - 4) with (1 + 3 * (k - 1)) by lia.
+    rewrite iter_add. destruct (iter3w_h4_c4 (k - 1)) as [k0 H0]; rewrite H0.
+    cbn [iter]. replace (18 * S k0 + 1) with (6 * S (3 * k0 + 2) + 1) by lia.
+    apply H1.
+  - replace (3 * k + 2 + 1 - 4) with (2 + 3 * (k - 1)) by lia.
+    rewrite iter_add. destruct (iter3w_h4_c4 (k - 1)) as [k0 H0]; rewrite H0.
+    cbn [iter]. replace (18 * S k0 + 1) with (6 * S (3 * k0 + 2) + 1) by lia.
+    destruct (H1 (3 * k0 + 2)) as [k1 Hk1]; rewrite Hk1.
+    replace (18 * k1 + 11) with (6 * (3 * k1 + 1) + 5) by lia.
+    apply H5.
+Qed.
+
+Lemma Cyc3_iter3w : forall m, Cyc3 m ->
+  (forall w z, m <= S z -> (exists k, z = 18 * k + 1) -> exists k', iter (3 * w) (h m) z = 18 * k' + 1) /\
+  (forall w z, m <= S z -> (exists k, z = 18 * k + 11) -> exists k', iter (3 * w) (h m) z = 18 * k' + 11) /\
+  (forall w z, m <= S z -> (exists k, z = 18 * k + 3) -> exists k', iter (3 * w) (h m) z = 18 * k' + 3).
+Proof.
+  intros m (H0 & H1 & H2).
+  assert (Hstep1 : forall z, m <= S z -> (exists k, z = 18 * k + 1) -> exists k', h m z = 18 * k' + 11).
+  { intros z Hz [k Hk]. apply H1; [exact Hz | exists (6 * k); lia]. }
+  assert (Hstep11 : forall z, m <= S z -> (exists k, z = 18 * k + 11) -> exists k', h m z = 18 * k' + 3).
+  { intros z Hz [k Hk]. apply H2; [exact Hz | exists (6 * k + 3); lia]. }
+  assert (Hstep3 : forall z, m <= S z -> (exists k, z = 18 * k + 3) -> exists k', h m z = 18 * k' + 1).
+  { intros z Hz [k Hk]. apply H0; [exact Hz | exists (6 * k + 1); lia]. }
+  assert (Hiter_ge : forall n z, m <= S z -> m <= S (iter n (h m) z)).
+  { intros n z Hz. pose proof (iter_linK_ge (h m) 4 (m - 1) ltac:(intros y Hy; apply h_ge; lia) n z ltac:(lia)). lia. }
+  split; [| split]; induction w as [| w IH]; intros z Hz Hrz.
+  - simpl. exact Hrz.
+  - replace (3 * S w) with (3 + 3 * w) by lia. rewrite iter_add.
+    destruct (IH z Hz Hrz) as [k0 Hk0]. pose proof (Hiter_ge (3 * w) z Hz) as Hge0.
+    set (u := iter (3 * w) (h m) z) in *. cbn [iter].
+    destruct (Hstep1 u Hge0 (ex_intro _ k0 Hk0)) as [k1 Hk1].
+    pose proof (h_ge m u Hge0) as Hge1.
+    destruct (Hstep11 (h m u) ltac:(lia) (ex_intro _ k1 Hk1)) as [k2 Hk2].
+    pose proof (h_ge m (h m u) ltac:(lia)) as Hge2.
+    apply (Hstep3 (h m (h m u)) ltac:(lia) (ex_intro _ k2 Hk2)).
+  - simpl. exact Hrz.
+  - replace (3 * S w) with (3 + 3 * w) by lia. rewrite iter_add.
+    destruct (IH z Hz Hrz) as [k0 Hk0]. pose proof (Hiter_ge (3 * w) z Hz) as Hge0.
+    set (u := iter (3 * w) (h m) z) in *. cbn [iter].
+    destruct (Hstep11 u Hge0 (ex_intro _ k0 Hk0)) as [k1 Hk1].
+    pose proof (h_ge m u Hge0) as Hge1.
+    destruct (Hstep3 (h m u) ltac:(lia) (ex_intro _ k1 Hk1)) as [k2 Hk2].
+    pose proof (h_ge m (h m u) ltac:(lia)) as Hge2.
+    apply (Hstep1 (h m (h m u)) ltac:(lia) (ex_intro _ k2 Hk2)).
+  - simpl. exact Hrz.
+  - replace (3 * S w) with (3 + 3 * w) by lia. rewrite iter_add.
+    destruct (IH z Hz Hrz) as [k0 Hk0]. pose proof (Hiter_ge (3 * w) z Hz) as Hge0.
+    set (u := iter (3 * w) (h m) z) in *. cbn [iter].
+    destruct (Hstep3 u Hge0 (ex_intro _ k0 Hk0)) as [k1 Hk1].
+    pose proof (h_ge m u Hge0) as Hge1.
+    destruct (Hstep1 (h m u) ltac:(lia) (ex_intro _ k1 Hk1)) as [k2 Hk2].
+    pose proof (h_ge m (h m u) ltac:(lia)) as Hge2.
+    apply (Hstep11 (h m (h m u)) ltac:(lia) (ex_intro _ k2 Hk2)).
+Qed.
+
+Lemma Cyc3_and_c_18 : forall d,
+  Cyc3 (5 + d) /\
+  ((exists q, 5 + d = 3 * q) -> exists k, c (5 + d) = 18 * k + 3) /\
+  ((exists q, 5 + d = 3 * q + 1) -> exists k, c (5 + d) = 18 * k + 1) /\
+  ((exists q, 5 + d = 3 * q + 2) -> exists k, c (5 + d) = 18 * k + 11).
+Proof.
+  induction d as [| d (IHcyc & IHc0 & IHc1 & IHc2)].
+  - split; [exact h5_Cyc3 |].
+    assert (Hc5 : exists k, c 5 = 18 * k + 11).
+    { rewrite c_S. destruct h4_18_odd as (H1 & _). destruct c4_18 as [k Hk].
+      assert (Hkpos : 1 <= k) by (pose proof (c_ge_lin4 4); lia).
+      destruct k as [| k']; [lia |]. rewrite Hk. clear Hk.
+      assert (Ek : 18 * S k' + 1 = 6 * S (3 * k' + 2) + 1) by lia. rewrite Ek. apply H1. }
+    split; [intros [q Hq]; lia | split; [intros [q Hq]; lia | intros _; exact Hc5]].
+  - set (m := 5 + d) in *.
+    replace (5 + S d) with (S m) by lia.
+    destruct IHcyc as (H0 & H1 & H2).
+    destruct (Cyc3_iter3w m (conj H0 (conj H1 H2))) as (Iw1 & Iw11 & Iw3).
+    assert (Hcmge : m <= S (c m)) by (pose proof (c_ge m); lia).
+    assert (Hiter_ge : forall n, m <= S (iter n (h m) (c m))).
+    { intros n. pose proof (iter_linK_ge (h m) 4 (m - 1) ltac:(intros y Hy; apply h_ge; lia) n (c m) ltac:(lia)). lia. }
+    assert (HcycS : Cyc3 (S m)).
+    { destruct (mod3_cases m) as [[qm Hqm] | [[qm Hqm] | [qm Hqm]]].
+      - (* m = 3*qm -> c m = 18*k + 3 *)
+        pose proof (IHc0 (ex_intro _ qm Hqm)) as Hcm.
+        split; [| split]; intros x Hx [k Hk]; subst x; rewrite h_S.
+        + replace (3 * k + 1 - m) with (1 + 3 * (k - qm)) by lia.
+          rewrite iter_add. destruct (Iw3 (k - qm) (c m) Hcmge Hcm) as [k0 Hk0].
+          pose proof (Hiter_ge (3 * (k - qm))). cbn [iter].
+          apply H0; [lia | exists (6 * k0 + 1); lia].
+        + replace (3 * k + 1 + 1 - m) with (2 + 3 * (k - qm)) by lia.
+          rewrite iter_add. destruct (Iw3 (k - qm) (c m) Hcmge Hcm) as [k0 Hk0].
+          pose proof (Hiter_ge (3 * (k - qm))) as Hge0.
+          set (u := iter (3 * (k - qm)) (h m) (c m)) in *. cbn [iter].
+          assert (Hu : exists q, u = 3 * q) by (exists (6 * k0 + 1); lia).
+          destruct (H0 u Hge0 Hu) as [k1 Hk1].
+          pose proof (h_ge m u Hge0) as Hge1.
+          apply H1; [lia | exists (6 * k1); lia].
+        + replace (3 * k + 2 + 1 - m) with (3 * (k + 1 - qm)) by lia.
+          apply Iw3; [exact Hcmge | exact Hcm].
+      - (* m = 3*qm + 1 -> c m = 18*k + 1 *)
+        pose proof (IHc1 (ex_intro _ qm Hqm)) as Hcm.
+        split; [| split]; intros x Hx [k Hk]; subst x; rewrite h_S.
+        + replace (3 * k + 1 - m) with (3 * (k - qm)) by lia.
+          apply Iw1; [exact Hcmge | exact Hcm].
+        + replace (3 * k + 1 + 1 - m) with (1 + 3 * (k - qm)) by lia.
+          rewrite iter_add. destruct (Iw1 (k - qm) (c m) Hcmge Hcm) as [k0 Hk0].
+          pose proof (Hiter_ge (3 * (k - qm))). cbn [iter].
+          apply H1; [lia | exists (6 * k0); lia].
+        + replace (3 * k + 2 + 1 - m) with (2 + 3 * (k - qm)) by lia.
+          rewrite iter_add. destruct (Iw1 (k - qm) (c m) Hcmge Hcm) as [k0 Hk0].
+          pose proof (Hiter_ge (3 * (k - qm))) as Hge0.
+          set (u := iter (3 * (k - qm)) (h m) (c m)) in *. cbn [iter].
+          assert (Hu : exists q, u = 3 * q + 1) by (exists (6 * k0); lia).
+          destruct (H1 u Hge0 Hu) as [k1 Hk1].
+          pose proof (h_ge m u Hge0) as Hge1.
+          apply H2; [lia | exists (6 * k1 + 3); lia].
+      - (* m = 3*qm + 2 -> c m = 18*k + 11 *)
+        pose proof (IHc2 (ex_intro _ qm Hqm)) as Hcm.
+        split; [| split]; intros x Hx [k Hk]; subst x; rewrite h_S.
+        + replace (3 * k + 1 - m) with (2 + 3 * (k - qm - 1)) by lia.
+          rewrite iter_add. destruct (Iw11 (k - qm - 1) (c m) Hcmge Hcm) as [k0 Hk0].
+          pose proof (Hiter_ge (3 * (k - qm - 1))) as Hge0.
+          set (u := iter (3 * (k - qm - 1)) (h m) (c m)) in *. cbn [iter].
+          assert (Hu : exists q, u = 3 * q + 2) by (exists (6 * k0 + 3); lia).
+          destruct (H2 u Hge0 Hu) as [k1 Hk1].
+          pose proof (h_ge m u Hge0) as Hge1.
+          apply H0; [lia | exists (6 * k1 + 1); lia].
+        + replace (3 * k + 1 + 1 - m) with (3 * (k - qm)) by lia.
+          apply Iw11; [exact Hcmge | exact Hcm].
+        + replace (3 * k + 2 + 1 - m) with (1 + 3 * (k - qm)) by lia.
+          rewrite iter_add. destruct (Iw11 (k - qm) (c m) Hcmge Hcm) as [k0 Hk0].
+          pose proof (Hiter_ge (3 * (k - qm))). cbn [iter].
+          apply H2; [lia | exists (6 * k0 + 3); lia]. }
+    split; [exact HcycS |].
+    destruct (c_mod3 m) as [qcm Hqcm].
+    split; [| split]; intros [q Hq]; rewrite c_S.
+    + apply H2; [exact Hcmge | exists (qcm + q - 1); lia].
+    + apply H0; [exact Hcmge | exists (qcm + q); lia].
+    + apply H1; [exact Hcmge | exists (qcm + q); lia].
+Qed.
+
+Lemma c14_18 : exists k, c 14 = 18 * k + 11.
+Proof.
+  destruct (Cyc3_and_c_18 9) as (_ & _ & _ & H2).
+  apply H2. exists 4. lia.
+Qed.
+
+Lemma G_k : forall k, G (3 * k + 2) = c (S k) + 2 * S k + 2.
+Proof.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 813:816 *)
+
+Lemma G41_mod9 : exists m1 q1, G 41 + 4 = 3 * (m1 + 2) /\ m1 = 3 * q1 + 1.
+Proof.
+  destruct c14_18 as [k Hk].
+  exists (6 * k + 13), (2 * k + 4).
+  change (G 41) with (G (3 * 13 + 2)). rewrite (G_k 13).
+  rewrite Hk. lia.
+Qed.
+
+(** ** The run from the blank tape *)
+Lemma boot_EX : c0 -->* EX 6.
+Proof.
+  unfold EX. cbn [lpow app Str_app].
+  do 30 step. repeat rewrite <- const_unfold. finish.
+Qed.
+
+Lemma boot : c0 -->* CO 5 (rl [3%nat] (const S0)).
+Proof.
+  follow boot_EX.
+  apply (RF_0 0).
+Qed.
+
+Lemma Hiter5 : G 41 = iter 2 (ho 0) 5.
+Proof. cbn [iter]. rewrite (ho_0 5), G5_eq, (ho_0 41). reflexivity. Qed.
+
+Lemma run_gen : forall a1 m1 a2 j,
+  a1 = b 1 ->
+  a1 + 4 = 3 * (m1 + 2) ->
+  a2 = b (S m1) ->
+  a2 + 2 * S m1 + 2 = 3 * j + 2 ->
+  c0 -->* Hc j.
+Proof.
+  intros a1 m1 a2 j Ha1 Hm1 Ha2 Hj.
+  assert (H5 : exists k, 5 = 3 * k + 2) by (exists 1; lia).
+  assert (Ha1_it : iter 2 (ho 0) 5 = a1) by (cbn [iter]; rewrite !ho_0, Ha1, b_1; reflexivity).
+  follow boot.
+  follow (LV_out_0 2 5 [] H5).
+  rewrite Ha1_it.
+  assert (H1le : 1 <= a1) by (rewrite Ha1; pose proof (b_ge 1); lia).
+  follow (OEX a1 1 (3 * (m1 + 2)) H1le ltac:(lia)).
+  follow (RF_0 m1).
+  follow (LV_out_0 2 5 (repeat 2 m1) H5).
+  rewrite Ha1_it, Ha1.
+  rewrite <- (app_nil_r (repeat 2 m1)).
+  follow (Chain_out_b m1 []).
+  rewrite app_nil_r, <- Ha2.
+  assert (Hmle : S m1 <= a2) by (rewrite Ha2; pose proof (b_ge (S m1)); lia).
+  follow (OEX a2 (S m1) (3 * j + 2) Hmle (eq_sym Hj)).
+  apply RF_halt.
+Qed.
+
+Lemma J_gen : forall m1 q1 a2,
+  m1 = 3 * q1 + 1 -> (exists q2, a2 = 3 * q2 + 2) ->
+  exists j, a2 + 2 * S m1 + 2 = 3 * j + 2.
+Proof.
+  intros m1 q1 a2 Hm1 [q2 Hq2].
+  exists (q2 + 2 * q1 + 2). lia.
+Qed.
+
+Lemma b1_eq_G41 : b 1 = G 41.
+Proof. rewrite b_1, G5_eq. reflexivity. Qed.
+
+Lemma run : exists m1 q1 a2 j,
+  G 41 + 4 = 3 * (m1 + 2) /\ m1 = 3 * q1 + 1 /\
+  a2 = b (S m1) /\ a2 + 2 * S m1 + 2 = 3 * j + 2 /\
+  c0 -->* Hc j.
+Proof.
+  destruct G41_mod9 as (m1 & q1 & Hm1 & Hq1).
+  destruct (J_gen m1 q1 (b (S m1)) Hq1 (b_mod3 (S m1))) as [j Hj].
+  exists m1, q1, (b (S m1)), j.
+  split; [exact Hm1 |]. split; [exact Hq1 |]. split; [reflexivity |]. split; [exact Hj |].
+  exact (run_gen (G 41) m1 (b (S m1)) j (eq_sym b1_eq_G41) Hm1 eq_refl Hj).
+Qed.
+
+Theorem halt : halts tm c0.
+Proof.
+  destruct run as (m1 & q1 & a2 & j & _ & _ & _ & _ & Hrun).
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 901:928 *)
+
+Lemma ones_Hc : forall j, ones (Hc j) (2 * j + 2).
+Proof.
+  intros j. exists O, ([S1] ++ [S0; S1; S1]^^j ++ [S0; S0; S1]), (@nil Sym), S0.
+  split.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 934:936 *)
+
+Theorem score_exact : exists m1 q1 a2 j c,
+  G 41 + 4 = 3 * (m1 + 2) /\ m1 = 3 * q1 + 1 /\
+  a2 = b (S m1) /\ a2 + 2 * S m1 + 2 = 3 * j + 2 /\
+  c0 -->* c /\ halted tm c /\ ones c (2 * j + 2).
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1298:1304 Hk1=Hm1 k1=m1 *)
+(*%include BB21/verify_w2/multifile/BB20_J20_w2_cube.v 724:755 *)
+
+Lemma iter_dom_shift : forall K s g H,
+  (forall n z, K * n + s <= z -> K * g n + s <= H z) ->
+  forall t n z, K * n + s <= z -> K * iter t g n + s <= iter t H z.
+Proof.
+  intros K s g H Hd. induction t; intros n z Hz; simpl; auto.
+Qed.
+
+(*%include BB18/verify_j18c/multifile/BB18_J18_w2_C_tnf.v 705:828 *)
+
+Lemma f_w2_eq : forall n, f_w2 n = f_wk n n.
+Proof. reflexivity. Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1127:1136 *)
+
+(** ** Lower bounds for W9_J15_w2's hierarchy *)
+Lemma h_dom : forall m n z, 2 * n + m <= z -> 2 * f m n + m <= h m z.
+Proof.
+  induction m as [| m IH]; intros n z Hz.
+  - simpl f. rewrite h_0. lia.
+  - rewrite f_S, h_S.
+    replace (z + 1 - m) with (S n + (z - m - n)) by lia.
+    rewrite iter_add.
+    pose proof (c_ge m) as Hcm.
+    pose proof (iter_linK_ge (h m) 4 m ltac:(intros y Hy; apply h_ge; lia) (z - m - n) (c m) ltac:(lia)) as Hw.
+    set (w := iter (z - m - n) (h m) (c m)) in *.
+    assert (Hw2 : 2 * n + m <= w) by lia.
+    pose proof (iter_dom_shift 2 m (f m) (h m) IH n n w Hw2) as Hd.
+    cbn [iter].
+    pose proof (h_ge m (iter n (h m) w) ltac:(lia)).
+    lia.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1178:1186 *)
+    rewrite G_eq. set (d := z / 3) in *.
+    assert (Hd : 2 * n <= d) by lia.
+    rewrite c_S.
+    pose proof (c_ge_lin4 d) as Hcd.
+    pose proof (h_dom d (2 * n) (c d) ltac:(lia)) as Hh.
+    assert (H3 : 3 * f n n <= f d (2 * n)).
+    { pose proof (f_level_mono (d - S n) (S n) (2 * n) ltac:(lia)) as L1.
+      replace (d - S n + S n) with d in L1 by lia.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1198:1205 *)
+
+Lemma ho_dom : forall m n z, 6 * n + m <= z -> 6 * f_wk m n + m <= ho m z.
+Proof.
+  induction m as [| m IH]; intros n z Hz.
+  - rewrite ho_0. cbn [f_wk]. replace (6 * n + 0) with (6 * n) in Hz by lia.
+    pose proof (G_dom n z Hz). lia.
+  - destruct m as [| m'].
+    + rewrite f_wk_S, ho_1.
+      replace (z + 1) with (S n + (z - n)) by lia.
+      rewrite iter_add.
+      pose proof (iter_linK_ge G 6 0 ltac:(intros y _; apply G_ge) (z - n) 5 ltac:(lia)) as Hw.
+      set (w := iter (z - n) G 5) in *.
+      assert (Hw6 : 6 * n + 0 <= w) by lia.
+      pose proof (iter_dom_shift 6 0 (f_wk 0) (ho 0) IH n n w Hw6) as Hd.
+      assert (HiterG : forall t x, iter t (ho 0) x = iter t G x).
+      { induction t; intros x; cbn [iter]; [reflexivity | rewrite IHt, ho_0; reflexivity]. }
+      rewrite HiterG in Hd. cbn [iter].
+      pose proof (G_ge (iter n G w)). lia.
+    + rewrite f_wk_S, ho_SS.
+      destruct n as [| n'].
+      * simpl iter. pose proof (b_ge (S m')).
+        pose proof (iter_linK_ge (ho (S m')) 6 (S m') ltac:(intros y Hy; apply ho_ge; lia) (z - S m') (b (S m')) ltac:(lia)).
+        lia.
+      * set (n := S n') in *.
+        replace (z - S m') with (S n + (z - S m' - S n)) by lia.
+        rewrite iter_add.
+        pose proof (b_ge (S m')).
+        pose proof (iter_linK_ge (ho (S m')) 6 (S m') ltac:(intros y Hy; apply ho_ge; lia) (z - S m' - S n) (b (S m')) ltac:(lia)) as Hw.
+        set (w := iter (z - S m' - S n) (ho (S m')) (b (S m'))) in *.
+        assert (Hw6 : 6 * n + S m' <= w) by lia.
+        pose proof (iter_dom_shift 6 (S m') (f_wk (S m')) (ho (S m')) IH n n w Hw6) as Hd.
+        cbn [iter].
+        pose proof (ho_ge (S m') (iter n (ho (S m')) w) ltac:(lia)).
+        lia.
+Qed.
+
+(** ** Seed bound: c 14 >= 8 * f 14 2, hence G 41 >= 8 * f 14 2 *)
+Lemma c_tower_base : 2 * f 3 2 + 7 <= c 3.
+Proof.
+  rewrite c_S, c2_eq.
+  pose proof (h_dom 2 9 35 ltac:(lia)) as Hh. rewrite f2_eq in Hh.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1242:1246 *)
+
+Lemma c_tower_step : forall n, 3 <= n -> 2 * f n 2 + n + 4 <= c n ->
+  8 * f (S n) 2 + n <= c (S n).
+Proof.
+  intros n Hn IHn. rewrite c_S.
+  pose proof (h_dom n (f n 2 + 2) (c n) ltac:(lia)) as Hh.
+  pose proof (f_plus2 n (f n 2) ltac:(lia)) as Hp.
+  assert (E : f n (f n 2) = f (S n) 2) by reflexivity.
+  lia.
+Qed.
+
+Lemma c_tower : forall n, 3 <= n -> 2 * f n 2 + n + 4 <= c n.
+Proof.
+  intros n Hn. induction Hn as [| m Hm IH].
+  - exact c_tower_base.
+  - pose proof (c_tower_step m Hm IH). pose proof (f_gt (S m) 2 ltac:(lia)). lia.
+Qed.
+
+Lemma b_ge_lin6 : forall k, b 1 + 6 * k <= b (S k).
+Proof.
+  induction k as [| k IH].
+  - lia.
+  - rewrite (b_SS k). pose proof (b_ge (S k)). pose proof (ho_ge (S k) (b (S k)) ltac:(lia)). lia.
+Qed.
+
+Opaque f f_omega f_wk f_w2.
+Strategy opaque [f f_omega f_wk f_w2].
+
+Lemma G41_bound : 8 * f 14 2 <= G 41.
+Proof.
+  assert (E41 : 41 = 3 * 13 + 2) by lia. rewrite E41, G_k.
+  pose proof (c_tower_step 13 ltac:(lia) (c_tower 13 ltac:(lia))). lia.
+Qed.
+
+(** ** Final bound: N = 2*j + 2 > f_(omega*2)(f_14(2)) *)
+Lemma bound_gen : forall Y0 a1 m1 a2 j,
+  2 <= Y0 -> 8 * Y0 <= a1 -> a1 = b 1 -> a1 + 4 = 3 * (m1 + 2) ->
+  a2 = b (S m1) -> a2 + 2 * S m1 + 2 = 3 * j + 2 ->
+  f_w2 Y0 < 2 * j + 2.
+Proof.
+  intros Y0 a1 m1 a2 j HY0 HG Ha1 Hm1 Ha2 Hj.
+  assert (HmY : Y0 <= m1) by lia.
+  destruct m1 as [| m1']; [lia |].
+  rewrite (b_SS m1') in Ha2.
+  pose proof (b_ge_lin6 m1') as Hb.
+  rewrite <- Ha1 in Hb.
+  pose proof (ho_dom (S m1') (S m1') (b (S m1')) ltac:(lia)) as Hdom.
+  pose proof (f_w2_mono Y0 (S m1') HmY) as Hmono.
+  pose proof (f_w2_eq (S m1')) as Hw2.
+  lia.
+Qed.
+
+Lemma f14_ge2 : 2 <= f 14 2.
+Proof. pose proof (f_gt 14 2 ltac:(lia)). lia. Qed.
+
+Theorem sigma_lower_bound :
+  exists c N, c0 -->* c /\ halted tm c /\ ones c N /\ f_w2 (f 14 2) < N.
+Proof.
+  destruct run as (m1 & q1 & a2 & j & Hm1 & Hq1 & Ha2 & Hj & Hrun).
+  exists (Hc j), (2 * j + 2).
+  split; [exact Hrun |]. split; [apply Hc_halted |]. split; [apply ones_Hc |].
+  exact (bound_gen (f 14 2) (G 41) m1 a2 j f14_ge2 G41_bound (eq_sym b1_eq_G41) Hm1 Ha2 Hj).
+Qed.
+
+Lemma f14_ge_20 : 20 <= f 14 2.
+Proof.
+  pose proof (f_level_mono 11 3 2 ltac:(lia)) as H1. simpl (11 + 3) in H1.
+  assert (Hf3 : f 3 2 = 2048).
+  { rewrite f_S_2, !f2_eq. reflexivity. }
+  lia.
+Qed.
+
+Theorem beats_J15 :
+  exists c N, c0 -->* c /\ halted tm c /\ ones c N /\ f_wk 13 20 < N.
+(*%include BB15/verify/multifile/BB15_J15_fw13_cmp.v 225:227 *)
+  pose proof f14_ge_20 as H20.
+  pose proof (f_wk_mono 13 20 (f 14 2) H20) as Hm1.
+  pose proof (f_wk_level_mono (f 14 2 - 13) 13 (f 14 2) ltac:(lia)) as Hm2.
+  assert (Ef : f 14 2 - 13 + 13 = f 14 2) by lia. rewrite Ef in Hm2.
+  pose proof (f_w2_eq (f 14 2)) as Hw2.
+  lia.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1323:1325 *)
+Print Assumptions beats_J15.

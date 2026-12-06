@@ -1,0 +1,182 @@
+(*%sha256 99d1391f2c3266c65bccaf0678c745e868cb544b51d95d0ae6207c78e1855af6 *)
+(* Mixed-source Coq module. Includes and adapts work from jeff87654/busy-beaver
+   at 830ef24141c48b7e779e4d8a024440ea6e36c26f. For credits and terms, see
+   support/verification/lib/SOURCES.md. No whole-module authorship or license is claimed. *)
+(** * G6 exceeds the final counts of J16_w2 and J17_champ.
+    [beats_J16_exact] and [beats_J17_exact] bound the counts from the respective
+    exact score equations. All three machines write a final one on zero. *)
+
+From BB8 Require Import Individual162.
+From BB8 Require BB16_G6 JZ_UB.
+From Coq Require Import Lia PeanoNat.
+Local Open Scope nat_scope.
+
+Module G6 := BB16_G6.
+Module U := JZ_UB.
+
+Opaque U.iter U.f U.f_omega U.f_wk U.f_w2.
+Transparent G6.f G6.f_omega G6.f_wk G6.f_w2.
+
+(** ** Exact J16_w2 transition table (verbatim from upstream BB16/verify_j16/multifile/BB16_J16_w2.v) *)
+Definition J16_tm : TM := fun '(q, s) =>
+  match q, s with
+  | A, S0 => Some (S1, TM.L, BB162.G) | A, S1 => Some (S1, TM.L, A)
+  | B, S0 => Some (S0, TM.L, I)       | B, S1 => Some (S1, TM.R, C)
+  | C, S0 => Some (S0, TM.L, D)       | C, S1 => Some (S1, TM.L, BB162.G)
+  | D, S0 => Some (S0, TM.R, E)       | D, S1 => Some (S1, TM.L, D)
+  | E, S0 => Some (S0, TM.R, M)       | E, S1 => Some (S1, TM.R, L)
+  | F, S0 => Some (S1, TM.R, B)       | F, S1 => Some (S1, TM.R, F)
+  | BB162.G, S0 => Some (S1, TM.L, H) | BB162.G, S1 => Some (S0, TM.L, A)
+  | H, S0 => Some (S1, TM.R, F)       | H, S1 => Some (S0, TM.R, N)
+  | I, S0 => Some (S1, TM.L, J)       | I, S1 => Some (S1, TM.L, I)
+  | J, S0 => Some (S0, TM.L, K)       | J, S1 => Some (S1, TM.L, I)
+  | K, S0 => Some (S1, TM.R, L)       | K, S1 => Some (S1, TM.R, E)
+  | L, S0 => Some (S0, TM.R, L)       | L, S1 => Some (S0, TM.R, F)
+  | M, S0 => Some (S0, TM.L, BB162.G) | M, S1 => Some (S0, TM.R, N)
+  | N, S0 => Some (S0, TM.R, P)       | N, S1 => Some (S1, TM.R, O)
+  | O, S0 => None                     | O, S1 => Some (S1, TM.R, M)
+  | P, S0 => Some (S1, TM.L, B)       | P, S1 => Some (S1, TM.L, I)
+  end.
+
+Theorem engine_27_slot_identity : forall q s,
+  (q, s) <> (E, S0) ->
+  (q, s) <> (N, S0) ->
+  (q, s) <> (O, S0) ->
+  (q, s) <> (P, S0) ->
+  (q, s) <> (P, S1) ->
+  G6.tm_J16_aligned (q, s) = J16_tm (q, s).
+Proof.
+  intros [] [] H1 H2 H3 H4 H5; try reflexivity; congruence.
+Qed.
+
+(** ** The hierarchies agree *)
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 34:55 K=G6 K_f=G6_f K_f_omega=G6_f_omega K_f_w2=G6_f_w2 K_f_wk=G6_f_wk K_iter=G6_iter *)
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 85:87 K=L *)
+(** ** W9_BB16_G6 lower bound in U's hierarchy *)
+Lemma G6_bound : exists c N, c0 -[ G6.tm ]->* c /\ halted G6.tm c /\ G6.ones c N /\
+  U.f_w2 (U.iter 4 U.f_omega (U.f 15 2)) < N.
+Proof.
+  destruct G6.sigma_lower_bound as (c & N & Hrun & Hhalt & Hones & _ & _ & HB).
+  rewrite G6_f, G6_iter, (U.iter_ext G6.f_omega U.f_omega G6_f_omega), G6_f_w2 in HB.
+  exists c, N. auto.
+Qed.
+
+(** ** Exact upper bound for J16_w2 (same h, hc, G, ho, hoc as G6) *)
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 57:68 J=G6 J_iter=G6_iter *)
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 69:77 *)
+
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 82:84 J=G6 *)
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 89:97 J=G6 *)
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 98:105 *)
+
+Lemma J16_Z_ub : forall k1, G6.G 44 + 4 = 3 * (k1 + 3) ->
+  k1 + G6.G 44 + 20 <= U.iter 4 U.f_omega (U.f 15 2).
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 109:113 H14=H15 K=G6 K_f=G6_f f14_2_ge=f15_2_ge *)
+  remember (U.f 15 2) as x eqn:Ex. clear Ex.
+  remember (G6.G 44) as g eqn:Eg. clear Eg.
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 115:118 H14=H15 *)
+  pose proof (U.f_omega_id (U.f_omega (U.f_omega (U.f_omega x)))) as H5.
+  lia.
+Qed.
+
+(** Beats J16_w2's exact score (BB16_J16_w2.score_exact) *)
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 131:139 J=G6 K=G6 K_bound=G6_bound *)
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 140:146 *)
+
+(** ** Exact J17_champ hierarchy definitions (verbatim from upstream BB17/verify_j17/multifile/BB17_J17_w2_champ.v) *)
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 326:339 Gk=K_Gk G=K_G ho=K_ho hoc=K_hoc hc=G6.hc iter=G6.iter *)
+
+Lemma K_G_eq : forall a, K_G a = G6.hc 0 (S (a / 3)) 2 + 2 * S (a / 3) + 2.  Proof. reflexivity. Qed.
+Lemma K_ho_0 : forall a, K_ho 0 a = K_G a.  Proof. reflexivity. Qed.
+Lemma K_ho_S : forall m a, K_ho (S m) a = U.iter (a + 1) (K_ho m) 4.
+Proof. intros. simpl K_ho. rewrite G6_iter. reflexivity. Qed.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 478:480 ho=K_ho hoc=K_hoc hoc_0=K_hoc_0 hoc_S=K_hoc_S *)
+Opaque K_Gk K_G K_ho K_hoc.
+Strategy opaque [K_Gk K_G K_ho K_hoc].
+
+Lemma K_G_ge : forall a, a + 6 <= K_G a.
+Proof.
+  intros a. rewrite K_G_eq.
+  pose proof (G6.hc_ge (S (a / 3)) 0 2).
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1173:1176 *)
+
+Lemma K_G4_eq : K_G 4 = 40.
+Proof.
+  rewrite K_G_eq. change (4 / 3) with 1.
+  do 2 rewrite G6.hc_S. rewrite G6.hc_0, G6.h_0, G6.h1_eq. lia.
+Qed.
+
+Lemma K_G_ub : forall a, K_G a + 20 <= U.f_omega (a + 20).
+Proof.
+  intros a. rewrite K_G_eq.
+(*%include BB18/verify_r18c/multifile/BB18_R18c_cmp.v 200:202 K_hc_ub=J_hc_ub *)
+(*%include BB18/verify_r18c/multifile/BB18_R18c_cmp.v 203:208 *)
+
+Lemma K_hoc_ub : forall n m a, K_hoc m n a + 20 <= U.f_wk (S (m + n)) (n + a + 20).
+Proof. exact (U.hoc_ub K_G 4 K_ho K_G_ub ltac:(lia) K_ho_0 K_ho_S K_hoc K_hoc_0 K_hoc_S). Qed.
+
+Lemma J17_count_ub : forall q1 k1 a2 j,
+  k1 = 3 * q1 + 1 ->
+  a2 = K_hoc 1 (S k1) 4 ->
+  a2 + 2 * (3 * S q1) + 2 = 3 * S (S j) ->
+  2 * j + 4 + 1 <= U.f_w2 (S k1 + 24).
+Proof.
+(*%include BB18/verify_r18c/multifile/BB18_R18c_cmp.v 222:224 *)
+  replace (S k1 + 4 + 20) with (S k1 + 24) in Ha by lia.
+  remember (S k1 + 24) as Z eqn:EZ.
+  pose proof (U.iter_wk_le (S (S (S k1))) 2 Z Z ltac:(lia) ltac:(lia)) as H2.
+  rewrite !U.iter_S1, U.iter_0 in H2.
+  pose proof (U.f_wk_ge2 (S (S (S k1))) Z ltac:(lia)) as G1.
+  pose proof (absorb (S (S (S k1))) (2 * (3 * S q1)) (U.f_wk (S (S (S k1))) Z) ltac:(lia) ltac:(lia)) as HX.
+  pose proof (U.f_wk_le_w2 (S (S (S (S k1)))) Z ltac:(lia) ltac:(lia)) as H3.
+  lia.
+Qed.
+
+Lemma J17_Z_ub : forall q1 k1,
+  G6.iter 5 K_G 4 + 6 = 9 * S q1 + 1 ->
+  k1 = 3 * q1 + 1 ->
+  S k1 + 24 <= U.iter 4 U.f_omega (U.f 15 2).
+Proof.
+  intros q1 k1 Hq1 Hk1.
+  assert (HGge : 40 <= G6.iter 5 K_G 4).
+  { cbn [G6.iter]. rewrite K_G4_eq.
+    pose proof (K_G_ge 40) as A1.
+    pose proof (K_G_ge (K_G 40)) as A2.
+    pose proof (K_G_ge (K_G (K_G 40))) as A3.
+    pose proof (K_G_ge (K_G (K_G (K_G 40)))) as A4.
+    remember (K_G 40) as g1; remember (K_G g1) as g2; remember (K_G g2) as g3; remember (K_G g3) as g4.
+    clear Heqg1 Heqg2 Heqg3 Heqg4. lia. }
+  assert (HGub : G6.iter 5 K_G 4 + 20 <= U.iter 4 U.f_omega 60).
+  { cbn [G6.iter]. rewrite K_G4_eq. rewrite !U.iter_S1, U.iter_0.
+    pose proof (K_G_ub 40) as H1. change (40 + 20) with 60 in H1.
+    pose proof (K_G_ub (K_G 40)) as H2.
+    pose proof (U.f_omega_mono _ _ H1) as M1.
+    pose proof (K_G_ub (K_G (K_G 40))) as H3.
+    pose proof (U.f_omega_mono _ _ (Nat.le_trans _ _ _ H2 M1)) as M2.
+    pose proof (K_G_ub (K_G (K_G (K_G 40)))) as H4.
+    pose proof (U.f_omega_mono _ _ (Nat.le_trans _ _ _ H3 M2)) as M3.
+    exact (Nat.le_trans _ _ _ H4 M3). }
+  pose proof G6.f15_2_ge as H15. rewrite G6_f in H15.
+  pose proof (U.iter_mono_x U.f_omega U.f_omega_mono 4 60 (U.f 15 2)
+                (Nat.le_trans 60 64 _ ltac:(lia) H15)) as HM.
+  remember (G6.iter 5 K_G 4) as g5 eqn:Eg5. clear Eg5.
+  remember (U.iter 4 U.f_omega 60) as u60 eqn:Eu60. clear Eu60.
+  remember (U.iter 4 U.f_omega (U.f 15 2)) as u15 eqn:Eu15. clear Eu15.
+  lia.
+Qed.
+
+(** Beats J17_champ's exact score (BB17_J17_w2_champ.score_exact) *)
+Theorem beats_J17_exact : exists c N, c0 -[ G6.tm ]->* c /\ halted G6.tm c /\ G6.ones c N /\
+  forall q1 k1 a2 j,
+    G6.iter 5 K_G 4 + 6 = 9 * S q1 + 1 ->
+    k1 = 3 * q1 + 1 ->
+    a2 = K_hoc 1 (S k1) 4 ->
+    a2 + 2 * (3 * S q1) + 2 = 3 * S (S j) ->
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 137:141 Hk=Hq1 Hq=Hk1 K_bound=G6_bound k1=q1 q1=k1 *)
+  pose proof (J17_count_ub q1 k1 a2 j Hk1 Ha2 Hj) as H1.
+  pose proof (J17_Z_ub q1 k1 Hq1 Hk1) as H2.
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 144:146 *)
+
+Print Assumptions engine_27_slot_identity.
+Print Assumptions beats_J16_exact.
+Print Assumptions beats_J17_exact.

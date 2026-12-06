@@ -1,0 +1,24 @@
+(*%sha256 8c77f94dd55788e7017c4ef448c86a685a0945ba0a1afe529dc5bdb78822984a *)
+(* Mixed-source Coq module. Includes and adapts work from jeff87654/busy-beaver
+   at 830ef24141c48b7e779e4d8a024440ea6e36c26f. For credits and terms, see
+   support/verification/lib/SOURCES.md. No whole-module authorship or license is claimed. *)
+(** * Instantiating busycoq to machines with 18 states and 2 symbols.
+    Notes on identifier shadowing:
+      - state [L] shadows busycoq's direction [TM.L] (use [TM.L]).
+      - state [R] shadows busycoq's direction [TM.R] (use [TM.R]).
+      - state [O] shadows [Datatypes.O] (use [0%nat] or [Datatypes.O]).
+      - [Individual182] exports type [Q := state], shadowing state constructor [Q]
+        (use [BB182.Q] or the [{{Q}}>] / [<{{Q}}] notations). *)
+
+(*%include BB29/verify/multifile/BB292.v 6:10 *)
+  | A | B | C | D | E | F | G | H | I
+  | J | K | L | M | N | O | P | Q | R.
+
+Definition all_states : list state :=
+  [A; B; C; D; E; F; G; H; I; J; K; L; M; N; O; P; Q; R].
+
+(*%include BB18/verify/multifile/BB182.v 9:31 *)
+
+  Definition all_qs := all_states.
+
+(*%include BB18/verify/multifile/BB182.v 35:46 *)

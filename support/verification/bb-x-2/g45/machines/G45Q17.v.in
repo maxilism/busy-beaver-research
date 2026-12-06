@@ -1,0 +1,338 @@
+(*%sha256 f15d290616edb6966c8fbe3efb71de949a084c4f895c4764e4e6df1391eb4b43 *)
+(* Mixed-source Coq module. Includes and adapts work from jeff87654/busy-beaver
+   at 830ef24141c48b7e779e4d8a024440ea6e36c26f. For credits and terms, see
+   support/verification/lib/SOURCES.md. No whole-module authorship or license is claimed. *)
+From Coq Require Import Lia PeanoNat NArith PArith List.
+From BB8 Require Import Individual172.
+Import ListNotations.
+Set Default Goal Selector "!".
+
+(* G45 machine, blank A: 0LI1RC_1LG1LB_0LD1LG_0RE1LD_0RP1RL_1RA1RF_1LH0LB_1RF0RN_1LJ1LI_0LK1LI_1RL1RE_0RL0RF_0LG0RN_1RZ1RO_0LQ1RM_0LQ0RO_0LC1LQ *)
+Definition tm : TM := fun '(q, s) =>
+  match q, s with
+  | A, 0 => Some (0, TM.L, I)
+  | A, 1 => Some (1, TM.R, C)
+(*%include BB21/verify/multifile/BB21_B21.v 31:32 A=G C=D F=B G=C *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 16:24 A=B B=A M=P *)
+  | M, 0 => Some (0, TM.L, G)
+  | M, 1 => Some (0, TM.R, N)
+  | N, 0 => None
+  | N, 1 => Some (1, TM.R, O)
+  | O, 0 => Some (0, TM.L, QQ)
+  | O, 1 => Some (1, TM.R, M)
+  | P, 0 => Some (0, TM.L, QQ)
+  | P, 1 => Some (0, TM.R, O)
+  | QQ, 0 => Some (0, TM.L, C)
+  | QQ, 1 => Some (1, TM.L, QQ)
+  end.
+
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 31:59 *)
+Lemma walkB : forall n l r, [1]^^n *> l <{{B}} r -->* l <{{B}} [1]^^n *> r.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 61:65 *)
+Lemma zigBG : forall n l r, [0;1]^^n *> l <{{B}} r -->* l <{{B}} [0;1]^^n *> r.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 67:71 *)
+Lemma triOMN : forall n l r, l {{O}}> [1;1;1]^^n *> r -->* [1;0;1]^^n *> l {{O}}> r.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 71:73 A=B triAGA=triBGB *)
+Lemma triBBG : forall n l r, [1;0;1]^^n *> l <{{B}} r -->* l <{{B}} [0;1;1]^^n *> r.
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 95:115 *)
+  replace (2 * S j)%nat with (S (S (2 * j)))%nat by lia. simpl. rewrite IHj. reflexivity.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 100:102 *)
+  replace (3 * S j)%nat with (S (S (S (3 * j))))%nat by lia. simpl. rewrite IHj. reflexivity.
+Qed.
+
+(*%include BB18/verify_j18c/multifile/BB18_J18_w2_C_tnf.v 116:123 *)
+  ([1]^^y *> [0;1]^^j *> 0 >> l) {{F}}> (0 >> rl ds R).
+
+(** inner boundary *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 118:120 *)
+(** outer boundary *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 122:124 *)
+(** outer exit configuration *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 126:142 *)
+  - replace (j + 0)%nat with j by lia. finish.
+  - follow SW_pass. follow IHn. replace (S j + n)%nat with (j + S n)%nat by lia. finish.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 147:151 *)
+  follow walkB.
+  follow zigBG.
+  execute.
+  finish_norm.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 158:160 *)
+  replace (y + 2 * j + 1)%nat with (S (2 * j + y))%nat by lia. reflexivity.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 165:173 *)
+
+Lemma SW_exit_out : forall j y N, N = (y + 2 * j + 2)%nat ->
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 177:184 *)
+  unfold EX. replace N with (S (y + 2 * j + 1))%nat by lia.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 186:204 *)
+  replace (x + 4)%nat with (S (S (S (S x))))%nat by lia. finish.
+Qed.
+
+Lemma CI_E1 : forall x j e ds R,
+  CI x (repeat 1%nat (S j) ++ S (S e) :: ds) R -->* CI 2 (repeat 1%nat j ++ (x + 3)%nat :: S e :: ds) R.
+Proof.
+  intros. follow CI_SW. follow SW_pass_iter. follow SW_G_in. unfold CI.
+  rewrite rl_app, rl_rep1. cbn [rl lpow app Str_app].
+  replace (0 + S j)%nat with (S j)%nat by lia.
+  replace (x + 3)%nat with (S (S (S x)))%nat by lia. cbn [lpow app Str_app].
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 215:222 *)
+  replace (x + 2 * n + 2)%nat with (S x + 2 * (0 + n) + 1)%nat by lia. finish.
+Qed.
+
+(** ** Refill & Halting from EX (W9_BB16_G6 decoupled 5-slot module) *)
+Definition Hc (j : nat) : Q * tape :=
+  (0 >> 1 >> [1;0;1]^^j *> 0 >> 0 >> 1 >> const 0) {{N}}> (const 0).
+
+Lemma Hc_halted : forall j, halted tm (Hc j).
+Proof. intros. reflexivity. Qed.
+
+Lemma RF_halt : forall j, EX (3 * S j) -->* Hc j.
+Proof.
+  intros j. unfold EX, Hc.
+  replace (3 * S j)%nat with (1 + (3 * j + 2))%nat by lia.
+  do 2 rewrite <- ones_add. rewrite <- pow111.
+  execute.
+  follow triOMN.
+  execute; repeat rewrite <- const_unfold; finish_norm.
+Qed.
+
+Lemma RF_refill : forall k, EX (3 * k + 2) -->* CO 5 (rl (repeat 2%nat k) (const 0)).
+Proof.
+  intros k. unfold EX, CO. rewrite rl_rep2.
+  replace (3 * k + 2)%nat with (1 + (3 * k + 1))%nat by lia.
+  do 2 rewrite <- ones_add. rewrite <- pow111.
+  execute.
+  follow triOMN.
+  execute.
+  follow triBBG.
+  align_tape.
+  execute; repeat rewrite <- const_unfold; finish_norm.
+Qed.
+
+(** ** Outer rounds (100% identical to J16_w2's 27-slot engine) *)
+(*%include BB18/verify_r18a/multifile/BB18_R18a.v 306:310 RN=EX T=N *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 266:274 *)
+  replace (0 + S p)%nat with (S p)%nat by lia. cbn [lpow app Str_app].
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 276:280 *)
+  CO 5 (rl (repeat 1%nat p ++ (a + 2)%nat :: S e :: os) (const 0)).
+Proof.
+  intros. follow R1_raw. rewrite rl_app, rl_rep1.
+  replace (a + 2)%nat with (S (S a))%nat by lia. cbn [rl lpow app Str_app].
+  rewrite (align_lpow 1 [0]). simpl app. finish.
+Qed.
+
+(** ** Exact hierarchy functions (identical to BB16_J16_w2) *)
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 300:324 *)
+
+Definition Gk (k : nat) : nat := hc 0 (S k) 3 + 2 * S k + 2.
+Definition G (a : nat) : nat := Gk (a / 3).
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 321:364 *)
+  follow triBGB.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 366:468 *)
+
+(** ** Constructive Mod-1458 -> Mod-9 Periodicity of the Inner Hierarchy *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 471:474 *)
+
+Close Scope nat_scope.
+Fixpoint lift_side (xs : list Sym) : side :=
+  match xs with
+  | [] => const S0
+  | x :: xs' => x >> lift_side xs'
+  end.
+
+Lemma lift_side_Str_app : forall xs, lift_side xs = xs *> const S0.
+Proof. induction xs; simpl; [reflexivity | rewrite IHxs; reflexivity]. Qed.
+
+Definition ctape : Type := (list Sym * Sym * list Sym)%type.
+
+Definition lift_conf (c : Q * ctape) : Q * tape :=
+  let '(q, (l, s, r)) := c in (q, (lift_side l, s, lift_side r)).
+
+Definition cstep (M : TM) (c : Q * ctape) : option (Q * ctape) :=
+  let '(q, (l, s, r)) := c in
+  match M (q, s) with
+  | None => None
+  | Some (s', TM.L, q') =>
+      match l with
+      | [] => Some (q', ([], S0, s' :: r))
+      | a :: l' => Some (q', (l', a, s' :: r))
+      end
+  | Some (s', TM.R, q') =>
+      match r with
+      | [] => Some (q', (s' :: l, S0, []))
+      | a :: r' => Some (q', (s' :: l, a, r'))
+      end
+  end.
+
+Fixpoint cnstep (M : TM) (n : nat) (c : Q * ctape) : option (Q * ctape) :=
+  match n with
+  | 0%nat => Some c
+  | S n' => match cstep M c with
+            | None => None
+            | Some c' => cnstep M n' c'
+            end
+  end.
+
+Lemma cstep_sound : forall M c c',
+  cstep M c = Some c' -> lift_conf c -[ M ]-> lift_conf c'.
+Proof.
+  intros M [q [[l s] r]] c' H. simpl in H.
+  destruct (M (q, s)) as [[[s' []] q'] |] eqn:E; try discriminate.
+  - destruct l as [| a l']; inversion H; subst; unfold lift_conf; simpl lift_side.
+    + change (q', (const S0, S0, s' >> lift_side r)) with (q', move_left (const S0, s', lift_side r)).
+      apply step_left; exact E.
+    + change (q', (lift_side l', a, s' >> lift_side r)) with (q', move_left (a >> lift_side l', s', lift_side r)).
+      apply step_left; exact E.
+  - destruct r as [| a r']; inversion H; subst; unfold lift_conf; simpl lift_side.
+    + change (q', (s' >> lift_side l, S0, const S0)) with (q', move_right (lift_side l, s', const S0)).
+      apply step_right; exact E.
+    + change (q', (s' >> lift_side l, a, lift_side r')) with (q', move_right (lift_side l, s', a >> lift_side r')).
+      apply step_right; exact E.
+Qed.
+
+Lemma cnstep_sound : forall M n c c',
+  cnstep M n c = Some c' -> lift_conf c -[ M ]->> n / lift_conf c'.
+Proof.
+  intros M n. induction n as [| n IH]; intros c c' H; simpl in H.
+  - inversion H; subst. constructor.
+  - destruct (cstep M c) as [cm |] eqn:Es; try discriminate.
+    econstructor; [apply cstep_sound; exact Es | apply IH; exact H].
+Qed.
+
+Fixpoint all0 (xs : list Sym) : bool :=
+  match xs with
+  | [] => true
+  | S0 :: xs' => all0 xs'
+  | S1 :: _ => false
+  end.
+
+Fixpoint side_eqb (xs ys : list Sym) : bool :=
+  match xs, ys with
+  | [], ys => all0 ys
+  | xs, [] => all0 xs
+  | S0 :: xs', S0 :: ys' => side_eqb xs' ys'
+  | S1 :: xs', S1 :: ys' => side_eqb xs' ys'
+  | _, _ => false
+  end.
+
+Lemma all0_sound : forall xs, all0 xs = true -> lift_side xs = const S0.
+Proof.
+  induction xs as [| [|] xs IH]; intros H; simpl in *; try discriminate.
+  - reflexivity.
+  - rewrite (IH H), <- const_unfold. reflexivity.
+Qed.
+
+Lemma side_eqb_sound : forall xs ys, side_eqb xs ys = true -> lift_side xs = lift_side ys.
+Proof.
+  induction xs as [| x xs IH]; intros [| y ys] H.
+  - reflexivity.
+  - symmetry. apply all0_sound; exact H.
+  - apply all0_sound; destruct x; exact H.
+  - simpl in *. destruct x, y; try discriminate; f_equal; apply IH; exact H.
+Qed.
+
+Definition conf_eqb (c1 c2 : Q * ctape) : bool :=
+  let '(q1, (l1, s1, r1)) := c1 in
+  let '(q2, (l2, s2, r2)) := c2 in
+  andb (andb (andb
+    (if BB172.eqb_q q1 q2 then true else false)
+    (if BB172.eqb_sym s1 s2 then true else false))
+    (side_eqb l1 l2))
+    (side_eqb r1 r2).
+
+Lemma conf_eqb_sound : forall c1 c2, conf_eqb c1 c2 = true -> lift_conf c1 = lift_conf c2.
+Proof.
+  intros [q1 [[l1 s1] r1]] [q2 [[l2 s2] r2]] H. unfold conf_eqb in H.
+  destruct (BB172.eqb_q q1 q2); try discriminate.
+  destruct (BB172.eqb_sym s1 s2); try discriminate.
+  simpl in H.
+  destruct (side_eqb l1 l2) eqn:El; try discriminate.
+  destruct (side_eqb r1 r2) eqn:Er; try discriminate.
+  subst. unfold lift_conf.
+  rewrite (side_eqb_sound l1 l2 El), (side_eqb_sound r1 r2 Er).
+  reflexivity.
+Qed.
+
+Lemma cnstep_target : forall M n c1 c2,
+  match cnstep M n c1 with
+  | Some c' => conf_eqb c' c2
+  | None => false
+  end = true ->
+  lift_conf c1 -[ M ]->> n / lift_conf c2.
+Proof.
+  intros M n c1 c2 H.
+  destruct (cnstep M n c1) as [c' |] eqn:E; try discriminate.
+  rewrite <- (conf_eqb_sound c' c2 H).
+  apply cnstep_sound; exact E.
+Qed.
+
+Fixpoint rl_list (ds : list nat) : list Sym :=
+  match ds with
+  | [] => []
+  | d :: t => [S1]^^d ++ S0 :: rl_list t
+  end.
+
+Lemma lift_rl_list : forall ds, lift_side (rl_list ds) = rl ds (const S0).
+Proof.
+  induction ds as [| d ds IH]; simpl; [reflexivity |].
+  rewrite lift_side_Str_app, Str_app_assoc. simpl.
+  rewrite <- lift_side_Str_app, IH. reflexivity.
+Qed.
+
+
+Lemma boot45 : c0 -->* CO 5 (rl [46%nat;1%nat;1%nat;1%nat;1%nat] (const S0)).
+Proof.
+  pose proof (cnstep_target tm 1214%nat (A, ([], S0, [])) (F, ([S0;S0;S1], S1, [S1]^^4 ++ S0 :: rl_list [46%nat;1%nat;1%nat;1%nat;1%nat])) ltac:(vm_compute; reflexivity)) as H.
+  unfold lift_conf in H. cbn [lift_side] in H.
+  change (lift_side ([S1]^^4 ++ S0 :: rl_list [46%nat;1%nat;1%nat;1%nat;1%nat])) with (S1 >> S1 >> S1 >> S1 >> S0 >> lift_side (rl_list [46%nat;1%nat;1%nat;1%nat;1%nat])) in H.
+  rewrite lift_rl_list in H. eapply without_counter; exact H.
+Qed.
+
+Local Open Scope nat_scope.
+(*%include BB18/verify_j18c/multifile/BB18_J18_w2_C_tnf.v 614:637 *)
+  intros j. exists N, ([S0; S1] ++ [S1; S0; S1]^^j ++ [S0; S0; S1]), (@nil Sym), S0.
+  split.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 934:936 *)
+
+Local Open Scope nat_scope.
+Lemma ho0 : ho 0 = G. Proof. reflexivity. Qed.
+Opaque G ho hoc. Strategy opaque [G ho hoc].
+Definition X45 := iter 45 G 5.
+Lemma X45_eq : iter 45 G 5 = X45. Proof. reflexivity. Qed.
+Opaque X45. Strategy opaque [X45].
+Lemma add_tail : forall a k : nat, a+2*k+4 = a+2*S k+2. Proof. intros; lia. Qed.
+Lemma postboot : forall x, c0 -->* CO x (rl (repeat 1%nat 5) (const S0)) -> x mod 9 = 2 -> exists k j,
+  x + 12 = 3*k + 2 /\ hoc 0 k 5 + 2*k + 2 = 3*S j /\
+  c0 -->* Hc j /\ halted tm (Hc j) /\ ones (Hc j) (2*j+2).
+Proof.
+  intros x Entry R. pose proof (Nat.div_mod x 9 ltac:(lia)) as XR.
+  set (k:=3*(x/9)+4). assert (K : x+12=3*k+2) by (unfold k; lia).
+  assert (K3 : k=3*(x/9)+4) by reflexivity. clearbody k.
+  destruct (hoc_mod3 k 0 5 ltac:(exists 1;reflexivity)) as [z Hz].
+  set (j:=z+2*(x/9)+3). assert (J : hoc 0 k 5 + 2*k + 2 = 3*S j) by (rewrite Hz; unfold j; rewrite K3; generalize (x/9); clear; intros; lia). clearbody j.
+  exists k,j. split; [exact K|]. split; [exact J|]. split; [|split; [apply Hc_halted|apply ones_Hc]].
+  follow Entry.
+  follow (OEX x 5 (3*k+2) ltac:(rewrite <- K; generalize x; clear; intros; lia)). follow (RF_refill k).
+  pose proof (Chain_out k 0 5 [] ltac:(exists 1;reflexivity)) as C.
+  rewrite ?app_nil_r in C. cbn [repeat Nat.add app] in C. follow C.
+  follow (OEX (hoc 0 k 5) k (3*S j) ltac:(rewrite <- J; reflexivity)).
+  apply RF_halt.
+Qed.
+Theorem conditional_score : X45 mod 9 = 2 -> exists k j,
+  X45 + 12 = 3*k + 2 /\ hoc 0 k 5 + 2*k + 2 = 3*S j /\
+  c0 -->* Hc j /\ halted tm (Hc j) /\ ones (Hc j) (2*j+2).
+Proof. apply (postboot X45).
+  follow boot45.
+  pose proof (LV_out 0 45 5 (repeat 1%nat 4) ltac:(exists 1;reflexivity)) as L.
+  rewrite ho0 in L. rewrite X45_eq in L. exact L.
+Qed.
+Print Assumptions conditional_score.

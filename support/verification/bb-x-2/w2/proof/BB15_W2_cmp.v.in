@@ -1,0 +1,125 @@
+(*%sha256 5a30d27b33ce46f06a2ce5216e867654d146572ce760aba740711d929f92551b *)
+(* Mixed-source Coq module. Includes and adapts work from jeff87654/busy-beaver
+   at 830ef24141c48b7e779e4d8a024440ea6e36c26f. For credits and terms, see
+   support/verification/lib/SOURCES.md. No whole-module authorship or license is claimed. *)
+(** * W2 and W2_S each exceed the final count of J15_fw13.
+    [beats_J15_exact] uses the J15 equation [J15_hoc 0 14 4 + 29 = 3 * j]
+    and its pre-write count [2 * j + 1]. The twin reaches the same terminal
+    configuration as W2 in more steps. Each final O0 writes a one on zero. *)
+
+From BB8 Require Import Individual152.
+From BB8 Require BB15_W2 BB15_W2_S JZ_UB.
+From Coq Require Import Lia PeanoNat.
+Local Open Scope nat_scope.
+
+Module W2 := BB15_W2.
+Module W2S := BB15_W2_S.
+Module U := JZ_UB.
+
+Opaque U.iter U.f U.f_omega U.f_wk U.f_w2.
+Transparent W2.f W2.f_omega W2.f_wk W2.f_w2.
+
+(** ** The fast-growing hierarchies in BB15_W2 and JZ_UB agree *)
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 34:48 K=W2 K_f=W2_f K_f_omega=W2_f_omega K_f_wk=W2_f_wk K_iter=W2_iter *)
+  - change (W2.f_wk 0 n) with (W2.f_omega n). rewrite U.f_wk_0. apply W2_f_omega.
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 50:55 K=W2 K_f_w2=W2_f_w2 K_f_wk=W2_f_wk K_iter=W2_iter *)
+(** ** Lower bounds in U's hierarchy *)
+Lemma W2_bound : exists c N, c0 -[ W2.tm ]->* c /\ halted W2.tm c /\ W2.ones c N /\
+  U.f_w2 (U.f 14 2) < N.
+Proof.
+  destruct W2.sigma_lower_bound as (c & N & Hrun & Hhalt & Hones & HB).
+  rewrite W2_f, W2_f_w2 in HB.
+  exists c, N. auto.
+Qed.
+
+Lemma W2S_bound : exists (c : Q * tape) (N S1 S2 : nat),
+  multistep W2.tm S1 c0 c /\ halted W2.tm c /\
+  multistep W2S.tmS S2 c0 c /\ halted W2S.tmS c /\
+  W2.ones c N /\ U.f_w2 (U.f 14 2) < N /\ S1 < S2.
+Proof.
+  destruct W2S.twin_W9_J15_w2_S as (c & N & S1 & S2 & H1 & Hh1 & H2 & Hh2 & Hones & HB & Hlt).
+  rewrite W2_f, W2_f_w2 in HB.
+  exists c, N, S1, S2. auto 8.
+Qed.
+
+(** ** Exact J15_fw13 hierarchy definitions (verbatim from upstream BB15/verify/multifile/BB15_J15_fw13.v) *)
+(*%include BB15/verify/multifile/BB15_J15_fw13.v 320:324 h=J15_h hc=J15_hc Gc=J15_Gc G=J15_G ho=J15_ho hoc=J15_hoc iter=U.iter *)
+
+(*%include BB15/verify/multifile/BB15_J15_fw13.v 327:334 h=J15_h hc=J15_hc Gc=J15_Gc G=J15_G ho=J15_ho hoc=J15_hoc iter=U.iter *)
+
+(*%include BB15/verify/multifile/BB15_J15_fw13.v 337:347 h=J15_h hc=J15_hc Gc=J15_Gc G=J15_G ho=J15_ho hoc=J15_hoc iter=U.iter *)
+
+Lemma J15_h_0 : forall x, J15_h 0 x = x + 4.  Proof. reflexivity. Qed.
+Lemma J15_h_S : forall m x, J15_h (S m) x = U.iter (x + 2) (J15_h m) 2.  Proof. reflexivity. Qed.
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 481:484 G=J15_G G_eq=J15_G_eq h=J15_h hc=J15_hc hc_0=J15_hc_0 hc_S=J15_hc_S ho=J15_ho ho_0=J15_ho_0 *)
+Lemma J15_ho_S : forall m a, J15_ho (S m) a = U.iter (a + 1) (J15_ho m) 4.  Proof. reflexivity. Qed.
+(*%include BB18/verify_j18c/multifile/BB18_J18_w2_C_tnf.v 544:549 G=J15_G G0=J15_Gc h=J15_h hc=J15_hc ho=J15_ho hoc=J15_hoc hoc_0=J15_hoc_0 hoc_S=J15_hoc_S *)
+(** ** Exact upper bound for J15_fw13 via JZ_UB *)
+Lemma J15_hc_ub : forall n m x, J15_hc m n x + 4 <= U.f_omega (m + n + x + 5).
+Proof. exact (U.hc_ub J15_h J15_h_0 J15_h_S J15_hc J15_hc_0 J15_hc_S). Qed.
+
+Lemma J15_G_ub : forall a, J15_G a + 20 <= U.f_omega (a + 20).
+Proof.
+  intros a. rewrite J15_G_eq.
+(*%include BB18/verify_r18c/multifile/BB18_R18c_cmp.v 200:202 K_hc_ub=J15_hc_ub *)
+(*%include BB18/verify_r18c/multifile/BB18_R18c_cmp.v 203:208 *)
+
+Lemma J15_hoc_ub : forall n m a, J15_hoc m n a + 20 <= U.f_wk (S (m + n)) (n + a + 20).
+Proof. exact (U.hoc_ub J15_G 4 J15_ho J15_G_ub ltac:(lia) J15_ho_0 J15_ho_S J15_hoc J15_hoc_0 J15_hoc_S). Qed.
+
+Lemma J15_count_ub : forall j,
+  J15_hoc 0 14 4 + 29 = 3 * j ->
+  2 * j + 1 + 1 <= U.f_w2 38.
+Proof.
+  intros j Hj.
+  pose proof (J15_hoc_ub 14 0 4) as Ha.
+  replace (S (0 + 14)) with 15 in Ha by lia.
+  replace (14 + 4 + 20) with 38 in Ha by lia.
+  pose proof (U.f_wk_ge2 15 38 ltac:(lia)) as Hge.
+  pose proof (U.f_wk_le_w2 15 38 ltac:(lia) ltac:(lia)) as Hw2.
+  lia.
+Qed.
+
+Lemma U_f14_2_ge_38 : 38 <= U.f 14 2.
+Proof.
+  pose proof (U.f_level_le 3 14 2 ltac:(lia) ltac:(lia)) as H1.
+  assert (H2 : W2.f 3 2 = 2048).
+  { rewrite W2.f_S_2, !W2.f2_eq. reflexivity. }
+  rewrite W2_f in H2. lia.
+Qed.
+
+Lemma J15_le_W2_bound : forall j,
+  J15_hoc 0 14 4 + 29 = 3 * j ->
+  2 * j + 1 + 1 <= U.f_w2 (U.f 14 2).
+Proof.
+  intros j Hj.
+  pose proof (J15_count_ub j Hj) as H1.
+  pose proof (U.f_w2_mono 38 (U.f 14 2) U_f14_2_ge_38) as H2.
+  exact (Nat.le_trans _ _ _ H1 H2).
+Qed.
+
+(** ** Beats J15_fw13's exact score (BB15_J15_fw13.score_exact) *)
+Theorem beats_J15_exact :
+  exists c N, c0 -[ W2.tm ]->* c /\ halted W2.tm c /\ W2.ones c N /\
+    forall j, J15_hoc 0 14 4 + 29 = 3 * j -> 2 * j + 1 + 1 < N.
+(*%include BB17/verify_j17/multifile/BB17_J17_cmp.v 138:140 K_bound=W2_bound *)
+  intros j Hj.
+  exact (Nat.le_lt_trans _ _ _ (J15_le_W2_bound j Hj) HB).
+Qed.
+
+Theorem beats_J15_S_exact :
+  exists (c : Q * tape) (N S1 S2 : nat),
+    multistep W2.tm S1 c0 c /\ halted W2.tm c /\
+    multistep W2S.tmS S2 c0 c /\ halted W2S.tmS c /\
+    W2.ones c N /\ S1 < S2 /\
+    forall j, J15_hoc 0 14 4 + 29 = 3 * j -> 2 * j + 1 + 1 < N.
+Proof.
+  destruct W2S_bound as (c & N & S1 & S2 & H1 & Hh1 & H2 & Hh2 & Hones & HB & Hlt).
+  exists c, N, S1, S2.
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 1256:1257 Ha1=H1 Ha2=Hh2 Hb0=H2 Hj=Hones Hk1=Hh1 Hrun=Hlt *)
+  intros j Hj.
+  exact (Nat.le_lt_trans _ _ _ (J15_le_W2_bound j Hj) HB).
+Qed.
+
+Print Assumptions beats_J15_exact.
+Print Assumptions beats_J15_S_exact.

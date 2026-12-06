@@ -1,0 +1,1517 @@
+(*%sha256 8b2dfcfb1998d4f0e877b3ec6eab829e02aca0b9923afd65de249cdb571cd8b8 *)
+(* Mixed-source Coq module. Includes and adapts work from jeff87654/busy-beaver
+   at 830ef24141c48b7e779e4d8a024440ea6e36c26f. For credits and terms, see
+   support/verification/lib/SOURCES.md. No whole-module authorship or license is claimed. *)
+(* machine: 0LI1RC_1LG1LB_0LD1LG_0RE1LD_0RP1RL_1RA1RF_1LH0LB_1RF0RN_1LJ1LI_0LK1LI_1RL1RE_0RL0RF_0LG0RN_1RZ1RO_1LQ1RM_0LP0RO_0LI0LE *)
+From Coq Require Import Lia PeanoNat NArith PArith List.
+From BB8 Require Import Individual172.
+Import ListNotations.
+Set Default Goal Selector "!".
+
+(* W10_BB17_G12 (canonical blank A@0, 17 states, 2 symbols):
+   0LI1RC_1LG1LB_0LD1LG_0RE1LD_0RP1RL_1RA1RF_1LH0LB_1RF0RN_1LJ1LI_0LK1LI_1RL1RE_0RL0RF_0LG0RN_1RZ1RO_1LQ1RM_0LP0RO_0LI0LE
+   Isomorphic (A <-> B swap, start state B) to J16_w2 on all 27 core engine slots,
+   changing only the 7 decoupled refill/halt/boot slots {E0, N0, O0, P0, P1, Q0, Q1}.
+   Halts from blank A@0 on N0 = 1RZ with N = 2*j + 2 ones before the final write
+   (sigma = N + 1 = 2*(S j) + 1), where 3 * S j = hoc 0 k1 2 + 2 * k1 + 4 and
+   3 * k1 = iter 12 G 5 + 7. The comparison with G6 and J17_champ is in BB17_G12_cmp. *)
+Definition tm : TM := fun '(q, s) =>
+  match q, s with
+  | A, 0 => Some (0, TM.L, I)   | A, 1 => Some (1, TM.R, C)
+  | B, 0 => Some (1, TM.L, G)   | B, 1 => Some (1, TM.L, B)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 15:19 A=B B=A M=P *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 20:25 *)
+  | N, 0 => None                | N, 1 => Some (1, TM.R, O)
+  | O, 0 => Some (1, TM.L, QQ)  | O, 1 => Some (1, TM.R, M)
+  | P, 0 => Some (0, TM.L, P)   | P, 1 => Some (0, TM.R, O)
+  | QQ, 0 => Some (0, TM.L, I)  | QQ, 1 => Some (0, TM.L, E)
+  end.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 31:59 *)
+Lemma walkB : forall n l r, [1]^^n *> l <{{B}} r -->* l <{{B}} [1]^^n *> r.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 61:65 *)
+Lemma zigBG : forall n l r, [0;1]^^n *> l <{{B}} r -->* l <{{B}} [0;1]^^n *> r.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 67:71 *)
+Lemma triOMN : forall n l r, l {{O}}> [1;1;1]^^n *> r -->* [1;0;1]^^n *> l {{O}}> r.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 71:73 A=B triAGA=triBGB *)
+Lemma triBBG : forall n l r, [1;0;1]^^n *> l <{{B}} r -->* l <{{B}} [0;1;1]^^n *> r.
+Proof. induction n; intros. - finish. - execute. follow IHn. finish_norm. Qed.
+Lemma triIJI : forall n l r, [1;0;1]^^n *> l <{{I}} r -->* l <{{I}} [1;1;1]^^n *> r.
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 95:115 *)
+  replace (2 * S j)%nat with (S (S (2 * j)))%nat by lia. simpl. rewrite IHj. reflexivity.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 100:102 *)
+  replace (3 * S j)%nat with (S (S (S (3 * j))))%nat by lia. simpl. rewrite IHj. reflexivity.
+Qed.
+
+(*%include BB18/verify_j18c/multifile/BB18_J18_w2_C_tnf.v 116:123 *)
+  ([1]^^y *> [0;1]^^j *> 0 >> l) {{F}}> (0 >> rl ds R).
+
+(** inner boundary *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 118:120 *)
+(** outer boundary *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 122:124 *)
+(** outer exit configuration *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 126:142 *)
+  - replace (j + 0)%nat with j by lia. finish.
+  - follow SW_pass. follow IHn. replace (S j + n)%nat with (j + S n)%nat by lia. finish.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 147:151 *)
+  follow walkB.
+  follow zigBG.
+  execute.
+  finish_norm.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 158:160 *)
+  replace (y + 2 * j + 1)%nat with (S (2 * j + y))%nat by lia. reflexivity.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 165:173 *)
+
+Lemma SW_exit_out : forall j y N, N = (y + 2 * j + 2)%nat ->
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 177:184 *)
+  unfold EX. replace N with (S (y + 2 * j + 1))%nat by lia.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 186:204 *)
+  replace (x + 4)%nat with (S (S (S (S x))))%nat by lia. finish.
+Qed.
+
+Lemma CI_E1 : forall x j e ds R,
+  CI x (repeat 1%nat (S j) ++ S (S e) :: ds) R -->* CI 2 (repeat 1%nat j ++ (x + 3)%nat :: S e :: ds) R.
+Proof.
+  intros. follow CI_SW. follow SW_pass_iter. follow SW_G_in. unfold CI.
+  rewrite rl_app, rl_rep1. cbn [rl lpow app Str_app].
+  replace (0 + S j)%nat with (S j)%nat by lia.
+  replace (x + 3)%nat with (S (S (S x)))%nat by lia. cbn [lpow app Str_app].
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 215:222 *)
+  replace (x + 2 * n + 2)%nat with (S x + 2 * (0 + n) + 1)%nat by lia. finish.
+Qed.
+
+(** ** All Three Inductive EX(3k+r) Selector Branches of W10_BB17_G12 *)
+Definition Hc (j : nat) : Q * tape :=
+  (0 >> 1 >> [1;0;1]^^j *> 0 >> 0 >> 1 >> const 0) {{N}}> (const 0).
+
+Lemma Hc_halted : forall j, halted tm (Hc j).
+Proof. intros. reflexivity. Qed.
+
+(** Branch r = 0: EX(3*(S j)) -->* Hc j (halts on N0 = 1RZ with 2*j + 2 ones before final write) *)
+Lemma RF_halt : forall j, EX (3 * S j) -->* Hc j.
+Proof.
+  intros j. unfold EX, Hc.
+  replace (3 * S j)%nat with (1 + (3 * j + 2))%nat by lia.
+  do 2 rewrite <- ones_add. rewrite <- pow111.
+  execute.
+  follow triOMN.
+  execute; repeat rewrite <- const_unfold; finish_norm.
+Qed.
+
+(** Branch r = 2: EX(3*k + 2) -->* CO 5 [2^k] *)
+Lemma RF_refill : forall k, EX (3 * k + 2) -->* CO 5 (rl (repeat 2%nat k) (const 0)).
+Proof.
+  intros k. unfold EX, CO. rewrite rl_rep2.
+  replace (3 * k + 2)%nat with (1 + (3 * k + 1))%nat by lia.
+  do 2 rewrite <- ones_add. rewrite <- pow111.
+  execute.
+  follow triOMN.
+  execute.
+  follow triBBG.
+  align_tape.
+  execute; repeat rewrite <- const_unfold; finish_norm.
+Qed.
+
+Lemma lpow_shift : forall (xs : list Sym) n (ys : side),
+  xs ^^ n *> xs *> ys = xs *> xs ^^ n *> ys.
+Proof.
+  induction n as [| n IH]; intros ys; [reflexivity |].
+  simpl lpow. rewrite !Str_app_assoc. rewrite IH. reflexivity.
+Qed.
+
+(** Branch r = 1: EX(3*(S k) + 1) -->* CO 2 [2^(S k), 1] via inductive O/P/Q/I/J/K sweep *)
+Lemma RF1_step : forall m R,
+  (1 >> const 0) {{E}}> (0 >> [1]^^(3 * S m + 1) *> 0 >> R) -->*
+  (1 >> const 0) {{E}}> (0 >> [1]^^(3 * m + 1) *> 0 >> 1 >> 0 >> 1 >> R).
+Proof.
+  intros m R.
+  replace (3 * S m + 1)%nat with (1 + 3 * S m)%nat by lia.
+  rewrite <- ones_add, <- pow111.
+  execute.
+  follow triOMN.
+  change (1 >> 0 >> 1 >> 0 >> 0 >> 1 >> const 0) with ([1; 0; 1] *> (0 >> 0 >> 1 >> const 0)).
+  rewrite lpow_shift. cbn [Str_app].
+  execute.
+  follow triIJI.
+  do 3 step.
+  rewrite pow111, !ones_add.
+  replace (m + (m + (m + 0)))%nat with (3 * m)%nat by lia.
+  finish_norm.
+Qed.
+
+Lemma RF1_iter : forall k R,
+  (1 >> const 0) {{E}}> (0 >> [1]^^(3 * k + 1) *> 0 >> 1 >> R) -->*
+  (1 >> const 0) {{E}}> (0 >> 1 >> 0 >> 1 >> [0;1;1]^^k *> R).
+Proof.
+  induction k as [| k IH]; intros R.
+  - cbn [Nat.mul Nat.add lpow app Str_app]. finish.
+  - follow (RF1_step k (1 >> R)).
+    follow (IH (0 >> 1 >> 1 >> R)).
+    replace ([0; 1; 1] ^^ S k) with ([0; 1; 1] ^^ k ++ [0; 1; 1]).
+    + rewrite Str_app_assoc. cbn [Str_app]. finish.
+    + clear. induction k as [| k IHk]; [reflexivity | simpl; rewrite IHk; reflexivity].
+Qed.
+
+Lemma RF1_base : forall R,
+  (1 >> const 0) {{E}}> (0 >> 1 >> 0 >> 1 >> R) -->*
+  (0 >> 0 >> 1 >> const 0) {{F}}> (1 >> 1 >> 0 >> 1 >> 1 >> R).
+Proof.
+  intros R. do 11 step. repeat rewrite <- const_unfold. finish.
+Qed.
+
+Lemma RF_refill1 : forall k,
+  EX (3 * S k + 1) -->* CO 2 (rl (repeat 2%nat (S k) ++ [1%nat]) (const 0)).
+Proof.
+  intros k.
+  replace (EX (3 * S k + 1)) with
+    ((1 >> const 0) {{E}}> (0 >> [1]^^(3 * S k + 1) *> 0 >> const 0))
+    by (unfold EX; rewrite <- const_unfold; reflexivity).
+  follow (RF1_step k (const 0)).
+  follow (RF1_iter k (0 >> 1 >> const 0)).
+  follow RF1_base.
+  unfold CO. rewrite rl_app, rl_rep2.
+  cbn [rl lpow app Str_app].
+  rewrite (align_lpow 0 [1; 1]). simpl app.
+  rewrite <- const_unfold. finish.
+Qed.
+
+(** ** Outer rounds (100% identical to J16_w2's 27-slot engine) *)
+(*%include BB18/verify_r18a/multifile/BB18_R18a.v 306:310 RN=EX T=N *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 266:274 *)
+  replace (0 + S p)%nat with (S p)%nat by lia. cbn [lpow app Str_app].
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 276:280 *)
+  CO 5 (rl (repeat 1%nat p ++ (a + 2)%nat :: S e :: os) (const 0)).
+Proof.
+  intros. follow R1_raw. rewrite rl_app, rl_rep1.
+  replace (a + 2)%nat with (S (S a))%nat by lia. cbn [rl lpow app Str_app].
+  rewrite (align_lpow 1 [0]). simpl app. finish.
+Qed.
+
+(** ** Exact hierarchy functions (identical to BB16_J16_w2 and BB16_G6) *)
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 300:324 *)
+
+Definition Gk (k : nat) : nat := hc 0 (S k) 3 + 2 * S k + 2.
+Definition G (a : nat) : nat := Gk (a / 3).
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 321:364 *)
+  follow triBGB.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 366:468 *)
+
+(** ** Basic Hierarchy Equations *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 471:481 *)
+Opaque h hc Gk G ho hoc.
+Strategy opaque [h hc Gk G ho hoc].
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 811:816 *)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 484:488 *)
+
+Lemma iter_h1_eq : forall n, 3 * iter n (h 1) 2 + 10 = 16 * 4 ^ n.
+Proof.
+  induction n as [| n IH]; cbn [iter Nat.pow].
+  - lia.
+  - rewrite h1_eq. lia.
+Qed.
+
+Lemma h2_closed : forall x, 3 * h 2 x + 10 = 16 * 4 ^ (x + 2).
+Proof. intros x. rewrite h_S. apply iter_h1_eq. Qed.
+
+Lemma h_even : forall m x, 1 <= m -> exists q, h m x = 2 * q.
+Proof.
+  induction m as [| m IH]; intros x Hm; [lia |].
+  destruct m as [| m'].
+  - rewrite h1_eq. exists (2 * x + 5). lia.
+  - rewrite h_S. replace (x + 2) with (S (x + 1)) by lia.
+    cbn [iter]. apply IH. lia.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1139:1142 *)
+  - rewrite h_S.
+    assert (Hlin : forall j c, c + j * 2 <= iter j (h m) c).
+    { induction j; intros c; simpl; [lia |]. specialize (IHj c). specialize (IHm (iter j (h m) c)). lia. }
+    pose proof (Hlin (y + 2) 2). lia.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1155:1160 *)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 789:795 *)
+
+(** ** Constructive Mod-3^12 (= 531441) -> Mod-9 Proof of G^12(5) == 2 (mod 9)
+    Uses pure zero-axiom BinNums.N with a balanced binary tree for h_2's 531441-cycle
+    and a single 354294-step pass over h_3's cycle verifying the 13-element h_4 orbit
+    (preperiod 10, period 3), which proves h_m stabilizes to the 3-cycle
+    [363289, 278903, 398427] for all m >= 6 and all x >= 0! *)
+
+Definition M_mod : BinNums.N := 531441%N.      (* 3^12 *)
+Definition M3_mod : BinNums.N := 1594323%N.    (* 3^13 *)
+Definition PER3 : BinNums.N := 354294%N.       (* 2 * 3^11 *)
+Definition POW4_1024 : BinNums.N := 422572%N. (* 4^1024 mod 3^13 *)
+
+Lemma pow4_1024_ok : ((4 ^ 1024) mod M3_mod = POW4_1024)%N.
+Proof. vm_cast_no_check (eq_refl POW4_1024). Qed.
+
+Lemma pow4_M_mod_M3 : ((4 ^ M_mod) mod M3_mod = 1)%N.
+Proof. vm_cast_no_check (eq_refl 1%N). Qed.
+
+Lemma N_iter_nat : forall {X : Type} (n : nat) (g : X -> X) x,
+  N.iter (N.of_nat n) g x = iter n g x.
+Proof.
+  induction n as [| n IH]; intros g x.
+  - reflexivity.
+  - rewrite Nat2N.inj_succ, N.iter_succ, IH. reflexivity.
+Qed.
+
+Lemma N_iter_add : forall {X : Type} (a b : BinNums.N) (g : X -> X) x,
+  N.iter (a + b)%N g x = N.iter a g (N.iter b g x).
+Proof.
+  intros X a b g x.
+  rewrite <- (N2Nat.id a), <- (N2Nat.id b), <- Nat2N.inj_add, !N_iter_nat.
+  apply iter_add.
+Qed.
+
+Lemma N_pow_mod_1 : forall k : BinNums.N, (((4 ^ M_mod) ^ k) mod M3_mod = 1)%N.
+Proof.
+  induction k as [| k IH] using N.peano_ind.
+  - reflexivity.
+  - rewrite N.pow_succ_r' , N.Div0.mul_mod, pow4_M_mod_M3, IH. reflexivity.
+Qed.
+
+Lemma N_pow4_mod_M3 : forall a : BinNums.N, ((4 ^ a) mod M3_mod = (4 ^ (a mod M_mod)) mod M3_mod)%N.
+Proof.
+  intros a.
+  rewrite (N.div_mod a M_mod ltac:(unfold M_mod; lia)) at 1.
+  rewrite N.pow_add_r, N.pow_mul_r, N.Div0.mul_mod, N_pow_mod_1.
+  rewrite N.mul_1_l, N.Div0.mod_mod. reflexivity.
+Qed.
+
+(** Complete balanced binary tree over BinNums.BinNums.N (zero pt_set overhead) *)
+Inductive btree :=
+  | BLeaf : BinNums.N -> btree
+  | BNode : btree -> btree -> btree.
+
+Fixpoint btree_build (d : nat) (step : BinNums.N -> BinNums.N) (y : BinNums.N) : btree * BinNums.N :=
+  match d with
+  | 0 => (BLeaf y, step y)
+  | S d' =>
+      let '(l, y1) := btree_build d' step y in
+      let '(r, y2) := btree_build d' step y1 in
+      (BNode l r, y2)
+  end.
+
+Fixpoint btree_get_N (d : nat) (bit : BinNums.N) (t : btree) (i : BinNums.N) : BinNums.N :=
+  match d, t with
+  | 0, BLeaf v => v
+  | S d', BNode l r =>
+      if N.testbit i bit then btree_get_N d' (N.pred bit) r i
+      else btree_get_N d' (N.pred bit) l i
+  | _, BLeaf v => v
+  | _, _ => 0%N
+  end.
+
+Lemma btree_build_snd : forall d step y,
+  snd (btree_build d step y) = N.iter (2 ^ N.of_nat d)%N step y.
+Proof.
+  induction d as [| d IH]; intros step y.
+  - reflexivity.
+  - simpl btree_build.
+    destruct (btree_build d step y) as [l y1] eqn:E1.
+    destruct (btree_build d step y1) as [r y2] eqn:E2.
+    simpl snd.
+    pose proof (IH step y) as H1. rewrite E1 in H1. simpl snd in H1.
+    pose proof (IH step y1) as H2. rewrite E2 in H2. simpl snd in H2.
+    rewrite H2, H1, <- N_iter_add. f_equal.
+    rewrite Nat2N.inj_succ, N.pow_succ_r'. lia.
+Qed.
+
+Lemma btree_get_N_ext : forall d t i j,
+  (forall k, (k < N.of_nat d)%N -> N.testbit i k = N.testbit j k) ->
+  btree_get_N d (N.pred (N.of_nat d)) t i = btree_get_N d (N.pred (N.of_nat d)) t j.
+Proof.
+  induction d as [| d IH]; intros t i j Hext.
+  - destruct t; reflexivity.
+  - destruct t as [v | l r]; [reflexivity |].
+    replace (N.pred (N.of_nat (S d))) with (N.of_nat d) by lia.
+    cbn [btree_get_N].
+    rewrite Hext by lia.
+    destruct (N.testbit j (N.of_nat d)); apply IH; intros k Hk; apply Hext; lia.
+Qed.
+
+Lemma N_testbit_pow2_low : forall d i,
+  (i < 2 ^ d)%N -> N.testbit i d = false.
+Proof.
+  intros d i Hi.
+  pose proof (N.testbit_spec' i d) as H.
+  rewrite N.div_small in H by exact Hi.
+  destruct (N.testbit i d); simpl in H; [lia | reflexivity].
+Qed.
+
+Lemma N_testbit_add_pow2_same : forall d j,
+  (j < 2 ^ d)%N -> N.testbit (j + 2 ^ d)%N d = true.
+Proof.
+  intros d j Hj.
+  pose proof (N.testbit_spec' (j + 2 ^ d)%N d) as H.
+  assert (Hd : ((j + 2 ^ d) / 2 ^ d = 1)%N).
+  { replace (j + 2 ^ d)%N with (j + 1 * 2 ^ d)%N by lia.
+    rewrite N.div_add by (pose proof (N.pow_nonzero 2 d ltac:(lia)); lia).
+    rewrite N.div_small by exact Hj. reflexivity. }
+  rewrite Hd in H.
+  destruct (N.testbit (j + 2 ^ d)%N d); simpl in H; [reflexivity | discriminate].
+Qed.
+
+Lemma N_testbit_add_pow2_lt : forall d k j,
+  (k < d)%N -> N.testbit (j + 2 ^ d)%N k = N.testbit j k.
+Proof.
+  intros d k j Hk.
+  pose proof (N.testbit_spec' (j + 2 ^ d)%N k) as H1.
+  pose proof (N.testbit_spec' j k) as H2.
+  assert (Hdiv : (((j + 2 ^ d) / 2 ^ k) mod 2 = (j / 2 ^ k) mod 2)%N).
+  { replace d with (k + (d - k))%N by lia.
+    rewrite N.pow_add_r.
+    replace (j + 2 ^ k * 2 ^ (d - k))%N with (j + 2 ^ (d - k) * 2 ^ k)%N by lia.
+    rewrite N.div_add by (pose proof (N.pow_nonzero 2 k ltac:(lia)); lia).
+    replace (d - k)%N with (N.succ (d - k - 1))%N by lia.
+    rewrite N.pow_succ_r', N.mul_comm, N.Div0.mod_add. reflexivity. }
+  rewrite Hdiv in H1.
+  destruct (N.testbit (j + 2 ^ d)%N k), (N.testbit j k); simpl in *; try reflexivity; lia.
+Qed.
+
+Lemma btree_get_N_build : forall d step y i,
+  (i < 2 ^ N.of_nat d)%N ->
+  btree_get_N d (N.pred (N.of_nat d)) (fst (btree_build d step y)) i = N.iter i step y.
+Proof.
+  induction d as [| d IH]; intros step y i Hi.
+  - replace i with 0%N by (simpl in Hi; lia). reflexivity.
+  - simpl btree_build.
+    destruct (btree_build d step y) as [l y1] eqn:E1.
+    destruct (btree_build d step y1) as [r y2] eqn:E2.
+    replace (N.pred (N.of_nat (S d))) with (N.of_nat d) by lia.
+    cbn [fst btree_get_N].
+    destruct (N.lt_ge_cases i (2 ^ N.of_nat d)%N) as [Hlt | Hge].
+    + rewrite N_testbit_pow2_low by exact Hlt.
+      specialize (IH step y i Hlt). rewrite E1 in IH. exact IH.
+    + set (j := (i - 2 ^ N.of_nat d)%N).
+      assert (Hij : i = (j + 2 ^ N.of_nat d)%N) by lia.
+      assert (Hj : (j < 2 ^ N.of_nat d)%N).
+      { rewrite Nat2N.inj_succ, N.pow_succ_r' in Hi. lia. }
+      rewrite Hij, N_testbit_add_pow2_same by exact Hj.
+      rewrite (btree_get_N_ext d r (j + 2 ^ N.of_nat d)%N j).
+      * specialize (IH step y1 j Hj). rewrite E2 in IH. simpl fst in IH.
+        rewrite IH.
+        pose proof (btree_build_snd d step y) as Hs. rewrite E1 in Hs. simpl snd in Hs.
+        rewrite Hs, <- N_iter_add. reflexivity.
+      * intros k Hk. apply N_testbit_add_pow2_lt. exact Hk.
+Qed.
+
+(** Fast 2-level 4^e mod 3^13 table (1024 + 1024 entries), parameterized so vm_compute shares trees via let *)
+Definition pow4_lo_step (v : BinNums.N) : BinNums.N := ((4 * v) mod M3_mod)%N.
+Definition pow4_hi_step (v : BinNums.N) : BinNums.N := ((POW4_1024 * v) mod M3_mod)%N.
+
+Definition pow4_fast_tbl (p_lo p_hi : btree) (e : BinNums.N) : BinNums.N :=
+  let lo := N.land e 1023%N in
+  let hi := N.shiftr e 10%N in
+  ((btree_get_N 10 9%N p_hi hi * btree_get_N 10 9%N p_lo lo) mod M3_mod)%N.
+
+Lemma iter_pow4_lo : forall k : BinNums.N, N.iter k pow4_lo_step 1%N = ((4 ^ k) mod M3_mod)%N.
+Proof.
+  induction k as [| k IH] using N.peano_ind.
+  - reflexivity.
+  - rewrite N.iter_succ, IH. unfold pow4_lo_step.
+    rewrite N.pow_succ_r', N.Div0.mul_mod_idemp_r. reflexivity.
+Qed.
+
+Lemma iter_pow4_hi : forall k : BinNums.N, N.iter k pow4_hi_step 1%N = ((4 ^ (1024 * k)) mod M3_mod)%N.
+Proof.
+  induction k as [| k IH] using N.peano_ind.
+  - reflexivity.
+  - rewrite N.iter_succ, IH. unfold pow4_hi_step.
+    rewrite <- pow4_1024_ok, <- N.Div0.mul_mod, <- N.pow_add_r.
+    f_equal. f_equal. lia.
+Qed.
+
+Lemma pow4_fast_tbl_spec : forall e : BinNums.N, (e < 1048576)%N ->
+  pow4_fast_tbl (fst (btree_build 10 pow4_lo_step 1%N))
+                (fst (btree_build 10 pow4_hi_step 1%N)) e = ((4 ^ e) mod M3_mod)%N.
+Proof.
+  intros e He. unfold pow4_fast_tbl.
+  assert (Hlo_eq : N.land e 1023%N = (e mod 1024)%N).
+  { change 1023%N with (N.ones 10%N). rewrite N.land_ones. reflexivity. }
+  assert (Hhi_eq : N.shiftr e 10%N = (e / 1024)%N).
+  { rewrite N.shiftr_div_pow2. reflexivity. }
+  rewrite Hlo_eq, Hhi_eq.
+  assert (Hlo_lt : (e mod 1024 < 2 ^ N.of_nat 10)%N).
+  { pose proof (N.mod_upper_bound e 1024%N ltac:(lia)). simpl. lia. }
+  assert (Hhi_lt : (e / 1024 < 2 ^ N.of_nat 10)%N).
+  { apply N.Div0.div_lt_upper_bound. simpl. lia. }
+  change 9%N with (N.pred (N.of_nat 10)).
+  rewrite !btree_get_N_build by assumption.
+  rewrite iter_pow4_hi, iter_pow4_lo, <- N.Div0.mul_mod, <- N.pow_add_r.
+  rewrite <- (N.div_mod e 1024%N ltac:(lia)). reflexivity.
+Qed.
+
+(** Pure closed-form h2 step mod M_mod (= 3^12) and its table-backed evaluator *)
+Definition h2_step (y : BinNums.N) : BinNums.N :=
+  (((16 * ((4 ^ (y + 2)) mod M3_mod) - 10) / 3) mod M_mod)%N.
+
+Definition h2_step_tbl (p_lo p_hi : btree) (y : BinNums.N) : BinNums.N :=
+  (((16 * pow4_fast_tbl p_lo p_hi (y + 2) - 10) / 3) mod M_mod)%N.
+
+Lemma h2_step_lt : forall y : BinNums.N, (h2_step y < M_mod)%N.
+Proof. intros y. unfold h2_step. apply N.mod_upper_bound. unfold M_mod; lia. Qed.
+
+Lemma h2_step_tbl_eq : forall y : BinNums.N, (y < M_mod)%N ->
+  h2_step_tbl (fst (btree_build 10 pow4_lo_step 1%N))
+              (fst (btree_build 10 pow4_hi_step 1%N)) y = h2_step y.
+Proof.
+  intros y Hy. unfold h2_step_tbl, h2_step.
+  rewrite pow4_fast_tbl_spec by (unfold M_mod in *; lia). reflexivity.
+Qed.
+
+Lemma N_pow4_mod3 : forall e : BinNums.N, ((4 ^ e) mod 3 = 1)%N.
+Proof.
+  induction e as [| e IH] using N.peano_ind.
+  - reflexivity.
+  - rewrite N.pow_succ_r', N.Div0.mul_mod, IH. reflexivity.
+Qed.
+
+Lemma N_cancel_mul3_mod : forall a b : BinNums.N,
+  ((3 * a + 10) mod M3_mod = (3 * b + 10) mod M3_mod)%N ->
+  (a mod M_mod = b mod M_mod)%N.
+Proof.
+  intros a b H.
+  pose proof (N.div_mod (3 * a + 10)%N M3_mod ltac:(unfold M3_mod; lia)) as Ha.
+  pose proof (N.div_mod (3 * b + 10)%N M3_mod ltac:(unfold M3_mod; lia)) as Hb.
+  rewrite H in Ha.
+  assert (Heq : (a + M_mod * ((3 * b + 10) / M3_mod) = b + M_mod * ((3 * a + 10) / M3_mod))%N).
+  { unfold M_mod, M3_mod in *. lia. }
+  assert (Hm := f_equal (fun z => (z mod M_mod)%N) Heq).
+  rewrite !(N.mul_comm M_mod), !N.Div0.mod_add in Hm. exact Hm.
+Qed.
+
+Lemma N_mod_mul_cancel : forall a b c : BinNums.N,
+  ((a mod (c * b)) mod b = a mod b)%N.
+Proof.
+  intros a b c.
+  rewrite (N.mul_comm c b), N.Div0.mod_mul_r, N.mul_comm, N.Div0.mod_add, N.Div0.mod_mod.
+  reflexivity.
+Qed.
+
+Lemma h2_mod_M : forall x : nat,
+  (N.of_nat (h 2 x) mod M_mod = h2_step (N.of_nat x mod M_mod))%N.
+Proof.
+  intros x. unfold h2_step.
+  set (r := (N.of_nat x mod M_mod)%N).
+  set (p := ((4 ^ (r + 2)) mod M3_mod)%N).
+  assert (Hp3 : (p mod 3 = 1)%N).
+  { unfold p. change M3_mod with (M_mod * 3)%N.
+    rewrite N_mod_mul_cancel, N_pow4_mod3. reflexivity. }
+  assert (Hp1 : (1 <= p)%N).
+  { pose proof (N.div_mod p 3%N ltac:(lia)). lia. }
+  assert (Hdiv3 : (3 * ((16 * p - 10) / 3) = 16 * p - 10)%N).
+  { pose proof (N.div_mod p 3%N ltac:(lia)) as Hdm.
+    assert (H16 : (16 * p - 10 = (16 * (p / 3) + 2) * 3)%N) by lia.
+    rewrite H16, N.div_mul by lia. lia. }
+  apply N_cancel_mul3_mod.
+  rewrite Hdiv3.
+  replace (16 * p - 10 + 10)%N with (16 * p)%N by lia.
+  pose proof (h2_closed x) as Hc.
+  assert (HcN : (3 * N.of_nat (h 2 x) + 10 = 16 * 4 ^ (N.of_nat x + 2))%N).
+  { pose proof (f_equal N.of_nat Hc) as Hc'.
+    rewrite !Nat2N.inj_add, !Nat2N.inj_mul, !Nat2N.inj_pow, !Nat2N.inj_add in Hc'. exact Hc'. }
+  rewrite HcN. unfold p.
+  rewrite N.Div0.mul_mod_idemp_r.
+  rewrite (N.Div0.mul_mod 16%N (4 ^ (N.of_nat x + 2))%N), (N.Div0.mul_mod 16%N (4 ^ (r + 2))%N).
+  rewrite (N_pow4_mod_M3 (N.of_nat x + 2)%N), (N_pow4_mod_M3 (r + 2)%N).
+  unfold r. rewrite N.Div0.add_mod_idemp_l. reflexivity.
+Qed.
+
+Lemma iter_h2_mod_M : forall k : nat,
+  N.modulo (N.of_nat (iter k (h 2) 2)) M_mod = N.iter (N.of_nat k) h2_step 2%N.
+Proof.
+  induction k as [| k IH].
+  - reflexivity.
+  - cbn [iter]. rewrite Nat2N.inj_succ, N.iter_succ, h2_mod_M, IH. reflexivity.
+Qed.
+
+Lemma N_iter_period : forall {X : Type} (per : BinNums.N) (g : X -> X) x,
+  (per <> 0)%N -> N.iter per g x = x ->
+  forall n : BinNums.N, N.iter n g x = N.iter (n mod per)%N g x.
+Proof.
+  intros X per g x Hnz Hper n.
+  replace (N.iter n g x) with (N.iter (n mod per + per * (n / per))%N g x)
+    by (f_equal; pose proof (N.div_mod n per Hnz); lia).
+  rewrite N_iter_add.
+  f_equal. generalize (n / per)%N.
+  induction n0 as [| q IH] using N.peano_ind.
+  - rewrite N.mul_0_r. reflexivity.
+  - rewrite N.mul_succ_r, N.add_comm, N_iter_add, IH, Hper. reflexivity.
+Qed.
+
+(** Pure step function for h3 mod M_mod (= 3^12) and its tree-backed evaluator *)
+Definition h3_step (y : BinNums.N) : BinNums.N :=
+  N.iter ((y + 2) mod M_mod)%N h2_step 2%N.
+
+Definition h2_orb_get_tbl (t1 t2 : btree) (i : BinNums.N) : BinNums.N :=
+  if N.ltb i 524288%N then btree_get_N 19 18%N t1 i
+  else btree_get_N 13 12%N t2 (i - 524288)%N.
+
+Definition h3_step_tbl (t1 t2 : btree) (y : BinNums.N) : BinNums.N :=
+  let s := (y + 2)%N in
+  h2_orb_get_tbl t1 t2 (if N.ltb s M_mod then s else (s - M_mod)%N).
+
+(** Single 354294-step pass checking ALL 12 checkpoints of h4's orbit + period PER3 = 354294 *)
+Definition h3_ckpts : list (BinNums.N * BinNums.N) :=
+  [ (4%N, 177891%N);
+    (742%N, 336883%N);
+    (48524%N, 359061%N);
+    (18776%N, 456050%N);
+    (8748%N, 403562%N);
+    (24964%N, 398427%N);
+    (57980%N, 83045%N);
+    (22178%N, 422338%N);
+    (4228%N, 278903%N);
+    (35138%N, 363289%N);
+    (38912%N, 320424%N);
+    (60232%N, 76792%N);
+    (33868%N, 2%N) ].
+
+Fixpoint check_chain (step : BinNums.N -> BinNums.N) (y : BinNums.N) (l : list (BinNums.N * BinNums.N)) : bool :=
+  match l with
+  | [] => true
+  | (d, y') :: rest =>
+      let y1 := N.iter d step y in
+      andb (N.eqb y1 y') (check_chain step y1 rest)
+  end.
+
+Lemma check_chain_step : forall step d y' rest y,
+  check_chain step y ((d, y') :: rest) = true ->
+  N.iter d step y = y' /\ check_chain step y' rest = true.
+Proof.
+  intros step d y' rest y H. simpl in H.
+  apply Bool.andb_true_iff in H as [H1 H2].
+  apply N.eqb_eq in H1. rewrite H1 in H2. auto.
+Qed.
+
+Lemma N_iter_ext_lt : forall (f g : BinNums.N -> BinNums.N) (x : BinNums.N),
+  (x < M_mod)%N ->
+  (forall y, (y < M_mod)%N -> (g y < M_mod)%N) ->
+  (forall y, (y < M_mod)%N -> f y = g y) ->
+  forall k : BinNums.N, N.iter k f x = N.iter k g x /\ (N.iter k g x < M_mod)%N.
+Proof.
+  intros f g x Hx Hinv Hfg.
+  induction k as [| k [IH1 IH2]] using N.peano_ind.
+  - split; [reflexivity | exact Hx].
+  - rewrite !N.iter_succ, IH1, Hfg by exact IH2.
+    split; [reflexivity | apply Hinv; exact IH2].
+Qed.
+
+Lemma check_chain_ext_lt : forall (f g : BinNums.N -> BinNums.N) l y,
+  (y < M_mod)%N ->
+  (forall z, (z < M_mod)%N -> (g z < M_mod)%N) ->
+  (forall z, (z < M_mod)%N -> f z = g z) ->
+  check_chain f y l = check_chain g y l.
+Proof.
+  intros f g l. induction l as [| [d y'] rest IH]; intros y Hy Hinv Hfg.
+  - reflexivity.
+  - simpl check_chain.
+    destruct (N_iter_ext_lt f g y Hy Hinv Hfg d) as [Heq Hlt].
+    rewrite Heq. f_equal. apply IH; assumption.
+Qed.
+
+Lemma N_add2_mod_M : forall y : BinNums.N,
+  (y < M_mod)%N -> (M_mod <= y + 2)%N ->
+  ((y + 2) mod M_mod = y + 2 - M_mod)%N.
+Proof.
+  intros y Hy Hge.
+  pose proof (N.Div0.mod_add (y + 2 - M_mod)%N 1%N M_mod) as Ha.
+  replace (y + 2 - M_mod + 1 * M_mod)%N with (y + 2)%N in Ha by lia.
+  rewrite Ha, N.mod_small by (unfold M_mod in *; lia). reflexivity.
+Qed.
+
+(** Single-pass call-by-value vm_compute check: builds pow4_lo/hi and h2_t1/t2 ONCE via let,
+    verifies h2 period = 3^12 = 531441 and all 13 checkpoints of h3's 354294-cycle in one pass.
+    Uses pair (constructor) at top level so kernel conversion never unfolds btree_build. *)
+Definition h2_h3_vm_check : bool * bool :=
+  let p_lo := fst (btree_build 10 pow4_lo_step 1%N) in
+  let p_hi := fst (btree_build 10 pow4_hi_step 1%N) in
+  let h2s := h2_step_tbl p_lo p_hi in
+  let p1 := btree_build 19 h2s 2%N in
+  let t1 := fst p1 in
+  let p2 := btree_build 13 h2s (snd p1) in
+  let t2 := fst p2 in
+  (N.eqb (h2_orb_get_tbl t1 t2 M_mod) 2%N,
+   check_chain (h3_step_tbl t1 t2) 2%N h3_ckpts).
+
+Lemma h2_h3_vm_ok : h2_h3_vm_check = (true, true).
+Proof. vm_cast_no_check (eq_refl (true, true)). Qed.
+
+Opaque btree_build btree_get_N pow4_fast_tbl h2_step_tbl check_chain.
+Strategy opaque [btree_build btree_get_N pow4_fast_tbl h2_step_tbl check_chain].
+
+Lemma h2_h3_vm_extract : forall p_lo p_hi h2s p1 t1 p2 t2,
+  p_lo = fst (btree_build 10 pow4_lo_step 1%N) ->
+  p_hi = fst (btree_build 10 pow4_hi_step 1%N) ->
+  h2s = h2_step_tbl p_lo p_hi ->
+  p1 = btree_build 19 h2s 2%N ->
+  t1 = fst p1 ->
+  p2 = btree_build 13 h2s (snd p1) ->
+  t2 = fst p2 ->
+  (N.eqb (h2_orb_get_tbl t1 t2 M_mod) 2%N,
+   check_chain (h3_step_tbl t1 t2) 2%N h3_ckpts) = (true, true) ->
+  N.iter M_mod h2_step 2%N = 2%N /\ check_chain h3_step 2%N h3_ckpts = true.
+Proof.
+  intros p_lo p_hi h2s p1 t1 p2 t2 Elo Ehi Eh2 Ep1 Et1 Ep2 Et2 Hvm.
+  pose proof (f_equal fst Hvm) as Hper. cbn [fst] in Hper.
+  pose proof (f_equal snd Hvm) as Hch. cbn [snd] in Hch.
+  apply N.eqb_eq in Hper.
+  assert (HM_pos : (2 < M_mod)%N) by (clear; unfold M_mod; lia).
+  assert (Hh2_iter : forall k : BinNums.N, N.iter k h2s 2%N = N.iter k h2_step 2%N /\ (N.iter k h2_step 2%N < M_mod)%N).
+  { intros k. apply N_iter_ext_lt.
+    - exact HM_pos.
+    - intros y _. apply h2_step_lt.
+    - intros y Hy. rewrite Eh2, Elo, Ehi. apply h2_step_tbl_eq. exact Hy. }
+  assert (Hget : forall i : BinNums.N, (i <= M_mod)%N -> h2_orb_get_tbl t1 t2 i = N.iter i h2_step 2%N).
+  { intros i Hi. unfold h2_orb_get_tbl.
+    destruct (N.ltb_spec i 524288%N) as [Hlt | Hge].
+    - rewrite Et1, Ep1.
+      change 18%N with (N.pred (N.of_nat 19)).
+      rewrite btree_get_N_build by (clear - Hlt; simpl; lia).
+      apply Hh2_iter.
+    - rewrite Et2, Ep2, Ep1.
+      change 12%N with (N.pred (N.of_nat 13)).
+      rewrite btree_get_N_build by (clear - Hi Hge; unfold M_mod in *; simpl; lia).
+      rewrite btree_build_snd, <- N_iter_add.
+      change (2 ^ N.of_nat 19)%N with 524288%N.
+      replace (i - 524288 + 524288)%N with i by (clear - Hge; lia).
+      apply Hh2_iter. }
+  assert (Hh3_lt : forall z : BinNums.N, (z < M_mod)%N -> (h3_step z < M_mod)%N).
+  { intros z _. unfold h3_step. apply Hh2_iter. }
+  assert (Hh3_eq : forall y : BinNums.N, (y < M_mod)%N -> h3_step_tbl t1 t2 y = h3_step y).
+  { intros y Hy. unfold h3_step_tbl, h3_step.
+    destruct (N.ltb_spec (y + 2)%N M_mod) as [Hlt | Hge].
+    - rewrite Hget by (clear - Hlt; lia). rewrite N.mod_small by exact Hlt. reflexivity.
+    - rewrite Hget by (clear - Hy Hge; unfold M_mod in *; lia).
+      f_equal. symmetry. apply N_add2_mod_M; assumption. }
+  split.
+  - rewrite <- Hget by (clear; lia). exact Hper.
+  - rewrite <- (check_chain_ext_lt (h3_step_tbl t1 t2) h3_step h3_ckpts 2%N HM_pos Hh3_lt Hh3_eq).
+    exact Hch.
+Qed.
+
+Lemma h2_h3_from_vm :
+  N.iter M_mod h2_step 2%N = 2%N /\ check_chain h3_step 2%N h3_ckpts = true.
+Proof.
+  exact (
+    let p_lo := fst (btree_build 10 pow4_lo_step 1%N) in
+    let p_hi := fst (btree_build 10 pow4_hi_step 1%N) in
+    let h2s := h2_step_tbl p_lo p_hi in
+    let p1 := btree_build 19 h2s 2%N in
+    let t1 := fst p1 in
+    let p2 := btree_build 13 h2s (snd p1) in
+    let t2 := fst p2 in
+    h2_h3_vm_extract p_lo p_hi h2s p1 t1 p2 t2
+      eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl eq_refl
+      h2_h3_vm_ok
+  ).
+Qed.
+
+Lemma h2_step_period : N.iter M_mod h2_step 2%N = 2%N.
+Proof. exact (proj1 h2_h3_from_vm). Qed.
+
+Lemma h3_chain_ok : check_chain h3_step 2%N h3_ckpts = true.
+Proof. exact (proj2 h2_h3_from_vm). Qed.
+
+Lemma h3_mod_M : forall x : nat,
+  (N.of_nat (h 3 x) mod M_mod = h3_step (N.of_nat x mod M_mod))%N.
+Proof.
+  intros x. unfold h3_step. rewrite h_S, iter_h2_mod_M.
+  rewrite (N_iter_period M_mod h2_step 2%N ltac:(unfold M_mod; lia) h2_step_period).
+  rewrite Nat2N.inj_add, <- N.Div0.add_mod_idemp_l. reflexivity.
+Qed.
+
+Opaque h2_step h3_step h2_h3_vm_check.
+Strategy opaque [h2_step h3_step h2_h3_vm_check].
+
+Lemma iter_h3_mod_M : forall k : nat,
+  N.modulo (N.of_nat (iter k (h 3) 2)) M_mod = N.iter (N.of_nat k) h3_step 2%N.
+Proof.
+  induction k as [| k IH].
+  - reflexivity.
+  - cbn [iter]. rewrite Nat2N.inj_succ, N.iter_succ, h3_mod_M, IH. reflexivity.
+Qed.
+
+Lemma h3_orbit_vals :
+  N.iter 4%N h3_step 2%N = 177891%N /\
+  N.iter 746%N h3_step 2%N = 336883%N /\
+  N.iter 49270%N h3_step 2%N = 359061%N /\
+  N.iter 68046%N h3_step 2%N = 456050%N /\
+  N.iter 76794%N h3_step 2%N = 403562%N /\
+  N.iter 101758%N h3_step 2%N = 398427%N /\
+  N.iter 159738%N h3_step 2%N = 83045%N /\
+  N.iter 181916%N h3_step 2%N = 422338%N /\
+  N.iter 186144%N h3_step 2%N = 278903%N /\
+  N.iter 221282%N h3_step 2%N = 363289%N /\
+  N.iter 260194%N h3_step 2%N = 320424%N /\
+  N.iter 320426%N h3_step 2%N = 76792%N /\
+  N.iter PER3 h3_step 2%N = 2%N.
+Proof.
+  pose proof h3_chain_ok as H. unfold h3_ckpts in H.
+  apply check_chain_step in H as [V0 H].
+  apply check_chain_step in H as [V1 H].
+  apply check_chain_step in H as [V2 H].
+  apply check_chain_step in H as [V3 H].
+  apply check_chain_step in H as [V4 H].
+  apply check_chain_step in H as [V5 H].
+  apply check_chain_step in H as [V6 H].
+  apply check_chain_step in H as [V7 H].
+  apply check_chain_step in H as [V8 H].
+  apply check_chain_step in H as [V9 H].
+  apply check_chain_step in H as [V10 H].
+  apply check_chain_step in H as [V11 H].
+  apply check_chain_step in H as [V12 _].
+  assert (A1 : N.iter 746%N h3_step 2%N = 336883%N)
+    by (change 746%N with (742 + 4)%N; rewrite N_iter_add, V0; exact V1).
+  assert (A2 : N.iter 49270%N h3_step 2%N = 359061%N)
+    by (change 49270%N with (48524 + 746)%N; rewrite N_iter_add, A1; exact V2).
+  assert (A3 : N.iter 68046%N h3_step 2%N = 456050%N)
+    by (change 68046%N with (18776 + 49270)%N; rewrite N_iter_add, A2; exact V3).
+  assert (A4 : N.iter 76794%N h3_step 2%N = 403562%N)
+    by (change 76794%N with (8748 + 68046)%N; rewrite N_iter_add, A3; exact V4).
+  assert (A5 : N.iter 101758%N h3_step 2%N = 398427%N)
+    by (change 101758%N with (24964 + 76794)%N; rewrite N_iter_add, A4; exact V5).
+  assert (A6 : N.iter 159738%N h3_step 2%N = 83045%N)
+    by (change 159738%N with (57980 + 101758)%N; rewrite N_iter_add, A5; exact V6).
+  assert (A7 : N.iter 181916%N h3_step 2%N = 422338%N)
+    by (change 181916%N with (22178 + 159738)%N; rewrite N_iter_add, A6; exact V7).
+  assert (A8 : N.iter 186144%N h3_step 2%N = 278903%N)
+    by (change 186144%N with (4228 + 181916)%N; rewrite N_iter_add, A7; exact V8).
+  assert (A9 : N.iter 221282%N h3_step 2%N = 363289%N)
+    by (change 221282%N with (35138 + 186144)%N; rewrite N_iter_add, A8; exact V9).
+  assert (A10 : N.iter 260194%N h3_step 2%N = 320424%N)
+    by (change 260194%N with (38912 + 221282)%N; rewrite N_iter_add, A9; exact V10).
+  assert (A11 : N.iter 320426%N h3_step 2%N = 76792%N)
+    by (change 320426%N with (60232 + 260194)%N; rewrite N_iter_add, A10; exact V11).
+  assert (A12 : N.iter PER3 h3_step 2%N = 2%N)
+    by (change PER3 with (33868 + 320426)%N; rewrite N_iter_add, A11; exact V12).
+  exact (conj V0 (conj A1 (conj A2 (conj A3 (conj A4 (conj A5 (conj A6 (conj A7 (conj A8 (conj A9 (conj A10 (conj A11 A12)))))))))))).
+Qed.
+
+(** For any even x, (x + 2) mod PER3 depends ONLY on x mod M_mod (since 2 * M_mod = 3 * PER3) *)
+Definition even_idx (r : BinNums.N) : BinNums.N :=
+  (((if N.even r then r else (r + M_mod)%N) + 2) mod PER3)%N.
+
+Lemma even_idx_spec : forall x : nat,
+  (exists q, x = 2 * q) ->
+  ((N.of_nat x + 2) mod PER3 = even_idx (N.of_nat x mod M_mod))%N.
+Proof.
+  intros x [qx Hqx]. unfold even_idx.
+  set (X := N.of_nat x).
+  set (q := (X / M_mod)%N).
+  set (r := (X mod M_mod)%N).
+  assert (HX : X = (M_mod * q + r)%N) by (apply N.div_mod; unfold M_mod; lia).
+  assert (HX_even : (X mod 2 = 0)%N).
+  { subst X. rewrite Hqx, Nat2N.inj_mul. rewrite N.mul_comm, N.Div0.mod_mul. reflexivity. }
+  clearbody r q X.
+  assert (par : (q mod 2 = r mod 2)%N).
+  { rewrite HX in HX_even. rewrite N.add_mod, N.mul_mod in HX_even by discriminate.
+    change (M_mod mod 2)%N with 1%N in HX_even.
+    rewrite N.mul_1_l, N.mod_mod in HX_even by discriminate.
+    pose proof (N.mod_upper_bound q 2 ltac:(discriminate)).
+    pose proof (N.mod_upper_bound r 2 ltac:(discriminate)).
+    remember (q mod 2)%N as u. remember (r mod 2)%N as v.
+    clear - HX_even H H0. assert (u=0 \/ u=1)%N by lia.
+    assert (v=0 \/ v=1)%N by lia. destruct H1,H2; subst; reflexivity || discriminate. }
+  destruct (N.even r) eqn:Er.
+  - assert (Hr2 : (r mod 2 = 0)%N) by (rewrite N.even_spec in Er; destruct Er as [k Hk]; rewrite Hk, N.mul_comm, N.Div0.mod_mul; reflexivity).
+    assert (Hq2 : (q mod 2 = 0)%N) by (rewrite par; exact Hr2).
+    pose proof (N.div_mod q 2%N ltac:(lia)) as Hdmq.
+    replace (X + 2)%N with ((r + 2) + (q / 2) * (3 * PER3))%N by (unfold M_mod, PER3 in *; lia).
+    rewrite N.mul_assoc, N.Div0.mod_add. reflexivity.
+  - assert (Hr2 : (r mod 2 = 1)%N).
+    { rewrite <- N.bit0_mod. destruct r as [|[p|p|]]; discriminate || reflexivity. }
+    assert (Hq2 : (q mod 2 = 1)%N) by (rewrite par; exact Hr2).
+    pose proof (N.div_mod q 2%N ltac:(lia)) as Hdmq.
+    replace (X + 2)%N with ((r + M_mod + 2) + (q / 2) * (3 * PER3))%N by (unfold M_mod, PER3 in *; lia).
+    rewrite N.mul_assoc, N.Div0.mod_add. reflexivity.
+Qed.
+
+Lemma h4_even_mod_M : forall x : nat,
+  (exists q, x = 2 * q) ->
+  (N.of_nat (h 4 x) mod M_mod = N.iter (even_idx (N.of_nat x mod M_mod)) h3_step 2%N)%N.
+Proof.
+  intros x Hev. rewrite h_S, iter_h3_mod_M.
+  destruct h3_orbit_vals as (_&_&_&_&_&_&_&_&_&_&_&_&Hper3).
+  rewrite (N_iter_period PER3 h3_step 2%N ltac:(unfold PER3; lia) Hper3).
+  rewrite Nat2N.inj_add, even_idx_spec by exact Hev. reflexivity.
+Qed.
+
+Lemma iter_h4_even : forall k, exists q, iter k (h 4) 2 = 2 * q.
+Proof.
+  destruct k as [| k].
+  - exists 1. reflexivity.
+  - cbn [iter]. apply h_even. lia.
+Qed.
+
+Lemma iter_S_eq : forall {X : Type} n (g : X -> X) x, iter (S n) g x = g (iter n g x).
+Proof. reflexivity. Qed.
+
+Lemma iter_eq_arg : forall {X : Type} n m (g : X -> X) x, n = m -> iter n g x = iter m g x.
+Proof. intros X n m g x ->. reflexivity. Qed.
+
+Lemma h_eq_arg : forall m1 m2 x, m1 = m2 -> h m1 x = h m2 x.
+Proof. intros m1 m2 x ->. reflexivity. Qed.
+
+Lemma hc_eq_arg : forall m n1 n2 x, n1 = n2 -> hc m n1 x = hc m n2 x.
+Proof. intros m n1 n2 x ->. reflexivity. Qed.
+
+Lemma iter_h4_orbit :
+  N.modulo (N.of_nat (iter 4 (h 4) 2)) M_mod = 320424%N /\
+  N.modulo (N.of_nat (iter 10 (h 4) 2)) M_mod = 398427%N /\
+  N.modulo (N.of_nat (iter 11 (h 4) 2)) M_mod = 363289%N /\
+  N.modulo (N.of_nat (iter 12 (h 4) 2)) M_mod = 278903%N /\
+  (forall x : nat, (exists q, x = 2 * q) ->
+    ((N.of_nat x mod M_mod = 398427)%N -> (N.of_nat (h 4 x) mod M_mod = 363289)%N) /\
+    ((N.of_nat x mod M_mod = 363289)%N -> (N.of_nat (h 4 x) mod M_mod = 278903)%N) /\
+    ((N.of_nat x mod M_mod = 278903)%N -> (N.of_nat (h 4 x) mod M_mod = 398427)%N)).
+Proof.
+  destruct h3_orbit_vals as (V0 & V1 & V2 & V3 & V4 & V5 & V6 & V7 & V8 & V9 & V10 & V11 & _).
+  assert (Z1 : N.modulo (N.of_nat (iter 1 (h 4) 2)) M_mod = 177891%N).
+  { cbn [iter]. rewrite h4_even_mod_M by (exists 1; lia). change (even_idx (N.of_nat 2 mod M_mod)%N) with 4%N. exact V0. }
+  assert (Z2 : N.modulo (N.of_nat (iter 2 (h 4) 2)) M_mod = 336883%N).
+  { rewrite (iter_S_eq 1).
+    rewrite h4_even_mod_M by apply iter_h4_even. rewrite Z1. change (even_idx 177891%N) with 746%N. exact V1. }
+  assert (Z3 : N.modulo (N.of_nat (iter 3 (h 4) 2)) M_mod = 83045%N).
+  { rewrite (iter_S_eq 2).
+    rewrite h4_even_mod_M by apply iter_h4_even. rewrite Z2. change (even_idx 336883%N) with 159738%N. exact V6. }
+  assert (Z4 : N.modulo (N.of_nat (iter 4 (h 4) 2)) M_mod = 320424%N).
+  { rewrite (iter_S_eq 3).
+    rewrite h4_even_mod_M by apply iter_h4_even. rewrite Z3. change (even_idx 83045%N) with 260194%N. exact V10. }
+  assert (Z5 : N.modulo (N.of_nat (iter 5 (h 4) 2)) M_mod = 76792%N).
+  { rewrite (iter_S_eq 4).
+    rewrite h4_even_mod_M by apply iter_h4_even. rewrite Z4. change (even_idx 320424%N) with 320426%N. exact V11. }
+  assert (Z6 : N.modulo (N.of_nat (iter 6 (h 4) 2)) M_mod = 403562%N).
+  { rewrite (iter_S_eq 5).
+    rewrite h4_even_mod_M by apply iter_h4_even. rewrite Z5. change (even_idx 76792%N) with 76794%N. exact V4. }
+  assert (Z7 : N.modulo (N.of_nat (iter 7 (h 4) 2)) M_mod = 359061%N).
+  { rewrite (iter_S_eq 6).
+    rewrite h4_even_mod_M by apply iter_h4_even. rewrite Z6. change (even_idx 403562%N) with 49270%N. exact V2. }
+  assert (Z8 : N.modulo (N.of_nat (iter 8 (h 4) 2)) M_mod = 422338%N).
+  { rewrite (iter_S_eq 7).
+    rewrite h4_even_mod_M by apply iter_h4_even. rewrite Z7. change (even_idx 359061%N) with 181916%N. exact V7. }
+  assert (Z9 : N.modulo (N.of_nat (iter 9 (h 4) 2)) M_mod = 456050%N).
+  { rewrite (iter_S_eq 8).
+    rewrite h4_even_mod_M by apply iter_h4_even. rewrite Z8. change (even_idx 422338%N) with 68046%N. exact V3. }
+  assert (Z10 : N.modulo (N.of_nat (iter 10 (h 4) 2)) M_mod = 398427%N).
+  { rewrite (iter_S_eq 9).
+    rewrite h4_even_mod_M by apply iter_h4_even. rewrite Z9. change (even_idx 456050%N) with 101758%N. exact V5. }
+  assert (Hstep : forall x : nat, (exists q, x = 2 * q) ->
+    ((N.of_nat x mod M_mod = 398427)%N -> (N.of_nat (h 4 x) mod M_mod = 363289)%N) /\
+    ((N.of_nat x mod M_mod = 363289)%N -> (N.of_nat (h 4 x) mod M_mod = 278903)%N) /\
+    ((N.of_nat x mod M_mod = 278903)%N -> (N.of_nat (h 4 x) mod M_mod = 398427)%N)).
+  { intros x Hev. repeat split; intros Hx; rewrite h4_even_mod_M by exact Hev; rewrite Hx.
+    - change (even_idx 398427%N) with 221282%N. exact V9.
+    - change (even_idx 363289%N) with 186144%N. exact V8.
+    - change (even_idx 278903%N) with 101758%N. exact V5. }
+  assert (Z11 : N.modulo (N.of_nat (iter 11 (h 4) 2)) M_mod = 363289%N).
+  { rewrite (iter_S_eq 10).
+    apply (proj1 (Hstep _ (iter_h4_even 10))). exact Z10. }
+  assert (Z12 : N.modulo (N.of_nat (iter 12 (h 4) 2)) M_mod = 278903%N).
+  { rewrite (iter_S_eq 11).
+    apply (proj1 (proj2 (Hstep _ (iter_h4_even 11)))). exact Z11. }
+  exact (conj Z4 (conj Z10 (conj Z11 (conj Z12 Hstep)))).
+Qed.
+
+(** The universal 3-cycle f_cyc mod 3^12 = [363289, 278903, 398427] for x mod 3 = 0, 1, 2 *)
+Definition f_cyc (x : nat) : BinNums.N :=
+  match Nat.modulo x 3 with
+  | 0%nat => 363289%N
+  | 1%nat => 278903%N
+  | _ => 398427%N
+  end.
+
+Lemma iter_h4_cyc : forall q,
+  N.modulo (N.of_nat (iter (10 + 3 * q) (h 4) 2)) M_mod = 398427%N /\
+  N.modulo (N.of_nat (iter (10 + 3 * q + 1) (h 4) 2)) M_mod = 363289%N /\
+  N.modulo (N.of_nat (iter (10 + 3 * q + 2) (h 4) 2)) M_mod = 278903%N.
+Proof.
+  destruct iter_h4_orbit as (_ & Z10 & Z11 & Z12 & Hstep).
+  induction q as [| q (IH0 & IH1 & IH2)].
+  - change (10 + 3 * 0) with 10.
+    change (10 + 1) with 11.
+    change (10 + 2) with 12.
+    exact (conj Z10 (conj Z11 Z12)).
+  - clear Z10 Z11 Z12.
+    assert (H0 : N.modulo (N.of_nat (iter (10 + 3 * S q) (h 4) 2)) M_mod = 398427%N).
+    { rewrite (iter_eq_arg (10 + 3 * S q) (S (10 + 3 * q + 2)) (h 4) 2 ltac:(clear; lia)), iter_S_eq.
+      apply (proj2 (proj2 (Hstep _ (iter_h4_even _)))). exact IH2. }
+    assert (H1 : N.modulo (N.of_nat (iter (10 + 3 * S q + 1) (h 4) 2)) M_mod = 363289%N).
+    { rewrite (iter_eq_arg (10 + 3 * S q + 1) (S (10 + 3 * S q)) (h 4) 2 ltac:(clear; lia)), iter_S_eq.
+      apply (proj1 (Hstep _ (iter_h4_even _))). exact H0. }
+    assert (H2 : N.modulo (N.of_nat (iter (10 + 3 * S q + 2) (h 4) 2)) M_mod = 278903%N).
+    { rewrite (iter_eq_arg (10 + 3 * S q + 2) (S (10 + 3 * S q + 1)) (h 4) 2 ltac:(clear; lia)), iter_S_eq.
+      apply (proj1 (proj2 (Hstep _ (iter_h4_even _)))). exact H1. }
+    exact (conj H0 (conj H1 H2)).
+Qed.
+
+Lemma h5_mod_M : forall x, 8 <= x -> N.modulo (N.of_nat (h 5 x)) M_mod = f_cyc x.
+Proof.
+  intros x Hx. rewrite h_S.
+  pose proof (Nat.div_mod (x - 8) 3 ltac:(lia)) as Hdm.
+  pose proof (Nat.mod_upper_bound (x - 8) 3 ltac:(lia)) as Hmb.
+  set (q := (x - 8) / 3).
+  destruct (iter_h4_cyc q) as (C0 & C1 & C2).
+  unfold f_cyc.
+  assert (Hxm : Nat.modulo x 3 = Nat.modulo (x - 8 + 2) 3).
+  { rewrite <- (Nat.Div0.mod_add (x - 8 + 2) 2 3). f_equal. clear - Hx; lia. }
+  destruct (Nat.modulo (x - 8) 3) as [| [| [| r]]] eqn:Er; [| | | clear - Hmb Er; lia].
+  - assert (Hm : Nat.modulo x 3 = 2) by (rewrite Hxm, <- Nat.Div0.add_mod_idemp_l, Er; reflexivity).
+    rewrite Hm. rewrite (iter_eq_arg (x + 2) (10 + 3 * q) (h 4) 2 ltac:(clear - Hx Hdm Er; lia)). exact C0.
+  - assert (Hm : Nat.modulo x 3 = 0) by (rewrite Hxm, <- Nat.Div0.add_mod_idemp_l, Er; reflexivity).
+    rewrite Hm. rewrite (iter_eq_arg (x + 2) (10 + 3 * q + 1) (h 4) 2 ltac:(clear - Hx Hdm Er; lia)). exact C1.
+  - assert (Hm : Nat.modulo x 3 = 1) by (rewrite Hxm, <- Nat.Div0.add_mod_idemp_l, Er; reflexivity).
+    rewrite Hm. rewrite (iter_eq_arg (x + 2) (10 + 3 * q + 2) (h 4) 2 ltac:(clear - Hx Hdm Er; lia)). exact C2.
+Qed.
+
+Lemma f_cyc_mod3 : forall x, N.modulo (f_cyc x) 3%N = N.of_nat (Nat.modulo (x + 1) 3).
+Proof.
+  intros x. unfold f_cyc.
+  pose proof (Nat.mod_upper_bound x 3 ltac:(lia)).
+  rewrite <- Nat.Div0.add_mod_idemp_l.
+  destruct (Nat.modulo x 3) as [| [| [| r]]]; try lia; reflexivity.
+Qed.
+
+Lemma h5_2_ge8 : 8 <= h 5 2.
+Proof.
+  rewrite h_S. change (2 + 2) with 4.
+  assert (Hlin : forall j c, c + j * 2 <= iter j (h 4) c).
+  { induction j; intros c; simpl; [lia |]. specialize (IHj c). pose proof (h_ge 4 (iter j (h 4) c)). lia. }
+  pose proof (Hlin 4 2). lia.
+Qed.
+
+Lemma h5_2_mod3 : Nat.modulo (h 5 2) 3 = 0.
+Proof.
+  destruct iter_h4_orbit as (Z4 & _).
+  assert (H52 : (N.of_nat (h 5 2) mod M_mod = 320424%N)%N) by (rewrite h_S; exact Z4).
+  assert (Hmod3 : (N.of_nat (h 5 2) mod 3 = 0)%N).
+  { rewrite <- (N_mod_mul_cancel (N.of_nat (h 5 2)) 3%N 177147%N).
+    change (177147 * 3)%N with M_mod. rewrite H52. reflexivity. }
+  change 3%N with (N.of_nat 3) in Hmod3. rewrite <- Nat2N.inj_mod in Hmod3.
+  apply Nat2N.inj. exact Hmod3.
+Qed.
+
+Lemma iter_h5_ge8 : forall k, 1 <= k -> 8 <= iter k (h 5) 2.
+Proof.
+  induction k as [| k IH]; intros Hk; [lia |].
+  destruct k as [| k'].
+  - exact h5_2_ge8.
+  - rewrite iter_S_eq. pose proof (h_ge 5 (iter (S k') (h 5) 2)). specialize (IH ltac:(lia)). lia.
+Qed.
+
+Lemma iter_h5_mod_M : forall k, 2 <= k ->
+  N.modulo (N.of_nat (iter k (h 5) 2)) M_mod = f_cyc (k - 2).
+Proof.
+  induction k as [| k IH]; intros Hk; [exfalso; clear - Hk; lia |].
+  destruct k as [| k']; [exfalso; clear - Hk; lia |].
+  destruct k' as [| k''].
+  - change (iter 2 (h 5) 2) with (h 5 (h 5 2)).
+    rewrite h5_mod_M by exact h5_2_ge8.
+    unfold f_cyc. rewrite h5_2_mod3. reflexivity.
+  - set (m := S (S k'')) in *.
+    rewrite iter_S_eq.
+    rewrite h5_mod_M by (apply iter_h5_ge8; clear; lia).
+    specialize (IH ltac:(clear; lia)).
+    assert (Hmod3 : Nat.modulo (iter m (h 5) 2) 3 = Nat.modulo (m - 1) 3).
+    { assert (Hm3 : N.modulo (N.of_nat (iter m (h 5) 2)) 3%N = N.modulo (f_cyc (m - 2)) 3%N).
+      { rewrite <- IH. change M_mod with (177147 * 3)%N. symmetry. apply N_mod_mul_cancel. }
+      rewrite f_cyc_mod3 in Hm3.
+      replace (m - 2 + 1) with (m - 1) in Hm3 by (clear; lia).
+      change 3%N with (N.of_nat 3) in Hm3. rewrite <- Nat2N.inj_mod in Hm3.
+      apply Nat2N.inj. exact Hm3. }
+    unfold f_cyc. rewrite Hmod3.
+    replace (S m - 2) with (m - 1) by (clear; lia). reflexivity.
+Qed.
+
+Lemma h6_mod_M : forall x, N.modulo (N.of_nat (h 6 x)) M_mod = f_cyc x.
+Proof.
+  intros x. rewrite h_S, iter_h5_mod_M by (clear; lia).
+  f_equal. clear; lia.
+Qed.
+
+Lemma h_stab_mod_M : forall d x, N.modulo (N.of_nat (h (6 + d) x)) M_mod = f_cyc x.
+Proof.
+  induction d as [| d IH]; intros x.
+  - exact (h6_mod_M x).
+  - rewrite (h_eq_arg (6 + S d) (S (6 + d)) x ltac:(clear; lia)).
+    rewrite h_S.
+    assert (Hit : forall k, 1 <= k -> N.modulo (N.of_nat (iter k (h (6 + d)) 2)) M_mod = f_cyc (k + 1)).
+    { induction k as [| k IHk]; intros Hk; [exfalso; clear - Hk; lia |].
+      destruct k as [| k'].
+      - cbn [iter]. rewrite IH. reflexivity.
+      - rewrite iter_S_eq. rewrite IH.
+        specialize (IHk ltac:(clear; lia)).
+        assert (Hm3 : Nat.modulo (iter (S k') (h (6 + d)) 2) 3 = Nat.modulo (S k' + 2) 3).
+        { assert (He : N.modulo (N.of_nat (iter (S k') (h (6 + d)) 2)) 3%N = N.modulo (f_cyc (S k' + 1)) 3%N).
+          { rewrite <- IHk. change M_mod with (177147 * 3)%N. symmetry. apply N_mod_mul_cancel. }
+          rewrite f_cyc_mod3 in He.
+          replace (S k' + 1 + 1) with (S k' + 2) in He by (clear; lia).
+          change 3%N with (N.of_nat 3) in He. rewrite <- Nat2N.inj_mod in He.
+          apply Nat2N.inj. exact He. }
+        unfold f_cyc. rewrite Hm3.
+        replace (S (S k') + 1) with (S k' + 2) by (clear; lia). reflexivity. }
+    rewrite Hit by (clear; lia).
+    unfold f_cyc.
+    replace (x + 2 + 1) with (x + 1 * 3) by (clear; lia).
+    rewrite Nat.Div0.mod_add. reflexivity.
+Qed.
+
+(** hc 0 n 3 mod 3^12 is strictly period-3 for ALL n >= 6! *)
+Lemma hc_mod_M_ge6 : forall n, 6 <= n ->
+  N.modulo (N.of_nat (hc 0 n 3)) M_mod =
+   match Nat.modulo n 3 with
+   | 0%nat => 398427%N
+   | 1%nat => 363289%N
+   | _ => 278903%N
+   end.
+Proof.
+  intros n Hn.
+  destruct n as [| n']; [lia |].
+  rewrite (hc_eq_arg 0 (S n') (n' + 1) 3 ltac:(lia)).
+  rewrite (hc_split 0 n' 1 3), hc_S, hc_0. cbn [Nat.add].
+  assert (Hge8 : 8 <= hc 0 n' 3) by (pose proof (hc_ge n' 0 3); lia).
+  destruct (hc_mod n' 0 3) as [q Hq].
+  assert (Hres : Nat.modulo (hc 0 n' 3) 3 = Nat.modulo n' 3).
+  { rewrite Hq. replace (3 + n' + 3 * q) with (n' + (q + 1) * 3) by lia.
+    rewrite Nat.Div0.mod_add. reflexivity. }
+  assert (Hval : N.modulo (N.of_nat (h n' (hc 0 n' 3))) M_mod = f_cyc (hc 0 n' 3)).
+  { destruct (Nat.le_gt_cases 6 n') as [H6 | Hlt6].
+    - rewrite (h_eq_arg n' (6 + (n' - 6)) (hc 0 n' 3) ltac:(clear - H6; lia)). apply h_stab_mod_M.
+    - rewrite (h_eq_arg n' 5 (hc 0 n' 3) ltac:(clear - Hn Hlt6; lia)). apply h5_mod_M. exact Hge8. }
+  rewrite Hval. unfold f_cyc. rewrite Hres.
+  pose proof (Nat.mod_upper_bound n' 3 ltac:(lia)).
+  replace (S n') with (n' + 1) by lia.
+  rewrite <- Nat.Div0.add_mod_idemp_l.
+  destruct (Nat.modulo n' 3) as [| [| [| r]]]; try lia; reflexivity.
+Qed.
+
+Lemma hc_eq_M : forall n : BinNums.N, (6 <= n)%N ->
+  exists u : BinNums.N, N.of_nat (hc 0 (N.to_nat n) 3) =
+    (M_mod * u +
+     match (n mod 3)%N with
+     | 0%N => 398427%N
+     | 1%N => 363289%N
+     | _ => 278903%N
+     end)%N.
+Proof.
+  intros n Hn.
+  pose proof (hc_mod_M_ge6 (N.to_nat n) ltac:(lia)) as Hm.
+  exists (N.of_nat (hc 0 (N.to_nat n) 3) / M_mod)%N.
+  rewrite (N.div_mod (N.of_nat (hc 0 (N.to_nat n) 3)) M_mod ltac:(unfold M_mod; lia)) at 1.
+  rewrite Hm. f_equal.
+  assert (Hmod : Nat.modulo (N.to_nat n) 3 = N.to_nat (n mod 3)%N).
+  { rewrite N2Nat.inj_mod. reflexivity. }
+  rewrite Hmod.
+  pose proof (N.mod_upper_bound n 3%N ltac:(lia)).
+  destruct (n mod 3)%N as [| p]; [reflexivity |].
+  destruct p as [p | p |]; try lia; try reflexivity.
+  destruct p; [lia | lia | reflexivity].
+Qed.
+
+Lemma N_G_step : forall a k : BinNums.N,
+  a = (3 * k + 2)%N ->
+  N.of_nat (G (N.to_nat a)) = (N.of_nat (hc 0 (N.to_nat (k + 1)) 3) + 2 * (k + 1) + 2)%N.
+Proof.
+  intros a k Ha.
+  replace (N.to_nat a) with (3 * N.to_nat k + 2) by lia.
+  rewrite G_k. replace (S (N.to_nat k)) with (N.to_nat (k + 1)) by lia. lia.
+Qed.
+
+Lemma G2_eq : G 2 = 11.
+Proof.
+  change (G 2) with (G (3 * 0 + 2)). rewrite (G_k 0).
+  rewrite hc_S, hc_0, h_0. lia.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 818:822 *)
+
+Lemma finish_binary (n:nat) q : N.of_nat n = (9 * (q+1) + 2)%N ->
+ n+7=3*(3*S(S(N.to_nat q))). Proof. intro H;lia. Qed.
+Lemma G12_5_mod9 : exists k1 q1, iter 12 G 5 + 7 = 3 * k1 /\ k1 = 3 * S q1.
+Proof.
+  assert (HN : exists q12 : BinNums.N, N.of_nat (iter 12 G 5) = (9 * (q12 + 1) + 2)%N).
+  { cbn [iter]. rewrite G5_eq.
+    (* r=2: G 44 == 398459 (mod 3^12 = 531441) *)
+    assert (H2 : exists q2 : BinNums.N, N.of_nat (G 44) = (531441 * q2 + 398459)%N).
+    { change 44 with (N.to_nat 44%N).
+      rewrite (N_G_step 44%N 14%N eq_refl).
+      change (14 + 1)%N with 15%N.
+      destruct (hc_eq_M 15%N ltac:(clear;lia)) as [u Hu].
+      rewrite Hu. change (15 mod 3)%N with 0%N. unfold M_mod. exists u. clear;lia. }
+    destruct H2 as [q2 Hq2].
+    (* r=3: mod 3^11 = 177147 *)
+    assert (H3 : exists q3 : BinNums.N, N.of_nat (G (G 44)) = (177147 * q3 + 97490)%N).
+    { rewrite <- (Nat2N.id (G 44)), Hq2.
+      rewrite (N_G_step (531441 * q2 + 398459)%N (177147 * q2 + 132819)%N ltac:(clear;lia)).
+      destruct (hc_eq_M (177147 * q2 + 132819 + 1)%N ltac:(clear;lia)) as [u Hu].
+      rewrite Hu.
+      replace ((177147 * q2 + 132819 + 1) mod 3)%N with 1%N.
+      - unfold M_mod. exists (3 * u + 2 * q2 + 3)%N. clear;lia.
+      - replace (177147 * q2 + 132819 + 1)%N with (1 + (59049 * q2 + 44273) * 3)%N by (clear;lia).
+        rewrite N.Div0.mod_add. reflexivity. }
+    destruct H3 as [q3 Hq3]. clear Hq2 q2.
+    (* r=4: mod 3^10 = 59049 *)
+    assert (H4 : exists q4 : BinNums.N, N.of_nat (G (G (G 44))) = (59049 * q4 + 14942)%N).
+    { rewrite <- (Nat2N.id (G (G 44))), Hq3.
+      rewrite (N_G_step (177147 * q3 + 97490)%N (59049 * q3 + 32496)%N ltac:(clear;lia)).
+      destruct (hc_eq_M (59049 * q3 + 32496 + 1)%N ltac:(clear;lia)) as [u Hu].
+      rewrite Hu.
+      replace ((59049 * q3 + 32496 + 1) mod 3)%N with 1%N.
+      - unfold M_mod. exists (9 * u + 2 * q3 + 7)%N. clear;lia.
+      - replace (59049 * q3 + 32496 + 1)%N with (1 + (19683 * q3 + 10832) * 3)%N by (clear;lia).
+        rewrite N.Div0.mod_add. reflexivity. }
+    destruct H4 as [q4 Hq4]. clear Hq3 q3.
+    (* r=5: mod 3^9 = 19683 *)
+    assert (H5 : exists q5 : BinNums.N, N.of_nat (G (G (G (G 44)))) = (19683 * q5 + 18959)%N).
+    { rewrite <- (Nat2N.id (G (G (G 44)))), Hq4.
+      rewrite (N_G_step (59049 * q4 + 14942)%N (19683 * q4 + 4980)%N ltac:(clear;lia)).
+      destruct (hc_eq_M (19683 * q4 + 4980 + 1)%N ltac:(clear;lia)) as [u Hu].
+      rewrite Hu.
+      replace ((19683 * q4 + 4980 + 1) mod 3)%N with 1%N.
+      - unfold M_mod. exists (27 * u + 2 * q4 + 18)%N. clear;lia.
+      - replace (19683 * q4 + 4980 + 1)%N with (1 + (6561 * q4 + 1660) * 3)%N by (clear;lia).
+        rewrite N.Div0.mod_add. reflexivity. }
+    destruct H5 as [q5 Hq5]. clear Hq4 q4.
+    (* r=6: mod 3^8 = 6561 *)
+    assert (H6 : exists q6 : BinNums.N, N.of_nat (G (G (G (G (G 44))))) = (6561 * q6 + 2861)%N).
+    { rewrite <- (Nat2N.id (G (G (G (G 44))))), Hq5.
+      rewrite (N_G_step (19683 * q5 + 18959)%N (6561 * q5 + 6319)%N ltac:(clear;lia)).
+      destruct (hc_eq_M (6561 * q5 + 6319 + 1)%N ltac:(clear;lia)) as [u Hu].
+      rewrite Hu.
+      replace ((6561 * q5 + 6319 + 1) mod 3)%N with 2%N.
+      - unfold M_mod. exists (81 * u + 2 * q5 + 44)%N. clear;lia.
+      - replace (6561 * q5 + 6319 + 1)%N with (2 + (2187 * q5 + 2106) * 3)%N by (clear;lia).
+        rewrite N.Div0.mod_add. reflexivity. }
+    destruct H6 as [q6 Hq6]. clear Hq5 q5.
+    (* r=7: mod 3^7 = 2187 *)
+    assert (H7 : exists q7 : BinNums.N, N.of_nat (G (G (G (G (G (G 44)))))) = (2187 * q7 + 116)%N).
+    { rewrite <- (Nat2N.id (G (G (G (G (G 44)))))), Hq6.
+      rewrite (N_G_step (6561 * q6 + 2861)%N (2187 * q6 + 953)%N ltac:(clear;lia)).
+      destruct (hc_eq_M (2187 * q6 + 953 + 1)%N ltac:(clear;lia)) as [u Hu].
+      rewrite Hu.
+      replace ((2187 * q6 + 953 + 1) mod 3)%N with 0%N.
+      - unfold M_mod. exists (243 * u + 2 * q6 + 183)%N. clear;lia.
+      - replace (2187 * q6 + 953 + 1)%N with (0 + (729 * q6 + 318) * 3)%N by (clear;lia).
+        rewrite N.Div0.mod_add. reflexivity. }
+    destruct H7 as [q7 Hq7]. clear Hq6 q6.
+    (* r=8: mod 3^6 = 729 *)
+    assert (H8 : exists q8 : BinNums.N, N.of_nat (G (G (G (G (G (G (G 44))))))) = (729 * q8 + 473)%N).
+    { rewrite <- (Nat2N.id (G (G (G (G (G (G 44))))))), Hq7.
+      rewrite (N_G_step (2187 * q7 + 116)%N (729 * q7 + 38)%N ltac:(clear;lia)).
+      destruct (hc_eq_M (729 * q7 + 38 + 1)%N ltac:(clear;lia)) as [u Hu].
+      rewrite Hu.
+      replace ((729 * q7 + 38 + 1) mod 3)%N with 0%N.
+      - unfold M_mod. exists (729 * u + 2 * q7 + 546)%N. clear;lia.
+      - replace (729 * q7 + 38 + 1)%N with (0 + (243 * q7 + 13) * 3)%N by (clear;lia).
+        rewrite N.Div0.mod_add. reflexivity. }
+    destruct H8 as [q8 Hq8]. clear Hq7 q7.
+    (* r=9: mod 3^5 = 243, with quotient >= 1 *)
+    assert (H9 : exists q9 : BinNums.N, N.of_nat (G (G (G (G (G (G (G (G 44)))))))) = (243 * (q9 + 1) + 14)%N).
+    { rewrite <- (Nat2N.id (G (G (G (G (G (G (G 44)))))))), Hq8.
+      rewrite (N_G_step (729 * q8 + 473)%N (243 * q8 + 157)%N ltac:(clear;lia)).
+      destruct (hc_eq_M (243 * q8 + 157 + 1)%N ltac:(clear;lia)) as [u Hu].
+      rewrite Hu.
+      replace ((243 * q8 + 157 + 1) mod 3)%N with 2%N.
+      - unfold M_mod. exists (2187 * u + 2 * q8 + 1148)%N. clear;lia.
+      - replace (243 * q8 + 157 + 1)%N with (2 + (81 * q8 + 52) * 3)%N by (clear;lia).
+        rewrite N.Div0.mod_add. reflexivity. }
+    destruct H9 as [q9 Hq9]. clear Hq8 q8.
+    (* r=10: mod 3^4 = 81 *)
+    assert (H10 : exists q10 : BinNums.N, N.of_nat (G (G (G (G (G (G (G (G (G 44))))))))) = (81 * q10 + 32)%N).
+    { rewrite <- (Nat2N.id (G (G (G (G (G (G (G (G 44))))))))), Hq9.
+      rewrite (N_G_step (243 * (q9 + 1) + 14)%N (81 * (q9 + 1) + 4)%N ltac:(clear;lia)).
+      destruct (hc_eq_M (81 * (q9 + 1) + 4 + 1)%N ltac:(clear;lia)) as [u Hu].
+      rewrite Hu.
+      replace ((81 * (q9 + 1) + 4 + 1) mod 3)%N with 2%N.
+      - unfold M_mod. exists (6561 * u + 2 * (q9 + 1) + 3443)%N. clear;lia.
+      - replace (81 * (q9 + 1) + 4 + 1)%N with (2 + (27 * (q9 + 1) + 1) * 3)%N by (clear;lia).
+        rewrite N.Div0.mod_add. reflexivity. }
+    destruct H10 as [q10 Hq10]. clear Hq9 q9.
+    (* r=11: mod 3^3 = 27 *)
+    assert (H11 : exists q11 : BinNums.N, N.of_nat (G (G (G (G (G (G (G (G (G (G 44)))))))))) = (27 * q11 + 17)%N).
+    { rewrite <- (Nat2N.id (G (G (G (G (G (G (G (G (G 44)))))))))), Hq10.
+      rewrite (N_G_step (81 * q10 + 32)%N (27 * q10 + 10)%N ltac:(clear;lia)).
+      destruct (hc_eq_M (27 * q10 + 10 + 1)%N ltac:(clear;lia)) as [u Hu].
+      rewrite Hu.
+      replace ((27 * q10 + 10 + 1) mod 3)%N with 2%N.
+      - unfold M_mod. exists (19683 * u + 2 * q10 + 10330)%N. clear;lia.
+      - replace (27 * q10 + 10 + 1)%N with (2 + (9 * q10 + 3) * 3)%N by (clear;lia).
+        rewrite N.Div0.mod_add. reflexivity. }
+    destruct H11 as [q11 Hq11]. clear Hq10 q10.
+    (* r=12: mod 3^2 = 9, with quotient >= 1 *)
+    rewrite <- (Nat2N.id (G (G (G (G (G (G (G (G (G (G 44))))))))))), Hq11.
+    rewrite (N_G_step (27 * q11 + 17)%N (9 * q11 + 5)%N ltac:(clear;lia)).
+    destruct (hc_eq_M (9 * q11 + 5 + 1)%N ltac:(clear;lia)) as [u Hu].
+    rewrite Hu.
+    replace ((9 * q11 + 5 + 1) mod 3)%N with 0%N.
+    - unfold M_mod. exists (59049 * u + 2 * q11 + 44270)%N. clear;lia.
+    - replace (9 * q11 + 5 + 1)%N with (0 + (3 * q11 + 2) * 3)%N by (clear;lia).
+      rewrite N.Div0.mod_add. reflexivity. }
+  destruct HN as [q12 Hq12].
+  exists (3 * S (S (N.to_nat q12))), (S (N.to_nat q12)).
+  split; [exact (finish_binary _ _ Hq12) | reflexivity].
+Qed.
+
+(** ** The run from the blank tape c0 (A@0) *)
+Lemma boot_EX2 : c0 -->* EX 2.
+Proof.
+  unfold EX. cbn [lpow app Str_app].
+  do 12 step. repeat rewrite <- const_unfold. finish.
+Qed.
+
+Lemma boot : c0 -->* CO 5 (rl [13%nat; 1%nat; 1%nat] (const S0)).
+Proof.
+  follow boot_EX2.
+  follow (RF_refill 0).
+  follow (OEX 5 0 7 eq_refl).
+  follow (RF_refill1 1).
+  cbn [repeat app].
+  assert (H2 : exists k, 2 = 3 * k + 2) by (exists 0; lia).
+  follow (R0 2 0 [2; 1] H2).
+  rewrite G2_eq.
+  exact (R1 11 0 0 [1]).
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 846:852 *)
+
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 822:827 *)
+
+Lemma run_gen : forall a1 k1 q1 a2 j,
+  a1 = iter 12 (ho 0) 5 ->
+  a1 + 7 = 3 * k1 ->
+  k1 = 3 * S q1 ->
+  a2 = hoc 0 k1 2 ->
+  a2 + 2 * k1 + 4 = 3 * S j ->
+  c0 -->* Hc j.
+Proof.
+  intros a1 k1 q1 a2 j Ha1 Hk1 Hq1 Ha2 Hj.
+  assert (H5 : exists k, 5 = 3 * k + 2) by (exists 1; lia).
+  assert (H2 : exists k, 2 = 3 * k + 2) by (exists 0; lia).
+  follow boot.
+  follow (LV_out_eq 0 12 5 [1; 1] a1 H5 Ha1).
+  cbn [repeat app].
+  destruct k1 as [| k1']; [lia |].
+  follow (OEX a1 3 (3 * S k1' + 1) ltac:(lia)).
+  follow (RF_refill1 k1').
+  change (repeat 2 (S k1') ++ [1]) with (repeat 1 0 ++ repeat 2 (S k1') ++ [1]).
+  follow (Chain_out_eq (S k1') 0 2 [1] a2 H2 Ha2).
+  cbn [Nat.add].
+  rewrite rep_snoc, app_nil_r.
+  follow (OEX a2 (S (S k1')) (3 * S j) ltac:(lia)).
+  apply RF_halt.
+Qed.
+
+Lemma J_gen : forall k1 q1 a2,
+  k1 = 3 * S q1 -> a2 = hoc 0 k1 2 ->
+  exists j, a2 + 2 * k1 + 4 = 3 * S j.
+Proof.
+  intros k1 q1 a2 Hq1 Ha2.
+  assert (H2 : exists k, 2 = 3 * k + 2) by (exists 0; lia).
+  destruct (hoc_mod3 k1 0 2 H2) as [qa Hqa].
+  exists (qa + 2 * S q1 + 1). subst. lia.
+Qed.
+
+Lemma run : exists k1 q1 a2 j,
+  iter 12 G 5 + 7 = 3 * k1 /\
+  k1 = 3 * S q1 /\
+  a2 = hoc 0 k1 2 /\
+  a2 + 2 * k1 + 4 = 3 * S j /\
+  c0 -->* Hc j.
+Proof.
+  destruct G12_5_mod9 as (k1 & q1 & Hk1 & Hq1).
+  set (a2 := hoc 0 k1 2).
+  destruct (J_gen k1 q1 a2 Hq1 eq_refl) as [j Hj].
+  exists k1, q1, a2, j.
+  split; [exact Hk1 |]. split; [exact Hq1 |]. split; [reflexivity |]. split; [exact Hj |].
+  apply (run_gen (iter 12 G 5) k1 q1 a2 j);
+    [symmetry; apply iter_ho0_G | exact Hk1 | exact Hq1 | reflexivity | exact Hj].
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 898:917 *)
+
+(*%include BB18/verify_j18c/multifile/BB18_J18_w2_C_tnf.v 626:637 *)
+  intros j. exists N, ([S0; S1] ++ [S1; S0; S1]^^j ++ [S0; S0; S1]), (@nil Sym), S0.
+  split.
+(*%include BB21/verify_w2/multifile/BB20_J20_w2_cube.v 720:761 *)
+
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 936:970 *)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1015:1020 *)
+(*%include BB18/verify_j18c/multifile/BB18_J18_w2_C_tnf.v 725:776 *)
+
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 927:930 *)
+
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 1034:1038 *)
+  change (11 + 3) with 14 in H2.
+  exact (Nat.le_trans _ _ _ H1 H2).
+Qed.
+
+Lemma f15_2_ge : 64 <= f 15 2.
+Proof.
+  exact (Nat.le_trans _ _ _ f14_2_ge (f_level 14 2 ltac:(lia))).
+Qed.
+
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 940:943 *)
+
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 1049:1072 *)
+
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 974:989 *)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1127:1138 *)
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 1116:1125 *)
+Strategy opaque [f f_omega f_wk f_w2].
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1162:1181 *)
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 1154:1162 *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1191:1218 *)
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 1191:1206 *)
+
+(** ** Concrete Seed Lower Bound: iter 12 G 5 >= 6 * iter 10 f_omega (f 15 2) *)
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 1153:1155 hc_tower_base7=hc_tower_base *)
+  change (1 + 1) with 2. change (4 * 7 + 10) with 38.
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 1157:1163 *)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1248:1250 *)
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 1168:1172 *)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1258:1263 *)
+
+Lemma G44_bound : 6 * f 15 2 <= G 44.
+Proof.
+  change (G 44) with (G (3 * 14 + 2)). rewrite (G_k 14).
+  rewrite (hc_S 0 14 3), (h_0 3). change (3 + 4) with 7.
+  pose proof (hc_tower_step 13 ltac:(lia) (hc_tower 13 ltac:(lia))). lia.
+Qed.
+
+Lemma iter_G_dom : forall n x y, 6 * x <= y -> 6 * iter n f_omega x <= iter n G y.
+Proof.
+  induction n as [| n IH]; intros x y Hxy; cbn [iter].
+  - exact Hxy.
+  - apply G_dom, IH, Hxy.
+Qed.
+
+Lemma G12_5_bound : 6 * iter 10 f_omega (f 15 2) <= iter 12 G 5.
+Proof.
+  change 12 with (10 + 2). rewrite iter_add.
+  change (iter 2 G 5) with (G (G 5)). rewrite G5_eq.
+  apply iter_G_dom, G44_bound.
+Qed.
+
+Lemma bound_gen : forall Y0 a1 k1 a2 j,
+  2 <= Y0 -> 6 * Y0 <= a1 ->
+  a1 + 7 = 3 * k1 ->
+  a2 = hoc 0 k1 2 ->
+  a2 + 2 * k1 + 4 = 3 * S j ->
+  f_w2 Y0 < 2 * j + 2.
+Proof.
+  intros Y0 a1 k1 a2 j HY0 Ha1 Hk1 Ha2 Hj.
+  destruct k1 as [| k1']; [lia |].
+  assert (HYk : Y0 <= k1') by lia.
+  rewrite hoc_last in Ha2. cbn [Nat.add] in Ha2.
+  pose proof (hoc_ge k1' 0 2) as Hb1.
+  pose proof (ho_dom k1' k1' (hoc 0 k1' 2) ltac:(lia)) as Hdom.
+  pose proof (f_w2_mono Y0 k1' HYk) as Hmono.
+  pose proof (f_w2_eq k1') as Hw2.
+  lia.
+Qed.
+
+Lemma Y0_ge2 : 2 <= iter 10 f_omega (f 15 2).
+Proof.
+  pose proof f15_2_ge as H1.
+  pose proof (iter_ge f_omega f_omega_id 10 (f 15 2)) as H2.
+  exact (Nat.le_trans 2 64 _ ltac:(lia) (Nat.le_trans _ _ _ H1 H2)).
+Qed.
+
+Lemma beat_G6_inner : iter 4 f_omega (f 15 2) <= iter 10 f_omega (f 15 2).
+Proof. apply iter_mono_n; [exact f_omega_id | lia]. Qed.
+
+Lemma beat_J17_inner : iter 3 f_omega (f 14 2) <= iter 4 f_omega (f 15 2).
+Proof.
+  pose proof (f_level 14 2 ltac:(lia)) as H1415.
+  pose proof (iter_mono_x f_omega f_omega_mono 3 (f 14 2) (f 15 2) H1415) as H3.
+  pose proof (f_omega_id (iter 3 f_omega (f 15 2))) as H4.
+  change (iter 4 f_omega (f 15 2)) with (f_omega (iter 3 f_omega (f 15 2))).
+  exact (Nat.le_trans _ _ _ H3 H4).
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 1290:1294 *)
+  pose proof (f_omega_mono 15 (f 14 2) (Nat.le_trans 15 64 _ ltac:(lia) Hf14)) as H2.
+  pose proof (f_omega_id (f_omega (f 14 2))) as H3.
+  pose proof (f_omega_id (f_omega (f_omega (f 14 2)))) as H4.
+  cbn [iter].
+  exact (Nat.le_trans _ _ _ H1 (Nat.le_trans _ _ _ H2 (Nat.le_trans _ _ _ H3 H4))).
+Qed.
+
+Theorem score_exact : exists k1 q1 a2 j c,
+  iter 12 G 5 + 7 = 3 * k1 /\
+  k1 = 3 * S q1 /\
+  a2 = hoc 0 k1 2 /\
+  a2 + 2 * k1 + 4 = 3 * S j /\
+  c0 -->* c /\ halted tm c /\ ones c (2 * j + 2).
+Proof.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1299:1303 *)
+
+Theorem sigma_lower_bound :
+  exists c N, c0 -->* c /\ halted tm c /\ ones c N /\
+    f_w2 (f 15 2) < N /\
+    f_w2 (iter 3 f_omega (f 14 2)) < N /\
+    f_w2 (iter 4 f_omega (f 15 2)) < N /\
+    f_w2 (iter 10 f_omega (f 15 2)) < N.
+Proof.
+  destruct run as (k1 & q1 & a2 & j & Hk1 & Hq1 & Ha2 & Hj & Hrun).
+  exists (Hc j), (2 * j + 2).
+  split; [exact Hrun |]. split; [apply Hc_halted |]. split; [apply ones_Hc |].
+  pose proof (bound_gen (iter 10 f_omega (f 15 2)) (iter 12 G 5) k1 a2 j
+                Y0_ge2 G12_5_bound Hk1 Ha2 Hj) as HB10.
+  pose proof (f_w2_mono _ _ beat_G6_inner) as HG6.
+  pose proof (f_w2_mono _ _ beat_J17_inner) as H17.
+  pose proof (f_w2_mono _ _ beat_J16_inner) as H16.
+  split; [exact (Nat.le_lt_trans _ _ _ (Nat.le_trans _ _ _ H16 (Nat.le_trans _ _ _ H17 HG6)) HB10)
+        | split; [exact (Nat.le_lt_trans _ _ _ (Nat.le_trans _ _ _ H17 HG6) HB10)
+                | split; [exact (Nat.le_lt_trans _ _ _ HG6 HB10) | exact HB10]]].
+Qed.
+
+(** ** Exact Isomorphism to J16-aligned Table (start state B, differing only on {E0,N0,O0,P0,P1,Q0,Q1}) *)
+Definition tm_J16_aligned : TM := fun '(q, s) =>
+  match q, s with
+  | A, S0 => Some (S1, TM.L, BB172.G) | A, S1 => Some (S1, TM.L, A)
+  | B, S0 => Some (S0, TM.L, I)       | B, S1 => Some (S1, TM.R, C)
+  | C, S0 => Some (S0, TM.L, D)       | C, S1 => Some (S1, TM.L, BB172.G)
+  | D, S0 => Some (S0, TM.R, E)       | D, S1 => Some (S1, TM.L, D)
+  | E, S0 => Some (S0, TM.R, P)       | E, S1 => Some (S1, TM.R, L)
+  | F, S0 => Some (S1, TM.R, B)       | F, S1 => Some (S1, TM.R, F)
+  | BB172.G, S0 => Some (S1, TM.L, H) | BB172.G, S1 => Some (S0, TM.L, A)
+  | H, S0 => Some (S1, TM.R, F)       | H, S1 => Some (S0, TM.R, N)
+  | I, S0 => Some (S1, TM.L, J)       | I, S1 => Some (S1, TM.L, I)
+  | J, S0 => Some (S0, TM.L, K)       | J, S1 => Some (S1, TM.L, I)
+  | K, S0 => Some (S1, TM.R, L)       | K, S1 => Some (S1, TM.R, E)
+  | L, S0 => Some (S0, TM.R, L)       | L, S1 => Some (S0, TM.R, F)
+  | M, S0 => Some (S0, TM.L, BB172.G) | M, S1 => Some (S0, TM.R, N)
+  | N, S0 => None                     | N, S1 => Some (S1, TM.R, O)
+  | O, S0 => Some (S1, TM.L, QQ)      | O, S1 => Some (S1, TM.R, M)
+  | P, S0 => Some (S0, TM.L, P)       | P, S1 => Some (S0, TM.R, O)
+  | QQ, S0 => Some (S0, TM.L, I)      | QQ, S1 => Some (S0, TM.L, E)
+  end.
+
+Definition swapAB (q : Q) : Q :=
+  match q with
+  | A => B | B => A | x => x
+(*%include BB17/verify_j17/multifile/BB17_J17_w2_champ.v 1355:1364 perm_tnf=swapAB perm_tnf_trans=swapAB_trans tm_tnf=tm_J16_aligned *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1323:1325 *)
+Print Assumptions swapAB_trans.
