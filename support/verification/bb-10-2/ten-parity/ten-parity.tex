@@ -1,0 +1,107 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs}
+\usepackage[hmargin=0.8in,vmargin=0.75in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\linespread{0.97}
+\hypersetup{pdftitle={Sigma(10,2) > sigma(n1)},pdfauthor={maxilism}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt plus 1pt minus 1pt}
+\setlength{\abovedisplayskip}{5pt plus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 1pt}
+\newcommand{\head}[1]{\par\textbf{#1.}\enspace\ignorespaces}
+\newcommand{\st}[1]{\mathsf{#1}}
+\newcommand{\nref}{\mathrm{n1}}
+\newcommand{\fl}[1]{\lfloor #1\rfloor}
+\newcommand{\pbound}{\href{https://github.com/jeff87654/busy-beaver/blob/830ef24141c48b7e779e4d8a024440ea6e36c26f/BB11/verify/multifile/BB11_M11b_vs_n1.v\#L102-L106}{\texttt{M11\_beats\_n1}}}
+\begin{document}
+{\LARGE $\Sigma(10,2)>\sigma(\nref)$\par}
+{\large maxilism\par}
+{\small\copyright\ 2026 maxilism \enspace\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}\par}
+\medskip
+
+For a binary machine $M$, let $\sigma(M)$ count the ones on the halted tape, including the final write. All machines start on the two-way blank tape. Let $\Sigma(10,2)$ be the maximum productivity among halting ten-state binary machines, and let $\nref$ be Ketchersid's ten-state machine.
+
+\head{Theorem} The following machine $M_{10}$ halts from state A with $\sigma(M_{10})>\sigma(\nref)$. Each row lists the read-0 and read-1 transitions in order.
+\begin{center}\small\verb|1RE1LG_0LB1LD_1LH1LA_0LB0LC_1RD1RF_0RE1RG_0RF1RE_1RG1LI_0LJ0LH_1RZ1LB|\end{center}
+
+\head{Proof} Interchange the state labels A and D in $M_{10}$. Write $D=01$, $T=11$, $X=10$ and $W=1110$ for tape words. At \href{https://github.com/maxilism/busy-beaver-research/blob/main/support/verification/bb-10-2/ten-parity/verify.py}{step 124} the word is $TDT^4D$ starting at cell $-4$, with zeros elsewhere and A on its right blank. A word in $D,T$ has rank $s$ equal to its number of $T$ tokens. At the end of each rewrite below A scans the right blank unless another head position is specified.
+
+\head{Tape rewrites}
+For $n\ge0$, the interior and wall rewrites are
+\begin{align*}
+ DT D^n &\longmapsto T D^{n+2},\\
+ DT^rD^n &\longmapsto T D^{n+r}T^{r-1}D &&(r\ge2),\\
+ T^rD^n &\longmapsto W D^{n+r-2}T^{r-2}D &&(r\ge3).
+\end{align*}
+The third rule uses the zero immediately to the left, either a blank or the last bit of a preceding $W$. For $r=2$ at the wall the output is $WD^{n+1}$. For $k\ge2$ the return
+\[
+ W^kD^m\longmapsto (DT)^{k-2}DT^2DT^mD
+\]
+places the output one cell to the left of the input.
+
+A state followed by a bit denotes one instruction. Set $h=\st{A0\,B1}$, $c=\st{A1\,C1}$, $u=\st{F1\,G0}$, $z=\st{E1\,F0}$, $y=c\,\st{D0}\,z\,\st{E0}$. After $j$ peels the suffix is $D^m00X^j$ with $m=n+j$ and the head on the last zero of $X^j$ (the right blank for $j=0$). The left sweep $L$ is $h^{m+1}$ for $j=0$ and $h^j\,\st{A0\,B0\,B1}\,h^m$ otherwise. The instructions following $L$ depend on the boundary reached.
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Boundary reached & Instructions after $L$\\ \midrule
+Another $T$ & $c\,\st{D1\,G1\,E1}\,u^{m+2}\,\st{F0}\,z^j\,\st{E0}$\\
+Last $T$ after $D$ & $c\,\st{D0}\,z^{m+2}\,\st{E0}\,y^j$\\
+Left delimiter, $j=r-2$ & $c\,\st{D1\,G0\,F1\,G1\,E0}\,c\,\st{D1\,G1}$\\ \bottomrule
+\end{tabular}
+\end{center}
+At the delimiter E scans the second bit of $W$. Then $\st{E1\,F1\,G0\,F0}\,z^m\,\st{E0}\,y^j$ rewrites $D^m00X^j$ as $D^mT^jD$. At $j=0$ the result is $D^{m+1}$. The return on $W^kD^m$ uses $h^m\,\st{A0\,B0\,B1}\,c\,\st{D0}\,z^2\,\st{E0}\,y^m$, shifting the earlier walls one cell into $DT$ alignment.
+
+\head{Rank normalization}
+Normalize the mixed word from right to left. A $D$ with $j\ge1$ tokens $T$ to its right applies $g_j$ to the trailing $D$ count. The first two rewrites give
+\[
+ g_1(n)=n+2,\qquad g_{j+1}(n)=g_j^{\,n+j+1}(1),\qquad
+ g_2(n)=2n+5,\quad g_3(n)=48\cdot2^n-5.
+\]
+Superscripts on maps denote iteration. Induction on $j$ gives termination and strict increase in $n$. A word starting and ending with $D$ therefore normalizes to $T^sD^m$ with $m\ge g_s(1)$. From normalized rank $r\ge3$, one wall rewrite and normalization give new rank $d=r-2$ and count $g_d^{m+d}(1)>m$.
+
+For even $s=2k\ge4$, let $m_4$ be the count upon reaching rank four and put $a=m_4+2\ge m$. At the final pair of $T$ tokens the count is $g_2^a(1)=6\cdot2^a-5$. The wall adds one $D$, and the return from $W^k$ gives a word beginning and ending with $D$ of rank $k-4+6\cdot2^a$. For $s\ge6$, the rank-six descent makes $m_4$ an iterate of $g_4$ from 1 and hence odd. Thus $a$ is odd.
+
+For odd $s=2k+1\ge5$, let $m_5$ be the count at rank five and $b=g_3^{m_5+2}(1)$. The last two descents give rank-three count $g_3(b)$ and the word $W^kTD^\mu$ with $\mu=2g_3(b)+3=96\cdot2^b-7$. Here $b$ is odd and $b>m$.
+
+\head{Parity at the final wall}
+Set $M=\mu+1$, $\ell=\fl{k/2}$, $P=01101011$ and $U=DTDD$. Put the first wall at 0. The pass $h^M\st{A1}$ leaves $W^kD^M$ with C at $4k-1$. Each $\st{C0\,H1\,I1\,H1\,I0\,J1\,B1\,A1}$ replaces two walls by $P$ and returns C eight cells left. If $k$ is odd, $\st{C0\,H1\,I1\,H1\,I0\,J0}$ halts on $101011\,P^\ell D^M$ starting at $-2$, leaving at least $M$ ones.
+
+If $k$ is even, $\st{C0\,H0\,G1}$ leaves $011P^\ell D^M$ at $-3$. After $j$ tiles the word is $U^j011P^{\ell-j}D^M$, with E on the first unread $P$ for $j<\ell$. The sequence $\st{E0\,A1\,C1\,D1\,G1\,E1}\,u^3\,\st{F1\,G1}$ advances $j$ by one. After the last tile the return consists of two sweeps.
+\begin{align*}
+ &\st{E0\,A1\,C1\,D1\,G1\,E1\,F1\,G0\,F0}\ z^{M-1}\,\st{E0},\\
+ &h^M\,\st{A0\,B0\,B1}\ c\,\st{D0}\,z^2\,\st{E0}\,y^M .
+\end{align*}
+The first leaves the suffix $01110D^M$. Before $y^M$ the suffix is $TDD1D^{M-1}$ with A on the isolated one. Each $y$ advances this boundary two cells. The output is $U^\ell TDT^MD$, of rank $\ell+M+1$, with blank exterior.
+
+\head{Halting}
+For $q=s+8$ the returns give
+\[
+ q\longmapsto
+ \begin{cases}
+ q/2+6\cdot2^a & q\equiv0\pmod2,\\
+ (q+3)/4+96\cdot2^b & q\equiv1\pmod4,\\
+ \text{halt} & q\equiv3\pmod4.
+ \end{cases}
+\]
+Initially $q=13$ and $m=g_4(1)$. The first return gives $4+96\cdot2^{b_0}$. After two even returns the value is
+\[
+ Q=1+3\cdot2^L+3\cdot2^{a_0}+6\cdot2^{a_1},
+ \qquad L=b_0+3,\quad J=a_0-L .
+\]
+Here $L$ is even and $J$ is odd. The first even rank is $96\cdot2^{b_0}-4$. Each returned word begins and ends with $D$, so its normalized count is at least $g_s(1)>s+16$ at these ranks. The next rank exceeds this count. Thus $a_0>L+12$, $a_1>a_0+8$, and every exponent introduced after $Q$ exceeds $a_0+8$.
+
+On the odd return $q'-1=(q-1)/4+3\cdot2^{b+5}$. Starting modulo $2^{a_0+3}$, each division by four costs two bits of precision and the added term vanishes at the remaining precision. Since $\nu_2(Q-1)=L$, the first $L/2$ odd returns give $q\equiv4+3\cdot2^J\bmod 2^{J+3}$. Two even returns give $q\equiv1+3\cdot2^{J-2}\bmod 2^{J+1}$. After $(J-3)/2$ further odd returns, $q\equiv7\bmod16$ and J0 halts. The number of returns after $Q$ is $R=L/2+2+(J-3)/2=(a_0+1)/2$.
+
+\head{Comparison with $\nref$}
+Use $f_0(n)=n+1$, $f_{k+1}(n)=f_k^n(n)$, $f_\omega(n)=f_n(n)$ and $f_{\omega+1}(n)=f_\omega^n(n)$. Put $H_0(n)=2n$ and $H_{j+1}(n)=H_j^n(1)$. For $j\ge3$ and $x\ge0$,
+\[
+ g_j(x)>H_{j-2}(x+j+2).
+\]
+For $j=3$ this follows from the formula for $g_3$. For the inductive step, $g_j(1)>H_{j-2}(4)=H_{j-1}(3)$ and each of the remaining $x+j$ iterates dominates $H_{j-2}$. Also $3 f_k(n)<H_{k-1}(3n)$ for $k,n\ge2$. The base is $3n2^n<2^{3n}$. Iterating the induction hypothesis $n$ times gives $3f_{k+1}(n)<H_{k-1}^n(3n)<H_k(3n)$, since $H_{k-1}^{2n}(1)>3n$.
+
+For $s\ge6$, $H_{s-3}^{s+2}(1)>3(s-2)$. Expanding $H_{s-2}(s+3)$ once and applying the two inequalities gives $g_s(1)>3 f_\omega(s-2)$. Each return after $Q$ therefore takes $s-2$ past $f_\omega(s-2)$. Initially $Q-10>R$, and the terminal $M$ exceeds the final $s-2$. This gives $\sigma(M_{10})> f_{\omega+1}(R)$. At the first even rank $s>50$, so $a_0\ge g_s(1)>3f_\omega(44)$ and $R>f_\omega(44)$. The reference bound in \pbound\ gives
+\[
+ \sigma(M_{10})>f_{\omega+1}(R)\ge f_{\omega+1}(f_\omega(44))>\sigma(\nref).\qquad\square
+\]
+\end{document}

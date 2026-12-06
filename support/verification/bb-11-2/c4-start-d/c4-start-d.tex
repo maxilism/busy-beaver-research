@@ -1,0 +1,40 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={sigma(C4 from D) > sigma(C4 from A)},pdfauthor={maxilism}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt minus 1pt}
+\setlength{\abovedisplayskip}{5pt plus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 1pt}
+\newcommand{\head}[1]{\par\smallskip\textbf{#1.}\enspace\ignorespaces}
+\newcommand{\civ}{\mathrm{C4}}
+\newcommand{\zs}{\mathrm{Zs}}
+\newcommand{\fl}[1]{\lfloor #1\rfloor}
+\newcommand{\cproof}{\href{https://github.com/jeff87654/busy-beaver/blob/830ef24141c48b7e779e4d8a024440ea6e36c26f/BB11/verify_c4/multifile/BB11_C4.v}{C4 tape lemmas}}
+\newcommand{\cbound}{\href{https://github.com/jeff87654/busy-beaver/blob/830ef24141c48b7e779e4d8a024440ea6e36c26f/BB11/verify_c4/multifile/BB11_C4_bound.v\#L304-L317}{\texttt{W5\_le\_W548}}}
+\begin{document}
+{\LARGE $\sigma(\civ_D)>\sigma(\civ_A)$\par}
+{\large maxilism\par}
+{\small\copyright\ 2026 maxilism \enspace\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}\par}
+\medskip
+
+Let $\civ_q$ denote Ketchersid's eleven-state binary machine C4 started in state $q$ on the two-way blank tape. Let $\sigma$ count the ones present after the final write.
+
+\head{\href{https://github.com/maxilism/busy-beaver-research/blob/main/support/verification/bb-11-2/c4-start-d/StartD.v}{Theorem}} Both $\civ_A$ and $\civ_D$ halt, and $\sigma(\civ_D)>\sigma(\civ_A)$. Thus $\Sigma(11,2)\ge\sigma(\civ_D)$. Interchanging A and D gives the following start-A table for $\civ_D$, with each read-0 instruction preceding the read-1 instruction.
+\begin{center}\small\verb|1LE1LB_1RC0LA_1LA1RJ_1RB1RH_1LF1LE_1RG0LE_1RD1RG_0LI1LF_0RC1LI_1RK0RG_1RZ0LB|\end{center}
+
+\head{Proof} Use the notation of the \cproof, where $W(0,b)=b+3$ and $W(j+1,b)=W(j,\cdot)^{b+1}(2)$. After 56 transitions from D the machine reaches $\mathrm{Ch}(2,3,1\,0^\infty)$. Put $z=(10)^{180}11\,0^\infty$. The stock and conversion rules give $Z(1,3,7,z)$, then $Z(3,1091,3,z)$ by one \texttt{ZSTEP}. In \texttt{ZCORE} take $j=2$ and $m=545$. Since $W(2,1)=38$, the output is $\mathrm{Ca}(549,W(548,38),z)$. The 180 shifts and the next engine call give $\mathrm{Ca}(729,B,1\,0^\infty)$ with $B=W(729,W(548,38))$.
+
+The residue laws \texttt{W\_par} and \texttt{W\_mod4} give $B\equiv2\bmod4$. Thus the first stock has $a_D=\fl{B/4}$ blocks and the restart has $2\cdot730+1=4\cdot365+1$ zeros. Write $(j_t,b_t)=\zs^t(1,3)$. The first round starts with $(j_t,b_t+2)$, where $t_D=365$. The corresponding parameters for A are $t_A=3$ and $a_A=\fl{W(5,1091)/4}$. By \cbound, $2W(5,1091)+16\le W(548,38)$. Since $W(j,b)\ge b+3$, it follows that $a_D\ge a_A$. The parity invariants needed by \texttt{ROUNDS'}, \texttt{MID} and \texttt{HALT} hold at both seeds by \texttt{iter\_Zs\_inv}. Both runs therefore reach a halting configuration.
+
+\head{Score comparison} Write $(p,u)\prec(q,v)$ if $p+2\le q$ and $u\le v$. The pairs $(j_t,b_t)$ increase componentwise, with $j_{t+1}\ge j_t+2$. One round sends
+\[
+ (p,u)\longmapsto \bigl(j_k+\fl{u/2},\, b_k+2\bigr),
+ \qquad k=\fl{p/2}+1.
+\]
+Thus a round preserves $\prec$, since a gap of two in $p$ raises $k$ by at least one. Since $j_t\ge2t+1$, the first round from seed $t$ has $k\ge t$. Its output is componentwise at least its input. Monotonicity gives the same inequality at each subsequent round. Hence $t_D>t_A$ and $a_D\ge a_A$ put the first stock outputs in the relation $\prec$.
+
+For first stock output $(p,u)$, set $k=\fl{p/2}+1$. The second stock has $\fl{b_k/4}$ rounds and starts at seed index $\fl{(j_k+\fl{u/2}+1)/2}$. Under $\prec$ the round count cannot decrease and the seed index strictly increases. The final pairs therefore satisfy $p_A+2\le p_D$ and $u_A\le u_D$. When K reads zero the tape contains $u+3+p$ ones, and \texttt{1RZ} adds one in each run. Consequently $\sigma(\civ_D)>\sigma(\civ_A)$. \hfill$\square$
+\end{document}
