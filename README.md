@@ -76,6 +76,7 @@ The [results](results/) use BB(n,k) for n states and k symbols, or BB(n) for bin
 - **15 states:** On a blank tape, W2 leaves more ones than `J15_fw13` and exceeds the four-loop `M14_fw3x4` count by at least two. [Note](results/bb-x-2/w2.pdf) · [Coq proof](support/verification/bb-x-2/w2/)
 - **16 and 17 states:** G45Q16 leaves more ones than `J16_w2`, `J17_champ`, G6 and G12. G45Q17 leaves at least four more ones than G45Q16. [Note](results/bb-x-2/g45.pdf) · [Coq proof](support/verification/bb-x-2/g45/)
 - **18 states:** R4-5D leaves more ones than roromachine14 and R18c. Its `0RB` twin leaves the same count in one more step. [Note](results/bb-x-2/r4-5d.pdf) · [Coq proof](support/verification/bb-x-2/r4-5d/)
+- **22 and 23 states:** On a blank tape, `M22_NAT_TNF` leaves more than $f_{\varepsilon_0}(f_{\omega^3}(f_{\omega^2+\omega+1}(2)))$ ones (exceeding $S(\mathrm{BB}(21))$) and `M23_F3_TNF` leaves more than $f_{\varepsilon_0}^3(f_{\omega^{\omega^3+1}}(2))$ ones. [Proof](support/verification/bb-x-2/hydra-22-23/PROOF.md) · [Lean proof and verifier](support/verification/bb-x-2/hydra-22-23/)
 
 ## Blank-tape move counts (BB(8)–BB(21))
 

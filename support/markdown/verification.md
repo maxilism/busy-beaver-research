@@ -79,6 +79,14 @@ python3 support/verification/bb-7-2/jacobzheng/jacob-sphere.py --list
 
 For the tape-restoring detours, each manifest records the seven-state table and its five-state reduction. The row numbers refer to the historical files identified in the paper. [Scan manifest](../data/bb-7-2/restoring-detours/restoring-shadow-crosswalk.tsv) · [Toggle manifest](../data/bb-7-2/restoring-detours/toggle-crosswalk.tsv)
 
+## BB(x,2)
+
+The [BB(22) and BB(23) Hydra reflection package](../verification/bb-x-2/hydra-22-23/) checks the canonical `1RB`-TNF tables (`M22_NAT_TNF`, `M23_F3_TNF`), blank-tape boots, 2-bit block bisimulation, reflection counters, terminal halts, all-$m \ge 3$ Tower Law 2, and Base-$\omega$ even-exit in Lean 4.36.0 (`50` audited theorems) alongside a standard-library Python verifier:
+
+```sh
+(cd support/verification/bb-x-2/hydra-22-23 && ./verify.sh)
+```
+
 ## One-sided two-state machines
 
 The [proof bundle](../verification/families/two-state-halting-times/proof-bundle.zip) contains the rational certificates and the partition of all 4,096 tables. The [independent replay](../verification/families/two-state-halting-times/independent-replay.zip) reconstructs the partition and checks the time bounds. Extract the archives into **separate** directories: each has its own `two-state/` directory.
