@@ -1,0 +1,1046 @@
+(*%sha256 6cf00c69fbe372f8995933d24355d229ea5df5057c93ad2f25cf7d160cfd0b46 *)
+(* Mixed-source Coq module. Includes and adapts work from jeff87654/busy-beaver
+   at 830ef24141c48b7e779e4d8a024440ea6e36c26f. For credits and terms, see
+   support/verification/lib/SOURCES.md. No whole-module authorship or license is claimed. *)
+From New18 Require Import Individual182.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 3:5 *)
+Definition ref19 : TM := fun '(q, s) => match q, s with
+| New18.BB182.A, 0 => Some (1, TM.L, New18.BB182.B)
+| New18.BB182.A, 1 => Some (0, TM.L, New18.BB182.M)
+| New18.BB182.B, 0 => Some (1, TM.R, New18.BB182.C)
+| New18.BB182.B, 1 => Some (1, TM.R, New18.BB182.N)
+| New18.BB182.C, 0 => Some (1, TM.R, New18.BB182.D)
+| New18.BB182.C, 1 => Some (1, TM.R, New18.BB182.C)
+| New18.BB182.D, 0 => Some (0, TM.L, New18.BB182.E)
+| New18.BB182.D, 1 => Some (1, TM.R, New18.BB182.Q)
+| New18.BB182.E, 0 => Some (1, TM.L, New18.BB182.F)
+| New18.BB182.E, 1 => Some (1, TM.L, New18.BB182.E)
+| New18.BB182.F, 0 => Some (0, TM.L, New18.BB182.G)
+| New18.BB182.F, 1 => Some (1, TM.L, New18.BB182.E)
+| New18.BB182.G, 0 => Some (1, TM.R, New18.BB182.H)
+| New18.BB182.G, 1 => Some (1, TM.R, New18.BB182.I)
+| New18.BB182.H, 0 => Some (0, TM.R, New18.BB182.H)
+| New18.BB182.H, 1 => Some (0, TM.R, New18.BB182.C)
+| New18.BB182.I, 0 => Some (0, TM.R, New18.BB182.J)
+| New18.BB182.I, 1 => Some (1, TM.R, New18.BB182.H)
+| New18.BB182.J, 0 => Some (1, TM.R, New18.BB182.Z)
+| New18.BB182.J, 1 => Some (0, TM.R, New18.BB182.K)
+| New18.BB182.K, 0 => Some (1, TM.L, New18.BB182.Tag)
+| New18.BB182.K, 1 => Some (1, TM.R, New18.BB182.L)
+| New18.BB182.L, 0 => Some (1, TM.R, New18.BB182.K)
+| New18.BB182.L, 1 => Some (1, TM.R, New18.BB182.J)
+| New18.BB182.M, 0 => Some (1, TM.L, New18.BB182.A)
+| New18.BB182.M, 1 => Some (1, TM.L, New18.BB182.M)
+| New18.BB182.N, 0 => Some (0, TM.L, New18.BB182.A)
+| New18.BB182.N, 1 => Some (0, TM.R, New18.BB182.O)
+| New18.BB182.O, 0 => Some (0, TM.L, New18.BB182.C)
+| New18.BB182.O, 1 => Some (1, TM.R, New18.BB182.P)
+| New18.BB182.P, 0 => Some (0, TM.L, New18.BB182.A)
+| New18.BB182.P, 1 => Some (1, TM.R, New18.BB182.N)
+| New18.BB182.Q, 0 => Some (0, TM.L, New18.BB182.R)
+| New18.BB182.Q, 1 => Some (1, TM.L, New18.BB182.A)
+| New18.BB182.R, 0 => Some (0, TM.R, New18.BB182.I)
+| New18.BB182.R, 1 => Some (1, TM.L, New18.BB182.R)
+| New18.BB182.Tag, 0 => Some (0, TM.L, New18.BB182.Tag)
+| New18.BB182.Tag, 1 => Some (0, TM.L, New18.BB182.A)
+| Z, _ => None end.
+(** ** Section 2: Tape Alignment Helpers & Arithmetic Functions (F, Fc, H, U, Uc) *)
+
+Lemma align_lpow : forall {A : Type} (x : A) xs ys n,
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 36:41 *)
+
+Lemma align_lpow_const : forall {A : Type} (x : A) xs n,
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 44:46 *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 51:55 *)
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 100:102 *)
+  replace (3 * S j)%nat with (S (S (S (3 * j))))%nat by lia.
+  simpl. rewrite IHj. reflexivity.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 94:96 *)
+  replace (2 * S j)%nat with (S (S (2 * j)))%nat by lia.
+  simpl. rewrite IHj. reflexivity.
+Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 79:85 *)
+Proof. induction a; intros; simpl; [reflexivity | rewrite IHa; reflexivity]. Qed.
+
+Lemma rl_rep1 : forall n r, rl (repeat 1%nat n) r = [1; 0]^^n *> r.
+Proof. induction n; intros; simpl; [reflexivity | rewrite IHn; reflexivity]. Qed.
+
+Lemma rl_rep2 : forall n r, rl (repeat 2%nat n) r = [1; 1; 0]^^n *> r.
+Proof. induction n; intros; simpl; [reflexivity | rewrite IHn; reflexivity]. Qed.
+
+Lemma rep_snoc : forall m (x : nat) ds, repeat x m ++ x :: ds = repeat x (S m) ++ ds.
+Proof. induction m; intros; simpl; [reflexivity | rewrite IHm; reflexivity]. Qed.
+
+Lemma rep_add : forall m n (x : nat), repeat x (m + n) = repeat x m ++ repeat x n.
+Proof. induction m; intros; simpl; [reflexivity | rewrite IHm; reflexivity]. Qed.
+
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 47:49 *)
+
+(** Pure iteration and exact R18 core arithmetic functions (F, Fc, H, U, Uc). *)
+Fixpoint iter {X : Type} (n : nat) (g : X -> X) (x : X) : X :=
+  match n with
+  | 0%nat => x
+(*%include BB17/verify_j17/multifile/JZ_UB.v 23:32 *)
+(*%include BB13/verify_m13_19/multifile/BB13_M13_19.v 344:347 *)
+
+Fixpoint F (m a : nat) : nat :=
+  match m with
+  | 0%nat => (a + 4)%nat
+  | S m' => iter (pred a) (F m') 5%nat
+  end.
+
+Fixpoint Fc (m n x : nat) : nat :=
+  match n with
+  | 0%nat => x
+  | S n' => Fc (S m) n' (F m x)
+  end.
+
+Definition H (a : nat) : nat :=
+  let k := (a / 3)%nat in
+  match (a mod 3)%nat with
+  | 0%nat => (Fc 1 (pred k) 9 + 2 * k + 2)%nat
+  | 1%nat => (Fc 1 k 9 + 2 * k + 2)%nat
+  | _ => (3 * k + 6)%nat
+  end.
+
+Fixpoint U (m a : nat) : nat :=
+  match m with
+  | 0%nat => H a
+  | S m' => iter a (U m') 7%nat
+  end.
+
+Fixpoint Uc (m n a : nat) : nat :=
+  match n with
+  | 0%nat => a
+  | S n' => Uc (S m) n' (U m a)
+  end.
+
+Section ArithProps.
+  Local Close Scope sym_scope.
+  Local Open Scope nat_scope.
+
+  Lemma F_0 : forall a, F 0 a = a + 4.  Proof. reflexivity. Qed.
+  Lemma F_S : forall m a, F (S m) a = iter (pred a) (F m) 5.  Proof. reflexivity. Qed.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 473:474 h=F hc=Fc hc_0=Fc_0 hc_S=Fc_S *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1162:1168 IHn=IH h=F hc=Fc hc_0=Fc_0 hc_S=Fc_S hc_last=Fc_last *)
+  Lemma F_ge : forall m a, 1 <= a -> a + 4 <= F m a.
+  Proof.
+    induction m as [| m IH]; intros a Ha.
+    - rewrite F_0. lia.
+    - rewrite F_S.
+      assert (Hiter : forall t x, 1 <= x -> x + 4 * t <= iter t (F m) x).
+      { induction t as [| t IHt]; intros x Hx; simpl; [lia |].
+        specialize (IHt x Hx). pose proof (IH (iter t (F m) x) ltac:(lia)). lia. }
+      pose proof (Hiter (pred a) 5 ltac:(lia)). lia.
+  Qed.
+
+  Lemma F_mod3 : forall m a, 1 <= a -> F m a mod 3 = (a + 1) mod 3.
+  Proof.
+    induction m as [| m IH]; intros a Ha.
+    - rewrite F_0. replace (a + 4) with ((a + 1) + 1 * 3) by lia.
+      rewrite Nat.Div0.mod_add. reflexivity.
+    - rewrite F_S.
+      assert (Hiter : forall t x, 1 <= x -> 1 <= iter t (F m) x /\ iter t (F m) x mod 3 = (x + t) mod 3).
+      { induction t as [| t IHt]; intros x Hx; cbn [iter].
+        - split; [lia | f_equal; lia].
+        - destruct (IHt x Hx) as [Hge Hmod].
+          pose proof (F_ge m (iter t (F m) x) Hge) as Hge'.
+          split; [lia |].
+          rewrite IH by exact Hge.
+          rewrite <- Nat.Div0.add_mod_idemp_l, Hmod, Nat.Div0.add_mod_idemp_l.
+          f_equal. lia. }
+      destruct (Hiter (pred a) 5 ltac:(lia)) as [_ Hmod].
+      rewrite Hmod. replace (5 + pred a) with ((a + 1) + 1 * 3) by lia.
+      rewrite Nat.Div0.mod_add. reflexivity.
+  Qed.
+
+  Lemma Fc_ge : forall n m x, 1 <= x -> x + 4 * n <= Fc m n x.
+  Proof.
+    induction n as [| n IH]; intros m x Hx.
+    - rewrite Fc_0. lia.
+    - rewrite Fc_S. pose proof (F_ge m x Hx).
+      pose proof (IH (S m) (F m x) ltac:(lia)). lia.
+  Qed.
+
+  Lemma Fc_mod3 : forall n m x, 1 <= x -> Fc m n x mod 3 = (x + n) mod 3.
+  Proof.
+    induction n as [| n IH]; intros m x Hx.
+    - rewrite Fc_0. f_equal. lia.
+    - rewrite Fc_S. pose proof (F_ge m x Hx).
+      rewrite IH by lia.
+      rewrite <- Nat.Div0.add_mod_idemp_l, (F_mod3 m x Hx), Nat.Div0.add_mod_idemp_l.
+      f_equal. lia.
+  Qed.
+
+  Lemma H_3k : forall k, H (3 * k) = Fc 1 (pred k) 9 + 2 * k + 2.
+  Proof.
+    intros k. unfold H.
+    replace (3 * k) with (k * 3) by lia.
+    rewrite Nat.div_mul by lia.
+    rewrite Nat.Div0.mod_mul. reflexivity.
+  Qed.
+
+  Lemma H_3k1 : forall k, H (3 * k + 1) = Fc 1 k 9 + 2 * k + 2.
+  Proof.
+    intros k. unfold H.
+    replace (3 * k + 1) with (1 + k * 3) by lia.
+    rewrite Nat.div_add by lia. rewrite Nat.Div0.mod_add.
+    reflexivity.
+  Qed.
+
+  Lemma H_3k2 : forall k, H (3 * k + 2) = 3 * k + 6.
+  Proof.
+    intros k. unfold H.
+    replace (3 * k + 2) with (2 + k * 3) by lia.
+    rewrite Nat.div_add by lia. rewrite Nat.Div0.mod_add.
+    reflexivity.
+  Qed.
+
+  Lemma H_ge : forall a, 2 <= a -> a + 4 <= H a.
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 1043:1047 Hy=Hmb c=k y=r *)
+    destruct r as [| [| [| r']]]; [| | | lia].
+    - replace a with (3 * k) by lia. rewrite H_3k.
+      pose proof (Fc_ge (pred k) 1 9 ltac:(lia)). lia.
+    - replace a with (3 * k + 1) by lia. rewrite H_3k1.
+      pose proof (Fc_ge k 1 9 ltac:(lia)). lia.
+    - replace a with (3 * k + 2) by lia. rewrite H_3k2. lia.
+  Qed.
+
+  Lemma H_mod3 : forall a, 2 <= a -> H a mod 3 = (a + 1) mod 3.
+(*%include BB18/verify_r18c/multifile/BB18_R18c.v 1043:1047 Hy=Hmb c=k y=r *)
+    destruct r as [| [| [| r']]]; [| | | lia].
+    - assert (Hk : 1 <= k) by lia.
+      replace a with (3 * k) by lia. rewrite H_3k, <- Nat.add_assoc.
+      rewrite <- Nat.Div0.add_mod_idemp_l, Fc_mod3 by lia.
+      rewrite Nat.Div0.add_mod_idemp_l.
+      replace (9 + pred k + (2 * k + 2)) with (1 + (k + 3) * 3) by lia.
+      replace (3 * k + 1) with (1 + k * 3) by lia.
+      rewrite !Nat.Div0.mod_add. reflexivity.
+    - replace a with (3 * k + 1) by lia. rewrite H_3k1, <- Nat.add_assoc.
+      rewrite <- Nat.Div0.add_mod_idemp_l, Fc_mod3 by lia.
+      rewrite Nat.Div0.add_mod_idemp_l.
+      replace (9 + k + (2 * k + 2)) with (2 + (k + 3) * 3) by lia.
+      replace (3 * k + 1 + 1) with (2 + k * 3) by lia.
+      rewrite !Nat.Div0.mod_add. reflexivity.
+    - replace a with (3 * k + 2) by lia. rewrite H_3k2.
+      replace (3 * k + 6) with ((k + 2) * 3) by lia.
+      replace (3 * k + 2 + 1) with ((k + 1) * 3) by lia.
+      rewrite !Nat.Div0.mod_mul. reflexivity.
+  Qed.
+
+  Lemma U_0 : forall a, U 0 a = H a.  Proof. reflexivity. Qed.
+  Lemma U_S : forall m a, U (S m) a = iter a (U m) 7.  Proof. reflexivity. Qed.
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 478:480 ho=U hoc=Uc hoc_0=Uc_0 hoc_S=Uc_S *)
+(*%include BB17/verify_j17/multifile/BB16_J16_w2.v 1229:1235 IHn=IH ho=U hoc=Uc hoc_0=Uc_0 hoc_S=Uc_S hoc_last=Uc_last *)
+  Lemma U_ge : forall m a, 2 <= a -> a + 4 <= U m a.
+  Proof.
+    induction m as [| m IH]; intros a Ha.
+    - rewrite U_0. apply H_ge; exact Ha.
+    - rewrite U_S.
+      assert (Hiter : forall t x, 2 <= x -> x + 4 * t <= iter t (U m) x).
+      { induction t as [| t IHt]; intros x Hx; simpl; [lia |].
+        specialize (IHt x Hx). pose proof (IH (iter t (U m) x) ltac:(lia)). lia. }
+      pose proof (Hiter a 7 ltac:(lia)). lia.
+  Qed.
+
+  Lemma U_S_ge6 : forall m a, 2 <= a -> a + 6 <= U (S m) a.
+  Proof.
+    intros m a Ha. rewrite U_S.
+    assert (Hiter : forall t x, 2 <= x -> x + 4 * t <= iter t (U m) x).
+    { induction t as [| t IHt]; intros x Hx; simpl; [lia |].
+      specialize (IHt x Hx). pose proof (U_ge m (iter t (U m) x) ltac:(lia)). lia. }
+    pose proof (Hiter a 7 ltac:(lia)). lia.
+  Qed.
+
+  Lemma U_mod3 : forall m a, 2 <= a -> U m a mod 3 = (a + 1) mod 3.
+  Proof.
+    induction m as [| m IH]; intros a Ha.
+    - rewrite U_0. apply H_mod3; exact Ha.
+    - rewrite U_S.
+      assert (Hiter : forall t x, 2 <= x -> 2 <= iter t (U m) x /\ iter t (U m) x mod 3 = (x + t) mod 3).
+      { induction t as [| t IHt]; intros x Hx; cbn [iter].
+        - split; [lia | f_equal; lia].
+        - destruct (IHt x Hx) as [Hge Hmod].
+          pose proof (U_ge m (iter t (U m) x) Hge) as Hge'.
+          split; [lia |].
+          rewrite IH by exact Hge.
+          rewrite <- Nat.Div0.add_mod_idemp_l, Hmod, Nat.Div0.add_mod_idemp_l.
+          f_equal. lia. }
+      destruct (Hiter a 7 ltac:(lia)) as [_ Hmod].
+      rewrite Hmod. replace (7 + a) with ((a + 1) + 2 * 3) by lia.
+      rewrite Nat.Div0.mod_add. reflexivity.
+  Qed.
+
+  Lemma Uc_ge : forall n m a, 2 <= a -> a + 4 * n <= Uc m n a.
+  Proof.
+    induction n as [| n IH]; intros m a Ha.
+    - rewrite Uc_0. lia.
+    - rewrite Uc_S. pose proof (U_ge m a Ha).
+      pose proof (IH (S m) (U m a) ltac:(lia)). lia.
+  Qed.
+
+  Lemma Uc_ge6 : forall n m a, 1 <= m -> 2 <= a -> a + 6 * n <= Uc m n a.
+  Proof.
+    induction n as [| n IH]; intros m a Hm Ha.
+    - rewrite Uc_0. lia.
+    - rewrite Uc_S. destruct m as [| m']; [lia |].
+      pose proof (U_S_ge6 m' a Ha).
+      pose proof (IH (S (S m')) (U (S m') a) ltac:(lia) ltac:(lia)). lia.
+  Qed.
+
+  Lemma Uc_mod3 : forall n m a, 2 <= a -> Uc m n a mod 3 = (a + n) mod 3.
+  Proof.
+    induction n as [| n IH]; intros m a Ha.
+    - rewrite Uc_0. f_equal. lia.
+    - rewrite Uc_S. pose proof (U_ge m a Ha).
+      rewrite IH by lia.
+      rewrite <- Nat.Div0.add_mod_idemp_l, (U_mod3 m a Ha), Nat.Div0.add_mod_idemp_l.
+      f_equal. lia.
+  Qed.
+End ArithProps.
+
+(** ** Section 3: Parameterized R18 Core Engine (shared by BOTH W14_R18 and BB18_roro!) *)
+
+(*%include BB11/verify_c4/multifile/BB11_C4.v 310:312 B=Q Y=C p=m u=a w=r *)
+Definition G0 (a : nat) (r : side) : Q * tape :=
+  const 0 {{G}}> (0 >> 0 >> [1]^^a *> 0 >> r).
+
+Definition G1 (a : nat) (r : side) : Q * tape :=
+  const 0 {{G}}> (1 >> 0 >> [1]^^a *> 0 >> r).
+
+Definition SWC (m a : nat) (r : side) : Q * tape :=
+  ([1]^^a *> [0; 1]^^m *> 0 >> 0 >> 1 >> const 0) {{C}}> r.
+
+Definition CO (a : nat) (r : side) :=
+ (1 >> const 0) {{N}}> ([1]^^a *> 0 >> r).
+
+Section R18Engine.
+  Variable tmM : TM.
+
+  (* Slot hypotheses for the retained segment proofs. No zero-slot
+     assumption on J, K or L; tag branching is in Halt.v. *)
+  Hypothesis HA0 : tmM (New18.BB182.A, 0) = Some (1, TM.L, New18.BB182.B).
+  Hypothesis HA1 : tmM (New18.BB182.A, 1) = Some (0, TM.L, New18.BB182.M).
+  Hypothesis HB1 : tmM (New18.BB182.B, 1) = Some (1, TM.R, New18.BB182.N).
+  Hypothesis HC0 : tmM (New18.BB182.C, 0) = Some (1, TM.R, New18.BB182.D).
+  Hypothesis HC1 : tmM (New18.BB182.C, 1) = Some (1, TM.R, New18.BB182.C).
+  Hypothesis HD0 : tmM (New18.BB182.D, 0) = Some (0, TM.L, New18.BB182.E).
+  Hypothesis HD1 : tmM (New18.BB182.D, 1) = Some (1, TM.R, New18.BB182.Q).
+  Hypothesis HE0 : tmM (New18.BB182.E, 0) = Some (1, TM.L, New18.BB182.F).
+  Hypothesis HE1 : tmM (New18.BB182.E, 1) = Some (1, TM.L, New18.BB182.E).
+  Hypothesis HF0 : tmM (New18.BB182.F, 0) = Some (0, TM.L, New18.BB182.G).
+  Hypothesis HG1 : tmM (New18.BB182.G, 1) = Some (1, TM.R, New18.BB182.I).
+  Hypothesis HH0 : tmM (New18.BB182.H, 0) = Some (0, TM.R, New18.BB182.H).
+  Hypothesis HH1 : tmM (New18.BB182.H, 1) = Some (0, TM.R, New18.BB182.C).
+  Hypothesis HI0 : tmM (New18.BB182.I, 0) = Some (0, TM.R, New18.BB182.J).
+  Hypothesis HI1 : tmM (New18.BB182.I, 1) = Some (1, TM.R, New18.BB182.H).
+  Hypothesis HJ1 : tmM (New18.BB182.J, 1) = Some (0, TM.R, New18.BB182.K).
+  Hypothesis HK1 : tmM (New18.BB182.K, 1) = Some (1, TM.R, New18.BB182.L).
+  Hypothesis HL1 : tmM (New18.BB182.L, 1) = Some (1, TM.R, New18.BB182.J).
+  Hypothesis HM0 : tmM (New18.BB182.M, 0) = Some (1, TM.L, New18.BB182.A).
+  Hypothesis HM1 : tmM (New18.BB182.M, 1) = Some (1, TM.L, New18.BB182.M).
+  Hypothesis HN0 : tmM (New18.BB182.N, 0) = Some (0, TM.L, New18.BB182.A).
+  Hypothesis HN1 : tmM (New18.BB182.N, 1) = Some (0, TM.R, New18.BB182.O).
+  Hypothesis HO1 : tmM (New18.BB182.O, 1) = Some (1, TM.R, New18.BB182.P).
+  Hypothesis HP1 : tmM (New18.BB182.P, 1) = Some (1, TM.R, New18.BB182.N).
+  Hypothesis HQ0 : tmM (New18.BB182.Q, 0) = Some (0, TM.L, New18.BB182.R).
+  Hypothesis HQ1 : tmM (New18.BB182.Q, 1) = Some (1, TM.L, New18.BB182.A).
+  Hypothesis HR0 : tmM (New18.BB182.R, 0) = Some (0, TM.R, New18.BB182.I).
+  Hypothesis HR1 : tmM (New18.BB182.R, 1) = Some (1, TM.L, New18.BB182.R).
+
+  (* The 5 local bisimulation detour axioms (1-6 steps on BB18_roro, 3-14 steps on tm_R18) *)
+  Hypothesis HB0 : forall l r,
+    (0 >> 0 >> l) {{B}}> (0 >> 1 >> r) -[ tmM ]->* (1 >> 0 >> 0 >> l) {{C}}> (1 >> r).
+  Hypothesis HF1 : forall l x r,
+    (x >> l) {{F}}> (1 >> 1 >> r) -[ tmM ]->* l {{E}}> (x >> 1 >> 1 >> r).
+  Hypothesis HG0 : forall l r,
+    (0 >> l) {{G}}> (0 >> 0 >> r) -[ tmM ]->* (1 >> 0 >> l) {{H}}> (0 >> r).
+  Hypothesis HP0 : forall l r,
+    (1 >> l) {{P}}> (0 >> r) -[ tmM ]->* l {{A}}> (1 >> 0 >> r).
+  Hypothesis HO0 : forall l r,
+    (0 >> 1 >> 1 >> 0 >> l) {{O}}> (0 >> r) -[ tmM ]->* l {{E}}> (0 >> 1 >> 1 >> 1 >> 0 >> r).
+
+  Local Notation "c --> c'" := (c -[ tmM ]-> c') (at level 40).
+  Local Notation "c -->* c'" := (c -[ tmM ]->* c') (at level 40).
+
+  Lemma HB0_const : forall r,
+    (const 0) {{B}}> (0 >> 1 >> r) -->* (1 >> const 0) {{C}}> (1 >> r).
+  Proof.
+    intros r.
+    replace (const 0 {{B}}> (0 >> 1 >> r))
+       with ((0 >> 0 >> const 0) {{B}}> (0 >> 1 >> r))
+       by (rewrite <- !const_unfold; reflexivity).
+    eapply evstep_trans; [apply HB0 |].
+    apply evstep_refl'. rewrite <- !const_unfold. reflexivity.
+  Qed.
+
+  Lemma HF1_const : forall r,
+    (const 0) {{F}}> (1 >> 1 >> r) -->* (const 0) {{E}}> (0 >> 1 >> 1 >> r).
+  Proof.
+    intros r.
+    replace (const 0 {{F}}> (1 >> 1 >> r))
+       with ((0 >> const 0) {{F}}> (1 >> 1 >> r))
+       by (rewrite <- const_unfold; reflexivity).
+    apply HF1.
+  Qed.
+
+  Lemma HG0_const : forall r,
+    (const 0) {{G}}> (0 >> 0 >> r) -->* (1 >> const 0) {{H}}> (0 >> r).
+  Proof.
+    intros r.
+    replace (const 0 {{G}}> (0 >> 0 >> r))
+       with ((0 >> const 0) {{G}}> (0 >> 0 >> r))
+       by (rewrite <- const_unfold; reflexivity).
+    eapply evstep_trans; [apply HG0 |].
+    apply evstep_refl'. rewrite <- const_unfold. reflexivity.
+  Qed.
+
+  Ltac prove_stepM_raw :=
+    match goal with
+    | |- (New18.BB182.A, (_, S0, _)) -[ tmM ]-> _ => eapply step_left; exact HA0
+    | |- (New18.BB182.A, (_, S1, _)) -[ tmM ]-> _ => eapply step_left; exact HA1
+    | |- (New18.BB182.B, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HB1
+    | |- (New18.BB182.C, (_, S0, _)) -[ tmM ]-> _ => eapply step_right; exact HC0
+    | |- (New18.BB182.C, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HC1
+    | |- (New18.BB182.D, (_, S0, _)) -[ tmM ]-> _ => eapply step_left; exact HD0
+    | |- (New18.BB182.D, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HD1
+    | |- (New18.BB182.E, (_, S0, _)) -[ tmM ]-> _ => eapply step_left; exact HE0
+    | |- (New18.BB182.E, (_, S1, _)) -[ tmM ]-> _ => eapply step_left; exact HE1
+    | |- (New18.BB182.F, (_, S0, _)) -[ tmM ]-> _ => eapply step_left; exact HF0
+    | |- (New18.BB182.G, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HG1
+    | |- (New18.BB182.H, (_, S0, _)) -[ tmM ]-> _ => eapply step_right; exact HH0
+    | |- (New18.BB182.H, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HH1
+    | |- (New18.BB182.I, (_, S0, _)) -[ tmM ]-> _ => eapply step_right; exact HI0
+    | |- (New18.BB182.I, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HI1
+    | |- (New18.BB182.J, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HJ1
+    | |- (New18.BB182.K, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HK1
+    | |- (New18.BB182.L, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HL1
+    | |- (New18.BB182.M, (_, S0, _)) -[ tmM ]-> _ => eapply step_left; exact HM0
+    | |- (New18.BB182.M, (_, S1, _)) -[ tmM ]-> _ => eapply step_left; exact HM1
+    | |- (New18.BB182.N, (_, S0, _)) -[ tmM ]-> _ => eapply step_left; exact HN0
+    | |- (New18.BB182.N, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HN1
+    | |- (New18.BB182.O, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HO1
+    | |- (New18.BB182.P, (_, S1, _)) -[ tmM ]-> _ => eapply step_right; exact HP1
+    | |- (New18.BB182.Q, (_, S0, _)) -[ tmM ]-> _ => eapply step_left; exact HQ0
+    | |- (New18.BB182.Q, (_, S1, _)) -[ tmM ]-> _ => eapply step_left; exact HQ1
+    | |- (New18.BB182.R, (_, S0, _)) -[ tmM ]-> _ => eapply step_right; exact HR0
+    | |- (New18.BB182.R, (_, S1, _)) -[ tmM ]-> _ => eapply step_left; exact HR1
+    end.
+
+  Ltac stepM := eapply evstep_step; [prove_stepM_raw | simpl_tape].
+
+  Ltac stepM_guard :=
+    match goal with
+    | |- (New18.BB182.M, ([1; 0] ^^ _ *> _, S0, _)) -[ tmM ]->* _ => fail 1
+    | |- (New18.BB182.M, ([1; 1; 0] ^^ _ *> _, S0, _)) -[ tmM ]->* _ => fail 1
+    | |- (New18.BB182.E, ([1; 0] ^^ _ *> _, S0, _)) -[ tmM ]->* _ => fail 1
+    | |- (New18.BB182.E, ([1; 1; 0] ^^ _ *> _, S0, _)) -[ tmM ]->* _ => fail 1
+    | _ => stepM
+    end.
+
+  Ltac detourM :=
+    match goal with
+    | |- (New18.BB182.B, (0 >> 0 >> _, S0, 1 >> _)) -[ tmM ]->* _ => eapply evstep_trans; [apply HB0 | simpl_tape]
+    | |- (New18.BB182.B, (const S0, S0, 1 >> _)) -[ tmM ]->* _ => eapply evstep_trans; [apply HB0_const | simpl_tape]
+    | |- (New18.BB182.F, (_ >> _, S1, 1 >> _)) -[ tmM ]->* _ => eapply evstep_trans; [apply HF1 | simpl_tape]
+    | |- (New18.BB182.F, (const S0, S1, 1 >> _)) -[ tmM ]->* _ => eapply evstep_trans; [apply HF1_const | simpl_tape]
+    | |- (New18.BB182.P, (1 >> _, S0, _)) -[ tmM ]->* _ => eapply evstep_trans; [apply HP0 | simpl_tape]
+    | |- (New18.BB182.O, (0 >> 1 >> 1 >> 0 >> _, S0, _)) -[ tmM ]->* _ => eapply evstep_trans; [apply HO0 | simpl_tape]
+    end.
+
+  Ltac execM_n n :=
+    try apply evstep_refl;
+    lazymatch n with
+    | 0%nat => idtac
+    | S ?n' => try ((stepM_guard || detourM); execM_n n')
+    end.
+  Ltac execM := simpl_tape; execM_n 96%nat.
+
+  (** Basic walks *)
+  Lemma walkC : forall n l r, l {{C}}> [1]^^n *> r -->* [1]^^n *> l {{C}}> r.
+  Proof. induction n; intros; [finish | cbn [lpow app Str_app]; simpl_tape; stepM; follow IHn; finish_norm]. Qed.
+
+  Lemma walkM : forall n l r, [1]^^n *> l <{{M}} r -->* l <{{M}} [1]^^n *> r.
+  Proof. induction n; intros; [finish | cbn [lpow app Str_app]; simpl_tape; stepM; follow IHn; finish_norm]. Qed.
+
+  Lemma walkR : forall n l r, [1]^^n *> l <{{R}} r -->* l <{{R}} [1]^^n *> r.
+  Proof. induction n; intros; [finish | cbn [lpow app Str_app]; simpl_tape; stepM; follow IHn; finish_norm]. Qed.
+
+  Lemma walkE : forall n l r, [1]^^n *> l <{{E}} r -->* l <{{E}} [1]^^n *> r.
+  Proof. induction n; intros; [finish | cbn [lpow app Str_app]; simpl_tape; stepM; follow IHn; finish_norm]. Qed.
+
+  Lemma pairMA : forall n l r,
+    ([1; 0]^^n *> l) {{M}}> (0 >> r) -->* l {{M}}> (0 >> [0; 1]^^n *> r).
+  Proof.
+    induction n; intros; [finish |].
+    cbn [lpow app Str_app]; simpl_tape; do 2 stepM; follow IHn; finish_norm.
+  Qed.
+
+  Lemma pairEF : forall n l r,
+    ([1; 0]^^n *> l) {{E}}> (0 >> 1 >> r) -->* l {{E}}> (0 >> [1; 1]^^n *> 1 >> r).
+  Proof.
+    induction n; intros; [finish |].
+    cbn [lpow app Str_app]; simpl_tape; stepM; detourM; follow IHn; finish_norm.
+  Qed.
+
+  Lemma triNOP : forall n l r,
+    l {{N}}> ([1; 1; 1]^^n *> r) -->* ([1; 1; 0]^^n *> l) {{N}}> r.
+  Proof.
+    induction n; intros; [finish |].
+    cbn [lpow app Str_app]; simpl_tape; do 3 stepM; follow IHn; finish_norm.
+  Qed.
+
+  Lemma triJKL : forall n l r,
+    l {{J}}> ([1; 1; 1]^^n *> r) -->* ([1; 1; 0]^^n *> l) {{J}}> r.
+  Proof.
+    induction n; intros; [finish |].
+    cbn [lpow app Str_app]; simpl_tape; do 3 stepM; follow IHn; finish_norm.
+  Qed.
+
+  Lemma triMA : forall n l r,
+    ([1; 1; 0]^^n *> l) {{M}}> (0 >> r) -->* l {{M}}> (0 >> [1; 0; 1]^^n *> r).
+  Proof.
+    induction n; intros; [finish |].
+    cbn [lpow app Str_app]; simpl_tape; do 3 stepM; follow IHn; finish_norm.
+  Qed.
+
+  Lemma triEF : forall n l r,
+    ([1; 1; 0]^^n *> l) {{E}}> (0 >> 1 >> r) -->* l {{E}}> (0 >> [1; 1; 1]^^n *> 1 >> r).
+  Proof.
+    induction n; intros; [finish |].
+    cbn [lpow app Str_app]; simpl_tape; stepM; detourM; stepM; follow IHn; finish_norm.
+  Qed.
+
+  (** C-loop rules (valid for a >= 2; C_step_1 valid for a >= 1) *)
+  Lemma C_step_01 : forall m a r, (2 <= a)%nat ->
+    C m a (0 >> 1 >> r) -->* C (S m) a r.
+  Proof.
+    intros m a r Ha. destruct a as [| [| a']]; [lia | lia |].
+    unfold C. cbn [lpow app Str_app].
+    execM.
+    follow (walkR a').
+    rewrite align_lpow_const. simpl app.
+    execM.
+    rewrite !one_shift. execM.
+    follow (walkC a').
+    execM.
+  Qed.
+
+  Lemma C_step_01_iter : forall k m a r, (2 <= a)%nat ->
+    C m a ([0; 1]^^k *> r) -->* C (m + k) a r.
+  Proof.
+    induction k; intros m a r Ha; [replace (m + 0)%nat with m by lia; finish |].
+    cbn [lpow app Str_app]. follow (C_step_01 m a ([0; 1]^^k *> r) Ha).
+    follow (IHk (S m) a r Ha). replace (S m + k)%nat with (m + S k)%nat by lia. finish.
+  Qed.
+
+  Lemma C_step_00 : forall m a r, (2 <= a)%nat ->
+    C m a (0 >> 0 >> r) -->* G0 (a + 2 * m + 2) r.
+  Proof.
+    intros m a r Ha. destruct a as [| [| a']]; [lia | lia |].
+    unfold C, G0. cbn [lpow app Str_app].
+    execM.
+    follow (walkR a').
+    rewrite align_lpow_const. simpl app.
+    execM.
+    rewrite !one_shift. execM.
+    follow (walkC a').
+    execM.
+    follow (walkE a').
+    execM.
+    follow (pairEF m).
+    execM.
+    rewrite pow11, !one_shift, !ones_add.
+    replace (S (S a') + 2 * m + 2)%nat with (S (S (S (S (2 * m + a')))))%nat by lia.
+    finish_norm.
+  Qed.
+
+  Lemma C_step_1_0 : forall a r, (1 <= a)%nat ->
+    C 0 a (1 >> r) -->* C 0 (a + 4) r.
+  Proof.
+    intros a r Ha. destruct a as [| a']; [lia |].
+    unfold C. cbn [lpow app Str_app].
+    execM.
+    follow (walkM a').
+    execM.
+    follow (walkC a').
+    execM.
+    replace (S a' + 4)%nat with (S (S (S (S (S a')))))%nat by lia.
+    finish_norm.
+  Qed.
+
+  Lemma C_step_1_unfold : forall m a r,
+    C (S m) (S a) (1 >> r) -->* C 0 5 ([0; 1]^^m *> [1]^^a *> 0 >> 1 >> r).
+  Proof.
+    intros m a r. unfold C. cbn [lpow app Str_app].
+    execM.
+    follow (walkM a).
+    rewrite align_lpow_const. simpl app.
+    execM.
+    follow (pairMA m).
+    execM.
+    change (0 >> 1 >> [1]^^a *> 0 >> 1 >> r) with ([0; 1] *> [1]^^a *> 0 >> 1 >> r).
+    rewrite lpow_shift'. cbn [Str_app].
+    execM.
+  Qed.
+
+  Lemma C_step_1 : forall m a r, (1 <= a)%nat ->
+    C m a (1 >> r) -->* C m (F m a) r.
+  Proof.
+    induction m as [| m IH]; intros a r Ha.
+    - rewrite F_0. apply C_step_1_0; exact Ha.
+    - destruct a as [| a']; [lia |].
+      rewrite F_S. simpl pred.
+      follow (C_step_1_unfold m a' r).
+      follow (C_step_01_iter m 0 5 ([1]^^a' *> 0 >> 1 >> r) ltac:(lia)).
+      simpl (0 + m)%nat.
+      assert (Hiter : forall t x s, (1 <= x)%nat ->
+        C m x ([1]^^t *> s) -->* C m (iter t (F m) x) s).
+      { induction t as [| t IHt]; intros x s Hx; [finish |].
+        cbn [lpow app Str_app].
+        follow (IH x ([1]^^t *> s) Hx).
+        pose proof (F_ge m x Hx).
+        follow (IHt (F m x) s ltac:(lia)).
+        rewrite iter_S'. finish. }
+      follow (Hiter a' 5 (0 >> 1 >> r) ltac:(lia)).
+      assert (Hge : (2 <= iter a' (F m) 5)%nat).
+      { clear -a'. induction a'; simpl; [lia | pose proof (F_ge m (iter a' (F m) 5) ltac:(lia)); lia]. }
+      apply C_step_01; exact Hge.
+  Qed.
+
+  Lemma C_step_101_iter : forall n m a r, (2 <= a)%nat ->
+    C m a ([1; 0; 1]^^n *> r) -->* C (m + n) (Fc m n a) r.
+  Proof.
+    induction n as [| n IH]; intros m a r Ha.
+    - rewrite Fc_0. replace (m + 0)%nat with m by lia. finish.
+    - cbn [lpow app Str_app]. rewrite Fc_S.
+      follow (C_step_1 m a (0 >> 1 >> [1; 0; 1]^^n *> r) ltac:(lia)).
+      pose proof (F_ge m a ltac:(lia)).
+      follow (C_step_01 m (F m a) ([1; 0; 1]^^n *> r) ltac:(lia)).
+      follow (IH (S m) (F m a) r ltac:(lia)).
+      replace (S m + n)%nat with (m + S n)%nat by lia. finish.
+  Qed.
+
+  (** SWC scan, G0_exit, G0_push, G0_H *)
+  Lemma G0_to_SWC : forall a r, (2 <= a)%nat ->
+    G0 a r -->* SWC 0 (a - 1) (0 >> r).
+  Proof.
+    intros a r Ha. destruct a as [| [| a']]; [lia | lia |].
+    unfold G0, SWC. cbn [lpow app Str_app].
+    eapply evstep_trans; [apply HG0_const | simpl_tape].
+    execM.
+    follow (walkC a').
+    replace (S (S a') - 1)%nat with (S a') by lia.
+    finish_norm.
+  Qed.
+
+  Lemma SWC_pass : forall m a r, (1 <= a)%nat ->
+    SWC m a (0 >> 1 >> 0 >> r) -->* SWC (S m) a (0 >> r).
+  Proof.
+    intros m a r Ha. destruct a as [| a']; [lia |].
+    unfold SWC. cbn [lpow app Str_app].
+    execM.
+    follow (walkR a').
+    rewrite (align_lpow 0 [1]). simpl app.
+    execM.
+    rewrite !one_shift. execM.
+    follow (walkC a').
+    rewrite <- (align_lpow 0 [1]). simpl app.
+    finish_norm.
+  Qed.
+
+  Lemma SWC_pass_iter : forall k m a r, (1 <= a)%nat ->
+    SWC m a (0 >> [1; 0]^^k *> r) -->* SWC (m + k) a (0 >> r).
+  Proof.
+    induction k; intros m a r Ha; [replace (m + 0)%nat with m by lia; finish |].
+    cbn [lpow app Str_app]. follow (SWC_pass m a ([1; 0]^^k *> r) Ha).
+    follow (IHk (S m) a r Ha). replace (S m + k)%nat with (m + S k)%nat by lia. finish.
+  Qed.
+
+  Lemma G0_exit : forall a m r, (2 <= a)%nat ->
+    G0 a (rl (repeat 1%nat m) (0 >> r)) -->* G1 (a + 2 * m + 1) r.
+  Proof.
+    intros a m r Ha. rewrite rl_rep1.
+    follow (G0_to_SWC a ([1; 0]^^m *> 0 >> r) Ha).
+    follow (SWC_pass_iter m 0 (a - 1) (0 >> r) ltac:(lia)).
+    simpl (0 + m)%nat.
+    destruct a as [| [| a']]; [lia | lia |].
+    replace (S (S a') - 1)%nat with (S a') by lia.
+    unfold SWC, G1. cbn [lpow app Str_app].
+    execM.
+    follow (walkE a').
+    rewrite (align_lpow 0 [1]). simpl app.
+    execM.
+    rewrite !one_shift.
+    follow (pairEF m).
+    simpl_tape. do 2 stepM.
+    rewrite pow11, !one_shift, !ones_add.
+    replace (S (S a') + 2 * m + 1)%nat with (S (S (S (2 * m + a'))))%nat by lia.
+    finish_norm.
+  Qed.
+
+  Lemma G0_push : forall a m r, (2 <= a)%nat ->
+    G0 a (rl (repeat 1%nat (S m)) (1 >> 1 >> r)) -->*
+    G0 7 (rl (repeat 1%nat m ++ [(a + 1)%nat]) (1 >> r)).
+  Proof.
+    intros a m r Ha. rewrite rl_app, !rl_rep1. cbn [rl].
+    follow (G0_to_SWC a ([1; 0]^^(S m) *> 1 >> 1 >> r) Ha).
+    follow (SWC_pass_iter (S m) 0 (a - 1) (1 >> 1 >> r) ltac:(lia)).
+    simpl (0 + S m)%nat.
+    destruct a as [| [| a']]; [lia | lia |].
+    replace (S (S a') - 1)%nat with (S a') by lia.
+    unfold SWC. cbn [lpow app Str_app].
+    execM.
+    follow (walkM a').
+    rewrite (align_lpow 0 [1]). simpl app.
+    execM.
+    follow (pairMA m).
+    execM.
+    rewrite !one_shift.
+    change (0 >> 1 >> 1 >> 1 >> [1]^^a' *> 0 >> 1 >> r)
+      with ([0; 1] *> 1 >> 1 >> [1]^^a' *> 0 >> 1 >> r).
+    rewrite lpow_shift'. cbn [Str_app]. simpl_tape.
+    unfold G0. cbn [lpow app Str_app].
+    execM.
+    finish_norm.
+  Qed.
+
+  Lemma G0_H_B1 : forall a r, (2 <= a)%nat ->
+    G0 a (1 >> 1 >> r) -->* (const 0) {{B}}> ([1]^^(a + 3) *> 0 >> 1 >> r).
+  Proof.
+    intros a r Ha.
+    follow (G0_to_SWC a (1 >> 1 >> r) Ha).
+    destruct a as [| [| a']]; [lia | lia |].
+    replace (S (S a') - 1)%nat with (S a') by lia.
+    unfold SWC. cbn [lpow app Str_app].
+    execM.
+    follow (walkM a').
+    simpl_tape. do 2 stepM.
+    rewrite !one_shift.
+    replace (S (S a') + 3)%nat with (S (S (S (S (S a')))))%nat by lia.
+    finish_norm.
+  Qed.
+
+  Lemma CO_H_3k : forall k r, (1 <= k)%nat ->
+    CO (3 * k + 2) r -->* G0 (H (3 * k)) r.
+  Proof.
+    intros k r Hk. destruct k as [| k']; [lia |].
+    unfold CO. rewrite <- (ones_add (3 * S k') 2), <- pow111.
+    follow (triNOP (S k')).
+    cbn [lpow app Str_app].
+    execM.
+    follow (triMA k').
+    execM.
+    change (1 >> 0 >> 1 >> 0 >> 0 >> r) with ([1; 0; 1] *> 0 >> 0 >> r).
+    rewrite lpow_shift'. follow (C_step_101_iter (S k') 0 5 (0 >> 0 >> r) ltac:(lia)).
+    simpl (0 + S k')%nat. rewrite Fc_S. change (F 0 5) with 9%nat.
+    pose proof (Fc_ge k' 1 9 ltac:(lia)).
+    follow (C_step_00 (S k') (Fc 1 k' 9) r ltac:(lia)).
+    replace (S (k' + S (k' + S (k' + 0))))%nat with (3 * S k')%nat by lia.
+    rewrite H_3k. simpl pred. finish.
+  Qed.
+
+  Lemma CO_H_3k1 : forall k r, (1 <= k)%nat ->
+    CO (3 * k + 1 + 2) r -->* G0 (H (3 * k + 1)) r.
+  Proof.
+    intros k r Hk. destruct k as [| k']; [lia |].
+    unfold CO. replace (3 * S k' + 1 + 2)%nat with (3 * S (S k'))%nat by lia.
+    rewrite <- pow111.
+    follow (triNOP (S (S k'))).
+    cbn [lpow app Str_app].
+    execM.
+    follow (triMA k').
+    execM.
+    change (1 >> 0 >> 1 >> 1 >> 0 >> 0 >> r) with ([1; 0; 1] *> 1 >> 0 >> 0 >> r).
+    rewrite lpow_shift'. follow (C_step_101_iter (S k') 0 5 (1 >> 0 >> 0 >> r) ltac:(lia)).
+    simpl (0 + S k')%nat. rewrite Fc_S. change (F 0 5) with 9%nat.
+    pose proof (Fc_ge k' 1 9 ltac:(lia)).
+    follow (C_step_1 (S k') (Fc 1 k' 9) (0 >> 0 >> r) ltac:(lia)).
+    pose proof (F_ge (S k') (Fc 1 k' 9) ltac:(lia)).
+    follow (C_step_00 (S k') (F (S k') (Fc 1 k' 9)) r ltac:(lia)).
+    replace (S (k' + S (k' + S (k' + 0)) + 1))%nat with (3 * S k' + 1)%nat by lia.
+    rewrite H_3k1, Fc_last.
+    replace (1 + k')%nat with (S k') by lia. finish.
+  Qed.
+
+  Lemma CO_H_3k2 : forall k r,
+    CO (3 * k + 2 + 2) r -->* G0 (H (3 * k + 2)) r.
+  Proof.
+    intros k r. rewrite H_3k2.
+    unfold CO. replace (3 * k + 2 + 2)%nat with (3 * S k + 1)%nat by lia.
+    rewrite <- (ones_add (3 * S k) 1), <- pow111.
+    follow (triNOP (S k)).
+    cbn [lpow app Str_app].
+    execM.
+    follow (triEF k).
+    execM.
+    rewrite pow111, !one_shift.
+    unfold G0.
+    replace (k + (k + (k + 0)) + 6)%nat with (S (S (S (S (S (S (3 * k)))))))%nat by lia.
+    finish_norm.
+  Qed.
+
+  Lemma CO_H : forall a r, (2 <= a)%nat ->
+    CO (a+2) r -->* G0 (H a) r.
+  Proof.
+    intros a r Ha.
+    pose proof (Nat.div_mod a 3 ltac:(lia)) as Hdm.
+    pose proof (Nat.mod_upper_bound a 3 ltac:(lia)) as Hmb.
+    set (k := (a / 3)%nat) in *. set (rem := (a mod 3)%nat) in *.
+    destruct rem as [| [| [| rem']]]; [| | | lia].
+    - replace a with (3 * k)%nat by lia. apply CO_H_3k; lia.
+    - replace a with (3 * k + 1)%nat by lia. apply CO_H_3k1; lia.
+    - replace a with (3 * k + 2)%nat by lia. apply CO_H_3k2.
+  Qed.
+
+  Lemma G0_H : forall a r, (2 <= a)%nat -> G0 a (1 >> 1 >> r) -->* G0 (H a) (1 >> r).
+  Proof. intros a r Ha. follow (G0_H_B1 a r Ha).
+    replace (a+3)%nat with (S (a+2)) by lia. cbn [lpow app Str_app]. simpl_tape. stepM.
+    pose proof (CO_H a (1 >> r) Ha) as P. unfold CO in P. rewrite <- ones_add in P. exact P. Qed.
+
+  (** Inductive U and Uc reductions *)
+  Lemma G0_U : forall m d a r, (2 <= a)%nat ->
+    G0 a (rl (repeat 1%nat m ++ [S d]) r) -->*
+    G0 (iter d (U m) a) (rl (repeat 1%nat (S m)) r).
+  Proof.
+    induction m as [| m IHm]; intros d.
+    - induction d as [| d IHd]; intros a r Ha.
+      + cbn [repeat app iter]. finish.
+      + cbn [repeat app rl lpow Str_app].
+        follow (G0_H a ([1]^^d *> 0 >> r) Ha).
+        pose proof (H_ge a Ha).
+        follow (IHd (H a) r ltac:(lia)).
+        rewrite iter_S'. finish.
+    - induction d as [| d IHd]; intros a r Ha.
+      + rewrite rep_snoc, app_nil_r. cbn [iter]. finish.
+      + rewrite rl_app. cbn [rl lpow app Str_app].
+        follow (G0_push a m ([1]^^d *> 0 >> r) Ha).
+        rewrite rl_app. cbn [rl].
+        replace (a + 1)%nat with (S a) by lia.
+        change (([1]^^(S a) *> 0 >> 1 >> [1]^^d *> 0 >> r))
+          with (rl [S a] (rl [S d] r)).
+        rewrite <- rl_app.
+        follow (IHm a 7 (rl [S d] r) ltac:(lia)).
+        rewrite <- rl_app.
+        change (iter a (U m) 7) with (U (S m) a).
+        pose proof (U_ge (S m) a Ha).
+        follow (IHd (U (S m) a) r ltac:(lia)).
+        rewrite iter_S'. finish.
+  Qed.
+
+  Lemma G0_Uc : forall n m a r, (2 <= a)%nat ->
+    G0 a (rl (repeat 1%nat m ++ repeat 2%nat n) r) -->*
+    G0 (Uc m n a) (rl (repeat 1%nat (m + n)) r).
+  Proof.
+    induction n as [| n IH]; intros m a r Ha.
+    - rewrite Uc_0, app_nil_r, Nat.add_0_r. finish.
+    - rewrite Uc_S. cbn [repeat].
+      replace (repeat 1%nat m ++ 2%nat :: repeat 2%nat n)
+        with ((repeat 1%nat m ++ [2%nat]) ++ repeat 2%nat n)
+        by (rewrite <- app_assoc; reflexivity).
+      rewrite rl_app.
+      follow (G0_U m 1 a (rl (repeat 2%nat n) r) Ha).
+      rewrite <- rl_app.
+      pose proof (U_ge m a Ha).
+      follow (IH (S m) (U m a) r ltac:(lia)).
+      replace (S m + n)%nat with (m + S n)%nat by lia.
+      finish.
+  Qed.
+
+End R18Engine.
+Lemma Roro_HB0 : forall l r,
+  (0 >> 0 >> l) {{B}}> (0 >> 1 >> r) -[ ref19 ]->* (1 >> 0 >> 0 >> l) {{C}}> (1 >> r).
+Proof. intros l r. execute. Qed.
+
+Lemma Roro_HF1 : forall l x r,
+  (x >> l) {{F}}> (1 >> 1 >> r) -[ ref19 ]->* l {{E}}> (x >> 1 >> 1 >> r).
+Proof. intros l x r. destruct x; execute. Qed.
+
+Lemma Roro_HG0 : forall l r,
+  (0 >> l) {{G}}> (0 >> 0 >> r) -[ ref19 ]->* (1 >> 0 >> l) {{H}}> (0 >> r).
+Proof. intros l r. execute. Qed.
+
+Lemma Roro_HP0 : forall l r,
+  (1 >> l) {{P}}> (0 >> r) -[ ref19 ]->* l {{A}}> (1 >> 0 >> r).
+Proof. intros l r. execute. Qed.
+
+Lemma Roro_HO0 : forall l r,
+  (0 >> 1 >> 1 >> 0 >> l) {{O}}> (0 >> r) -[ ref19 ]->* l {{E}}> (0 >> 1 >> 1 >> 1 >> 0 >> r).
+Proof. intros l r. execute. Qed.
+Local Ltac inst_Roro lem :=
+  eapply lem;
+  try reflexivity;
+  try exact Roro_HB0; try exact Roro_HF1; try exact Roro_HG0; try exact Roro_HP0; try exact Roro_HO0.
+Lemma ref_CO_H : forall a r, (2 <= a)%nat -> CO (a+2) r -[ref19]->* G0 (H a) r.
+Proof. intros; inst_Roro CO_H; assumption. Qed.
+Lemma Roro_G0_exit : forall a m r, (2 <= a)%nat ->
+  G0 a (rl (repeat 1%nat m) (0 >> r)) -[ ref19 ]->* G1 (a + 2 * m + 1) r.
+Proof. intros; inst_Roro G0_exit; assumption. Qed.
+
+Lemma Roro_G0_U : forall m d a r, (2 <= a)%nat ->
+  G0 a (rl (repeat 1%nat m ++ [S d]) r) -[ ref19 ]->*
+  G0 (iter d (U m) a) (rl (repeat 1%nat (S m)) r).
+Proof. intros; inst_Roro G0_U; assumption. Qed.
+
+Lemma Roro_G0_Uc : forall n m a r, (2 <= a)%nat ->
+  G0 a (rl (repeat 1%nat m ++ repeat 2%nat n) r) -[ ref19 ]->*
+  G0 (Uc m n a) (rl (repeat 1%nat (m + n)) r).
+Proof. intros; inst_Roro G0_Uc; assumption. Qed.
+
+Fixpoint lift_side (xs : list Sym) : side :=
+  match xs with
+  | [] => const S0
+  | x :: xs' => x >> lift_side xs'
+  end.
+
+Lemma lift_side_Str_app : forall xs, lift_side xs = xs *> const S0.
+Proof. induction xs; simpl; [reflexivity | rewrite IHxs; reflexivity]. Qed.
+
+Definition ctape : Type := (list Sym * Sym * list Sym)%type.
+
+Definition lift_conf (c : Q * ctape) : Q * tape :=
+  let '(q, (l, s, r)) := c in (q, (lift_side l, s, lift_side r)).
+
+Definition cstep (M : TM) (c : Q * ctape) : option (Q * ctape) :=
+  let '(q, (l, s, r)) := c in
+  match M (q, s) with
+  | None => None
+  | Some (s', TM.L, q') =>
+      match l with
+      | [] => Some (q', ([], S0, s' :: r))
+      | a :: l' => Some (q', (l', a, s' :: r))
+      end
+  | Some (s', TM.R, q') =>
+      match r with
+      | [] => Some (q', (s' :: l, S0, []))
+      | a :: r' => Some (q', (s' :: l, a, r'))
+      end
+  end.
+
+Fixpoint cnstep (M : TM) (n : nat) (c : Q * ctape) : option (Q * ctape) :=
+  match n with
+  | 0%nat => Some c
+  | S n' => match cstep M c with
+            | None => None
+            | Some c' => cnstep M n' c'
+            end
+  end.
+
+Lemma cstep_sound : forall M c c',
+  cstep M c = Some c' -> lift_conf c -[ M ]-> lift_conf c'.
+Proof.
+  intros M [q [[l s] r]] c' H. simpl in H.
+  destruct (M (q, s)) as [[[s' []] q'] |] eqn:E; try discriminate.
+  - destruct l as [| a l']; inversion H; subst; unfold lift_conf; simpl lift_side.
+    + change (q', (const S0, S0, s' >> lift_side r)) with (q', move_left (const S0, s', lift_side r)).
+      apply step_left; exact E.
+    + change (q', (lift_side l', a, s' >> lift_side r)) with (q', move_left (a >> lift_side l', s', lift_side r)).
+      apply step_left; exact E.
+  - destruct r as [| a r']; inversion H; subst; unfold lift_conf; simpl lift_side.
+    + change (q', (s' >> lift_side l, S0, const S0)) with (q', move_right (lift_side l, s', const S0)).
+      apply step_right; exact E.
+    + change (q', (s' >> lift_side l, a, lift_side r')) with (q', move_right (lift_side l, s', a >> lift_side r')).
+      apply step_right; exact E.
+Qed.
+
+Lemma cnstep_sound : forall M n c c',
+  cnstep M n c = Some c' -> lift_conf c -[ M ]->> n / lift_conf c'.
+Proof.
+  intros M n. induction n as [| n IH]; intros c c' H; simpl in H.
+  - inversion H; subst. constructor.
+  - destruct (cstep M c) as [cm |] eqn:Es; try discriminate.
+    econstructor; [apply cstep_sound; exact Es | apply IH; exact H].
+Qed.
+
+Fixpoint all0 (xs : list Sym) : bool :=
+  match xs with
+  | [] => true
+  | S0 :: xs' => all0 xs'
+  | S1 :: _ => false
+  end.
+
+Fixpoint side_eqb (xs ys : list Sym) : bool :=
+  match xs, ys with
+  | [], ys => all0 ys
+  | xs, [] => all0 xs
+  | S0 :: xs', S0 :: ys' => side_eqb xs' ys'
+  | S1 :: xs', S1 :: ys' => side_eqb xs' ys'
+  | _, _ => false
+  end.
+
+Lemma all0_sound : forall xs, all0 xs = true -> lift_side xs = const S0.
+Proof.
+  induction xs as [| [|] xs IH]; intros H; simpl in *; try discriminate.
+  - reflexivity.
+  - rewrite (IH H), <- const_unfold. reflexivity.
+Qed.
+
+Lemma side_eqb_sound : forall xs ys, side_eqb xs ys = true -> lift_side xs = lift_side ys.
+Proof.
+  induction xs as [| x xs IH]; intros [| y ys] H.
+  - reflexivity.
+  - symmetry. apply all0_sound; exact H.
+  - apply all0_sound; destruct x; exact H.
+  - simpl in *. destruct x, y; try discriminate; f_equal; apply IH; exact H.
+Qed.
+
+Definition conf_eqb (c1 c2 : Q * ctape) : bool :=
+  let '(q1, (l1, s1, r1)) := c1 in
+  let '(q2, (l2, s2, r2)) := c2 in
+  andb (andb (andb
+    (if BB182.eqb_q q1 q2 then true else false)
+    (if BB182.eqb_sym s1 s2 then true else false))
+    (side_eqb l1 l2))
+    (side_eqb r1 r2).
+
+Lemma conf_eqb_sound : forall c1 c2, conf_eqb c1 c2 = true -> lift_conf c1 = lift_conf c2.
+Proof.
+  intros [q1 [[l1 s1] r1]] [q2 [[l2 s2] r2]] H. unfold conf_eqb in H.
+  destruct (BB182.eqb_q q1 q2); try discriminate.
+  destruct (BB182.eqb_sym s1 s2); try discriminate.
+  simpl in H.
+  destruct (side_eqb l1 l2) eqn:El; try discriminate.
+  destruct (side_eqb r1 r2) eqn:Er; try discriminate.
+  subst. unfold lift_conf.
+  rewrite (side_eqb_sound l1 l2 El), (side_eqb_sound r1 r2 Er).
+  reflexivity.
+Qed.
+
+Lemma cnstep_target : forall M n c1 c2,
+  match cnstep M n c1 with
+  | Some c' => conf_eqb c' c2
+  | None => false
+  end = true ->
+  lift_conf c1 -[ M ]->> n / lift_conf c2.
+Proof.
+  intros M n c1 c2 H.
+  destruct (cnstep M n c1) as [c' |] eqn:E; try discriminate.
+  rewrite <- (conf_eqb_sound c' c2 H).
+  apply cnstep_sound; exact E.
+Qed.
+
+Fixpoint rl_list (ds : list nat) : list Sym :=
+  match ds with
+  | [] => []
+  | d :: t => [S1]^^d ++ S0 :: rl_list t
+  end.
+
+Lemma lift_rl_list : forall ds, lift_side (rl_list ds) = rl ds (const S0).
+Proof.
+  induction ds as [| d ds IH]; simpl; [reflexivity |].
+  rewrite lift_side_Str_app, Str_app_assoc. simpl.
+  rewrite <- lift_side_Str_app, IH. reflexivity.
+Qed.
+
+Lemma lift_G0_list : forall a ds,
+  lift_side (S0 :: [S1]^^a ++ S0 :: rl_list ds) = 0 >> [1]^^a *> 0 >> rl ds (const 0).
+Proof.
+  intros a ds. cbn [lift_side].
+  rewrite lift_side_Str_app, Str_app_assoc. cbn [Str_app].
+  rewrite <- lift_side_Str_app, lift_rl_list. reflexivity.
+Qed.
+

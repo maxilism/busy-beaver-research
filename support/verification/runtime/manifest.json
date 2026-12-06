@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "description": "Pinned inputs and toolchains for the BB(8)-BB(21) blank-tape runtime verification suite. Original manifest: maxilism, CC BY 4.0.",
+  "toolchains": {
+    "python_min": "3.10",
+    "coq": "8.20.1",
+    "lean_primary": "4.36.0",
+    "lean_bb9": "4.16.0",
+    "libisl_soname": "libisl.so.23"
+  },
+  "git_repos": {
+    "busycoq": {
+      "url": "https://github.com/meithecatte/busycoq.git",
+      "commit": "bd2e36f6aa204eb011742d2ca6c8741102b2e59e",
+      "license": "MIT (with LICENSE-LibTactics for LibTactics.v)",
+      "files": {
+        "verify/LibTactics.v": "9f47da45d2296c3694777d6e67c11bc25ce1c0df0501fbb3f3adec632c431181",
+        "verify/Helper.v": "641c223d68c2a7aafbf1d906298c46e4a7a89fd867e781c78af66ffce529e98f",
+        "verify/TM.v": "71dbd2271eaf728fddf590665845ea0798d6ae0a8143a35ee12ce8346505b4e6",
+        "verify/Compute.v": "e788d956382a6e9a96d082dc6cd59820eca9362938d95359f6e396f6350ecb70",
+        "verify/Flip.v": "8f2bc8ba34b43edf423766b4b8fac2e0006cdba41dc97f9ad022218734ec98f4",
+        "verify/Permute.v": "412256e38eac136af7a322f8acd8fbefb0644f57ce598e5015c39aff3d48b44c",
+        "verify/Individual.v": "4c1a1b2abbe1d73396a71f103fbb1bcf9a5aa9d3f617a505dd276a06d0ef06c4"
+      }
+    },
+    "busybeaver": {
+      "url": "https://github.com/jeff87654/busy-beaver.git",
+      "commit": "830ef24141c48b7e779e4d8a024440ea6e36c26f",
+      "license": "No upstream LICENSE file (read-only pinned input; redistribution not claimed)",
+      "files": {
+        "BB10/verify/multifile/BB10_n1.v": "2731f80df304ac0a487cd58ad05ba8d65a51deee5f59ed0a985a10857b59d68b",
+        "BB10/verify/multifile/BB10_n1_bound.v": "1090e9b6aa1021304733b9eda52d2d9af140303d1ff7980cd6237d2e1384a9dc",
+        "BB10/verify/multifile/BB10_n1_exact.v": "67d8987b4e074365cfacbf8a76574935aeb96da4fabbba8b028c257157ad1a46",
+        "BB10/verify/multifile/BB10_n1_fgh.v": "9fb909d804ca7d9f3d616f4226b5da23e56dd0aa4b92bb2d626d9458eecfb4d8",
+        "BB11/verify_c4/multifile/BB112.v": "bb7c3859ecfce01c9c3ddaff279b39a573e06137abb3ca2e9e15835cad0d409b",
+        "BB11/verify_c4/multifile/Individual112.v": "6ff634ae8bfd2da4ab17dd1f50171beaec5c380db68e88ce1a6a29703c60947c",
+        "BB11/verify_c4/multifile/BB11_C4.v": "db16de23ea11aed8a308fc7652b97d8d04b19529702c9cd44b4502018baaa96c",
+        "BB11/verify_c4/multifile/BB11_C4_bound.v": "1bcdfdc36cf23faa9c5ca5bd6569719d1667ed8e9a35f363c571e76cc2bd1c4f",
+        "BB12/verify_p12/multifile/BB12_P12.v": "b0577f0858aa7ba74a2683c244a0ddc9905a3b74d16e51f9819391c713fb8232",
+        "BB14/verify_m14_fw3x4/multifile/BB142.v": "5ae850fb3f49855f08c9ea69a6321cef290f30f036868dad1bec44a2becd6248",
+        "BB14/verify_m14_fw3x4/multifile/Individual142.v": "ca03399b987fc6a0201c158577e324e3767ade5f700e6267a05c911b1dfa1701",
+        "BB14/verify_m14_fw3x4/multifile/BB14_M14_fw3x4.v": "dcc4514cf5a7516804434a43f9bca6dbb9fbefa45c30133da04db385edc1d1f1",
+        "BB15/verify/multifile/BB15_J15_fw13.v": "37c869ee26a2c04fdab436a474472f3d70cd30154cb3905340358dc4056cd6a3",
+        "BB17/verify_j17/multifile/JZ_UB.v": "e4328e780a4a7883716d72e24173a248addf079b95aa2025a62aeb9e849edbc7",
+        "BB17/verify_j17/multifile/BB16_J16_w2.v": "7e1d6b442af925febb313b516bac906a3911928af73c19158965bfe95e754024",
+        "BB17/verify_j17/multifile/BB17_J17_w2_champ.v": "45bd9604a1a164eba393553bbde75b44e88a1423181378178e35f2ec419a9970",
+        "BB17/verify_j17/multifile/BB162.v": "5e1e055da2c4fa6298efc68a9ea64af109e87d2fba62089a95859706e057990c",
+        "BB17/verify_j17/multifile/Individual162.v": "b07009a0e9e94453f2541a767e249b30de738a5c8dad6b813a7a6daef474264a",
+        "BB17/verify_j17/multifile/BB172.v": "d318e992e66217a579ac4ca3bdb306dd234eb523a398d1a72d10aa5d9873723c",
+        "BB17/verify_j17/multifile/Individual172.v": "be954b9a82621af07a7700d9ad7143b1f8d6142e819dc2a7f973e301d19aefaf"
+      }
+    },
+    "bb9_p6": {
+      "url": "https://github.com/Teruhashisama/bb9-gt-g64-lean.git",
+      "commit": "a32b0465719aa6b3d1610cf245425b0ecc90d2a8",
+      "license": "MIT",
+      "files": {
+        "lean4/BB9/TM.lean": "94381506b4d92d6959554aea3c9b0d69ee18263b2b1d4a4d13bb2d2da0ed9913",
+        "lean4/BB9/Bound.lean": "23678f726229f53a1c9f134d594bccb667dd711035936e9b09238a0d5ab4ca0e",
+        "lean4/BB9/Arith3Adic.lean": "13baa49f309fa7dccc366b56f9651f4d1a9166cb9b45fda849ffe74da0b0efb7",
+        "lean4/BB9/CoreRules.lean": "99dbcb4fc93a85633a4cb75d23f13096111f5ae543394ad6753a5026b807d7f7",
+        "lean4/BB9/GadgetRules.lean": "f9b94055145fb36c622e71418c25943666bd162f019bfc0adb75860c66ae7922",
+        "lean4/BB9/Main.lean": "e446f7928cc8a3ae4d961c52683854b94a3252b9f9b0c24f3a8f337e788b21e5"
+      }
+    },
+    "hzy": {
+      "url": "https://github.com/hzyhhzy/busy-beaver-results.git",
+      "commit": "e003bff313bb43732f23c32fc07896c8fc6106b6",
+      "license": "No upstream LICENSE file (read-only pinned reference; redistribution not claimed)",
+      "files": {
+        "bb20/root-20.bbchallenge.txt": "1a49428ceb5d974e84aa5f96d7306a9df9a4cc3db7c6ff8cfd58b810f4d3e437",
+        "bb20/README.md": "d0bbfddda8821352d2f7508db24475416f3319936dda714c2fe89828212f1955",
+        "bb20/README.zh-CN.md": "ddebac25fb71759f140578b5705ef08fb8221107df33c8f3498923f450260046",
+        "bb20/forest.zh-CN.md": "13da543714881e7ca63d625be6b6f986b6b95dd5da65847894a84ac1449f6820",
+        "bb21/relay-21.bbchallenge.txt": "f199bd5286e10761ab091cf49031af4cbe2bc81f05b7b1e50b95dfce7691d6c2",
+        "bb21/README.md": "f61261cedcd2b3ab328c8b2d026847edabdda3476d4bee7d793c802d0496364d",
+        "bb21/README.zh-CN.md": "5a56509830af450289e5a19d51ac8f9dc9995ebe7544f865f7ab44e4b7a2f680"
+      }
+    }
+  },
+  "wiki_snapshots": {
+    "champions_12384": {
+      "revision": 12384,
+      "permalink": "https://wiki.bbchallenge.org/wiki/Special:PermanentLink/12384",
+      "api_url": "https://wiki.bbchallenge.org/w/api.php?action=query&revids=12384&prop=revisions&rvprop=content&rvslots=main&format=json",
+      "filename": "champions-12384.txt",
+      "sha256": "97250737e2d85a493e0bad3815dffb73d7afee95aaab88fed15edbdb2291fd19"
+    }
+  },
+  "repo_pins": {
+    "support/verification/bb-x-2/ten-parity/BlankRun.v": "310d912c392fa24e0e3ba8df4778a663434dc4454d36f172e67cd55ec2003b2e",
+    "support/verification/bb-x-2/w2/proof/Joined15.v": "5f22aeaa864bb5cfefc20820531b5f8e5380cb859db576410f5bdc20aca148e7",
+    "support/verification/bb-x-2/g45/cert/Residue.v": "134818bcd3086e2fd793d6cd167b503f75960bca710b9ec9d09bdfe20e4dc366",
+    "support/verification/bb-x-2/g45/cert/Physical.v": "fdf516f0ab0000795f56e9937885e95da3abbea99d52daed1eff528fd2ef051b",
+    "support/verification/bb-x-2/g45/comparisons/PredecessorOrder.v": "1dbfd707d8151903c086126754dab4f3cf8325ebbed7651ca5b1059630b0c27e",
+    "support/verification/runtime/bb9/R4Activity.lean": "e90a2787e959a820622c5817c3f6a757cf08ebeb348e9002e3135f959c1c170d",
+    "support/verification/runtime/bb11/BB11_C4D.v": "a5c8c49ef5d9dd6bdd71f639f617f4c087ac59eff44f48eec09c8056be5a2aec",
+    "support/verification/runtime/bb11/coq820.patch": "599725a27e698b58bff290811f4fca5c472e9146d52d8442f1e55f7d846999d3"
+  }
+}

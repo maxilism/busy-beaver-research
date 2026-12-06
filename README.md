@@ -77,6 +77,10 @@ The [results](results/) use BB(n,k) for n states and k symbols, or BB(n) for bin
 - **16 and 17 states:** G45Q16 leaves more ones than `J16_w2`, `J17_champ`, G6 and G12. G45Q17 leaves at least four more ones than G45Q16. [Note](results/bb-x-2/g45.pdf) · [Coq proof](support/verification/bb-x-2/g45/)
 - **18 states:** R4-5D leaves more ones than roromachine14 and R18c. Its `0RB` twin leaves the same count in one more step. [Note](results/bb-x-2/r4-5d.pdf) · [Coq proof](support/verification/bb-x-2/r4-5d/)
 
+## Blank-tape move counts (BB(8)–BB(21))
+
+Separate from the productivity (`Σ`) comparisons above, [Blank-tape move counts for binary machines](results/runtime/move-counts.pdf) collects 13 pairwise first-halt runtime comparisons (sizes 8–12 and 14–21, counting the final write and move once, against [Champions revision 12384](https://wiki.bbchallenge.org/wiki/Special:PermanentLink/12384)). [Claim/evidence table and portable verifiers](support/verification/runtime/) · [A-start machine list](support/verification/runtime/runtime-rows.tsv)
+
 ## Machine families
 
 | Paper | Result |

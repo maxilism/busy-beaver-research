@@ -1,0 +1,68 @@
+--- a/BB11_C4D.v
++++ b/BB11_C4D.v
+@@ -531,7 +531,7 @@
+   rewrite iter3_Zs_eq, Zs_unfold. cbn [fst].
+   pose proof (snd_iter3_ge_W729 (W 548 38) W548_38_ge_1091) as H.
+   generalize (W 729 (W 548 38)) (W (549 + W 548 38 / 2) (W 548 1)) H.
+-  intros w v Hv. mods; lia.
++  intros w v Hv. clear H. generalize (W 548 38 / 2). intros z. mods; lia.
+ Qed.
+ 
+ Lemma fst_iter4_le_365 : fst (iter 4 Zs (1, 3)) <= fst nT3_D.
+@@ -761,7 +761,7 @@
+ Lemma M1_k_lt : fst nQ1 / 2 + 1 < fst nQ1_D / 2 + 1.
+ Proof.
+   destruct fst_nQ1_lt_D as [H _].
+-  generalize (fst nQ1) (fst nQ1_D) H. intros a b Hab. mods; lia.
++  generalize (fst nQ1) (fst nQ1_D) H. intros a b Hab. clear H. mods; lia.
+ Qed.
+ 
+ Lemma Zs_snd_4x : forall x, 1 <= fst x -> 3 <= snd x -> 4 * snd x + 16 <= snd (Zs x).
+@@ -806,7 +806,7 @@
+ Lemma nc2_A_lt_D : nc2 + 2 <= nc2_D.
+ Proof.
+   destruct nM1_A_lt_D as [_ H].
+-  generalize (snd nM1) (snd nM1_D) H. intros a b Hab. mods; lia.
++  generalize (snd nM1) (snd nM1_D) H. intros a b Hab. clear H. mods; lia.
+ Qed.
+ 
+ Lemma ns2_A_le_D : ns2 <= ns2_D.
+@@ -814,7 +814,7 @@
+   destruct nM1_A_lt_D as [H1 _].
+   destruct fst_nQ1_lt_D as [_ H2].
+   generalize (fst nM1) (fst nM1_D) (snd nQ1) (snd nQ1_D) H1 H2.
+-  intros a b c d H1' H2'. mods; lia.
++  intros a b c d H1' H2'. clear H1 H2. mods; lia.
+ Qed.
+ 
+ Lemma nT4_A_le_D : le2 (fst nT4, snd nT4 + 2) (fst nT4_D, snd nT4_D + 2).
+@@ -1669,11 +1669,14 @@
+   rewrite fst_pair in HT3f. rewrite snd_pair in HT3s.
+   pose proof (iter_Zs_fst_2t ns2 ns2_A_pos) as Hns2.
+   pose proof (iter_Zs_fst_2t (fst nQ1 / 2 + 1) ltac:(lia)) as HnM1.
+-  assert (HQ1f : (fst nQ1 <= 4 * fst nT4)%nat) by (mods; lia).
+-  assert (HQ1s : (snd nQ1 <= 4 * fst nT4)%nat) by (mods; lia).
++  assert (split_budget : forall a b m e : nat,
++    2*(a/2+1)+1 <= m -> 2*((m+b/2+1)/2)+1 <= e -> a <= 4*e /\ b <= 4*e).
++  { clear. intros. mods; lia. }
++  destruct (split_budget _ _ _ _ HnM1 Hns2) as [HQ1f HQ1s].
+   assert (Hna1 : (na1 <= fst nQ1)%nat) by lia.
+   assert (Hnc2 : (nc2 <= fst nFIN)%nat) by lia.
+-  assert (HW5 : (W 5 (W 2 4) <= 4 * na1 + 3)%nat) by (mods; lia).
++  assert (four_div : forall w:nat, w <= 4*(w/4)+3) by (clear; intros; mods; lia).
++  pose proof (four_div (W 5 (W 2 4))) as HW5.
+   assert (HsT3 : (snd nT3 <= snd nQ1)%nat) by lia.
+   exact (C4A_arith_bound
+            (W 5 (W 2 4)) (na1 + snd nT3 + 10) (fst nQ1 + snd nQ1)
+@@ -1793,7 +1796,10 @@
+   destruct (iter_Rnd_okR na1 (fst nT3, snd nT3 + 2) (okR_from_Zs 3 ltac:(lia))) as [_ [HQ _]].
+   rewrite fst_pair in HQ.
+   pose proof (iter_Zs_fst_2t (fst nQ1 / 2 + 1) ltac:(lia)) as HM.
+-  assert (Hns2_2 : 2 <= ns2) by (mods; lia).
++  assert (boot_arith : forall x y z a b m : nat,
++     x+550<=z -> z+a<=b -> 2*(b/2+1)+1<=m -> 2<=(m+y/2+1)/2).
++  { clear. intros. mods; lia. }
++  pose proof (boot_arith _ (snd nQ1) _ _ _ _ Ht3 HQ HM) as Hns2_2.
+   destruct (Z_any ns2 Hns2_2) as [_ [HT4 _]].
+   lia.
+ Qed.

@@ -28,6 +28,12 @@ paper.tex
 .lia.cache
 .nia.cache
 
+# Lean builds; publish the .lean inputs, not compiled objects.
+*.olean
+*.ilean
+*.trace
+.lake/
+
 # Local verification transcripts and worker metadata.
 events.jsonl
 receipt.json

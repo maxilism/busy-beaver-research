@@ -84,3 +84,14 @@ For the tape-restoring detours, each manifest records the seven-state table and 
 The [proof bundle](../verification/families/two-state-halting-times/proof-bundle.zip) contains the rational certificates and the partition of all 4,096 tables. The [independent replay](../verification/families/two-state-halting-times/independent-replay.zip) reconstructs the partition and checks the time bounds. Extract the archives into **separate** directories: each has its own `two-state/` directory.
 
 In the proof bundle’s `two-state/` directory, run `python3 marked-replay.py`, `python3 six-edge-prefix.py`, `python3 coverage.py` and `python3 small-corollary.py`. In the independent archive’s `two-state/` directory, run `python3 all-replay.py`. The [paper](../../results/families/two-state-halting-times.pdf) gives the archive digests and explains how the finite checks give bounds for arbitrary input width.
+
+## Blank-tape move counts (BB(8)–BB(21))
+
+The [runtime verification suite](../verification/runtime/) checks all 13 pairwise first-halt move-count comparisons (sizes 8–12 and 14–21) using a two-step fetch-then-offline-replay workflow with pinned upstream commits and toolchains (Coq 8.20.1, Lean 4.36.0 and 4.16.0, Python 3.10+, and `libisl.so.23`):
+
+```sh
+python3 -IB support/verification/runtime/verify.py fetch --cache /path/to/runtime-cache
+python3 -IB support/verification/runtime/verify.py all --cache /path/to/runtime-cache
+```
+
+See the [runtime claim/evidence table](../verification/runtime/README.md) for per-size commands and evidence classifications.
