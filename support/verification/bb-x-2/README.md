@@ -12,4 +12,10 @@
 | 22 | [V1Z-P4 (`W16_BB22_V1Z_P4`)](../../markdown/v1z-p4.md) | [V1Z-P4 verifier](v1z-p4/) |
 | 23 | [EPS0P1 (`W16_BB23_EPS0P1`)](../../markdown/eps0p1.md) | [EPS0P1 verifier](eps0p1/) |
 | 25, 26, 28, 29, 31, and 32 | [LPrSS self-reflection (`LPRSS25_F2`–`LPRSS32_F4`)](lprss-reflect-25-32/PROOF.md) | [Lean 4.36.0 + Python verifier](lprss-reflect-25-32/) |
+| 32 and 33 | [ULPRSS (`ULPRSS32_F4`, `ULPRSS33_F8`)](../../markdown/ulprss-32-33.md) | [ULPRSS verifier](ulprss-32-33/) |
 | 42 | [Destructive-`#` Buchholz / PSS (`BB42_BHO_TNF`)](bho-42/PROOF.md) | [Lean 4.36.0 + Python verifier](bho-42/) |
+| 40, 41, and 42 | [BPSS_NOPOP (`BB40`–`BB42`)](../../markdown/bpss-40-42.md) | [BPSS_NOPOP verifier](bpss-40-42/) |
+| 43, 44, and 47 | [TON_OMEGA (`BB43`, `BB44`, `BB47`)](../../markdown/ton-omega-43-47.md) | [Lean 4.36.0 + Python verifier](ton-omega-43-47/) |
+| 65, 66, 80, and 104 | [Unary-Label Buchholz Hydras (`UBH65`–`UBH104`)](../../markdown/ubh-65-104.md) | [UBH verifier](ubh-65-104/) |
+| 110 and 111 | [Extended Buchholz Ordinal (`EBO-TRIM`)](../../markdown/ebo-trim-110-111.md) | [Lean 4.36.0 + Python verifier](ebo-trim-110-111/) |
+| 359, 381, and 385 | [System $F_\omega$, System $F_4$, and CoC on 54-state $\Delta_2$](../../markdown/delta2-fw-359-385.md) | [Delta2-FW verifier](delta2-fw-359-385/) |
