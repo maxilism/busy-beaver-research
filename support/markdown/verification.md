@@ -93,6 +93,12 @@ The [BB(25, 26, 28, 29, 31, 32) LPrSS self-reflection package](../verification/b
 (cd support/verification/bb-x-2/lprss-reflect-25-32 && ./verify.sh)
 ```
 
+The [BB(42) Buchholz / Pair-Sequence package](../verification/bb-x-2/bho-42/) checks the canonical `1RB`-TNF table (`BB42_BHO_TNF`), 38-state core embedding and dead-slot `E1` exclusion, 51-window and 43-fused-window mirrored bisimulation, framed halt lifting ($\Sigma \ge 2(\#_{\text{pre}} + 1)$), blank-tape boot (`step 495 -> 496` exit, `step 508` Turn 0 = $\psi_0(\Omega_1 \uparrow\uparrow 5)$), strict `0..41` TNF visitation (`step 944`), and Turn 1 / Turn 36 (`fuel = 10`) milestones in a single self-contained Lean 4.36.0 file (`95/95` audited theorems, zero external imports) alongside a standard-library Python verifier (through Turn 300, sorted-`OT` closure, and 23 literal binary halts):
+
+```sh
+python3 -IB support/verification/bb-x-2/bho-42/verify.py
+```
+
 ## One-sided two-state machines
 
 The [proof bundle](../verification/families/two-state-halting-times/proof-bundle.zip) contains the rational certificates and the partition of all 4,096 tables. The [independent replay](../verification/families/two-state-halting-times/independent-replay.zip) reconstructs the partition and checks the time bounds. Extract the archives into **separate** directories: each has its own `two-state/` directory.

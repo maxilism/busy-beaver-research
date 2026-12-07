@@ -9,3 +9,4 @@
 | 18 | [R4-5D](../../../results/bb-x-2/r4-5d.pdf) | [R4-5D verifier](r4-5d/) |
 | 22 and 23 | [Hydra reflection (`M22_NAT_TNF`, `M23_F3_TNF`)](hydra-22-23/PROOF.md) | [Lean 4.36.0 + Python verifier](hydra-22-23/) |
 | 25, 26, 28, 29, 31, and 32 | [LPrSS self-reflection (`LPRSS25_F2`–`LPRSS32_F4`)](lprss-reflect-25-32/PROOF.md) | [Lean 4.36.0 + Python verifier](lprss-reflect-25-32/) |
+| 42 | [Destructive-`#` Buchholz / PSS (`BB42_BHO_TNF`)](bho-42/PROOF.md) | [Lean 4.36.0 + Python verifier](bho-42/) |
