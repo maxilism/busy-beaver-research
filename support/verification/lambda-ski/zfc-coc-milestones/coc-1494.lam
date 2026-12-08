@@ -10,9 +10,9 @@
 -- substitution. r is the preceding stage and G folds the local context.
 -- The final callback counts the leaves of each emitted subject.
 
-let two = \f x. f (f x) in
+let two = \f.\x. f (f x) in
 two two two two
-  (\D f.
+  (\D.\f.
     let Y =
       \f.
         let x = \x. f (x x) in
@@ -21,33 +21,33 @@ two two two two
       (let eq =
         Y
           (let eq_nat =
-            Y (\e a b. a (\ap. b (e ap) (\x y. y)) (b (\_ x y. y) (\x y. x))) in
-          \e x y.
-            x (\k1. y (eq_nat k1) (\_ _ _ p q. q))
-              (\a1 b1 g1.
-                y (\_ p q. q)
-                  (\a2 b2 g2.
-                    eq_nat g1 g2 (e a1 a2 (e b1 b2) (\p q. q)) (\p q. q)))) in
-      let V = \n l nd. l (\s z. s (\s z. s n)) in
-      let vs = \j. V (\s z. s j) in
+            Y (\e.\a.\b. a (\ap. b (e ap) (\x.\y. y)) (b (\_.\x.\y. y) (\x.\y. x))) in
+          \e.\x.\y.
+            x (\k1. y (eq_nat k1) (\_.\_.\_.\p.\q. q))
+              (\a1.\b1.\g1.
+                y (\_.\p.\q. q)
+                  (\a2.\b2.\g2.
+                    eq_nat g1 g2 (e a1 a2 (e b1 b2) (\p.\q. q)) (\p.\q. q)))) in
+      let V = \n.\l.\nd. l (\s.\z. s (\s.\z. s n)) in
+      let vs = \j. V (\s.\z. s j) in
       let h =
         Y
-          (\h f.
-            let h_lift = h (\n. n (\m. h vs (f m)) (V (\s z. z))) in
+          (\h.\f.
+            let h_lift = h (\n. n (\m. h vs (f m)) (V (\s.\z. z))) in
             \t.
               t (\k. k (\k1. k1 f t) t)
                 (let hf = h f in
                 \a.
                   let ra = hf a in
-                  \b g.
-                    g (\_ l nd. nd ra (h_lift b) g)
+                  \b.\g.
+                    g (\_.\l.\nd. nd ra (h_lift b) g)
                       (let rb = hf b in
                       (let beta_red = h (\n. n V rb) in
                       \mk.
                         ra (\_. mk)
-                          (\_ fy fg. fg (\g1. g1 (\_. mk) (beta_red fy)) mk))
-                        (\l nd. nd ra rb (\s z. z))))) in
-      \r G c.
+                          (\_.\fy.\fg. fg (\g1. g1 (\_. mk) (beta_red fy)) mk))
+                        (\l.\nd. nd ra rb (\s.\z. z))))) in
+      \r.\G.\c.
         let lp =
           r G
             (\t1.
@@ -55,26 +55,26 @@ two two two two
                 let do_ext =
                   r
                     (let sh = h vs in
-                    \c2 w2.
-                      c2 (V (\s z. z)) (sh t1) (G (\v Tv. c2 (sh v) (sh Tv)) w2))
-                    (let P1 = \x l nd. nd t1 x (\s z. s (\s z. s (\s z. z))) in
-                    \t2 T2.
+                    \c2.\w2.
+                      c2 (V (\s.\z. z)) (sh t1) (G (\v.\Tv. c2 (sh v) (sh Tv)) w2))
+                    (let P1 = \x.\l.\nd. nd t1 x (\s.\z. s (\s.\z. s (\s.\z. z))) in
+                    \t2.\T2.
                       (let pi = c (P1 t2) T2 in
                       \lm.
                         T2 (\k2. k2 (\k21. k21 (\_. lm) (\q. pi (lm q))) pi)
-                          (\_ _ _. lm))
-                        (c (\l nd. nd t1 t2 (\s z. s (\s z. z))) (P1 T2))) in
-                \k. k (\k1. k1 (\_ x. x) do_ext) do_ext in
-              \on T1. T1 ol on)
-                (\A B.
+                          (\_.\_.\_. lm))
+                        (c (\l.\nd. nd t1 t2 (\s.\z. s (\s.\z. z))) (P1 T2))) in
+                \k. k (\k1. k1 (\_.\x. x) do_ext) do_ext in
+              \on.\T1. T1 ol on)
+                (\A.\B.
                   let do_app =
                     r G
-                      (\u Tu.
+                      (\u.\Tu.
                         eq A Tu
-                          (c (h V (\l nd. nd t1 u (\s z. z))) (h (\m. m V u) B))
+                          (c (h V (\l.\nd. nd t1 u (\s.\z. z))) (h (\m. m V u) B))
                           (\x. x)) in
                   \g. g (\g1. g1 (\_. do_app) (\x. x)) (\x. x))) in
         \w.
-          (let box = \l nd. l (\s z. z) in
-          c (\l nd. l box) box) (G c (lp w))) (\_ _ w. w) (\_ w. w)
-      (\t _. Y (\s u. u (\_. f) (\a b _ z. s a (s b z))) t)) two
+          (let box = \l.\nd. l (\s.\z. z) in
+          c (\l.\nd. l box) box) (G c (lp w))) (\_.\_.\w. w) (\_.\w. w)
+      (\t.\_. Y (\s.\u. u (\_. f) (\a.\b.\_.\z. s a (s b z))) t)) two

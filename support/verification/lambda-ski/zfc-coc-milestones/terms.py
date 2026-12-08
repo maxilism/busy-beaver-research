@@ -41,7 +41,7 @@ def encode(term):
 
 
 def named(text):
-    """Parse lambda, let, application, parentheses and line comments."""
+    """Parse the explicitly dotted, nonrecursive-let subset used by the listing."""
     lexer = re.compile(r"--[^\n]*|[\\().=]|[a-zA-Z_][a-zA-Z_0-9']*|\s+")
     tokens = []
     pos = 0
@@ -83,14 +83,9 @@ def named(text):
     def expr():
         if peek() == "\\":
             take("\\")
-            names = [identifier()]
-            while peek() != ".":
-                names.append(identifier())
+            name = identifier()
             take(".")
-            term = expr()
-            for name in reversed(names):
-                term = ("l", name, term)
-            return term
+            return ("l", name, expr())
         if peek() == "let":
             take("let")
             name = identifier()
@@ -100,8 +95,6 @@ def named(text):
             return ("a", ("l", name, expr()), value)
         term = atom()
         while peek() not in (None, ")", "in"):
-            if peek() in ("\\", "let"):
-                return ("a", term, expr())
             term = ("a", term, atom())
         return term
 

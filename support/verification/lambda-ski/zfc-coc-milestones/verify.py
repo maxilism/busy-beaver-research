@@ -1,5 +1,7 @@
 """Reproduce the nine closed witnesses from the published source and local beta joins."""
 import hashlib
+import os
+import subprocess
 import json
 from pathlib import Path
 import sys
@@ -24,8 +26,8 @@ SEED_PINS = {
     663: "d454f0c26ff5313c2cc5bfe549acc561242f6ae15b3316c42aea2536ca005257",
 }
 ZERO = ("v", 0)
-TWO = lower(named(r"\f x. f (f x)"))
-RANK = lower(named(r"\r n. n (\p x. x (r p) x) (\x. x x)"))
+TWO = lower(named(r"\f.\x. f (f x)"))
+RANK = lower(named(r"\r.\n. n (\p.\x. x (r p) x) (\x. x x)"))
 
 
 def sha(text):
@@ -80,7 +82,7 @@ def witness(name, reconstructed, count):
 def coc(sources, certificates):
     original = parse_bits(sources["coc_worker"])
     assert len(encode(original)) == 1472
-    clock = lower(named(r"let c = \f x. f (f x) in c c (\n. n (\x. x x) n) c"))
+    clock = lower(named(r"let c = \f.\x. f (f x) in c c (\n. n (\x. x x) n) c"))
     boosted = app(clock, original, TWO)
     assert sha(encode(boosted)) == "83a15679b02e3ac22896ef9b768df754a454fe9ef58b2f041798c2dd345c2dad"
 
@@ -101,6 +103,11 @@ def coc(sources, certificates):
         if size == 1494:
             listing = lower(named((HERE / "coc-1494.lam").read_text("ascii")))
             assert encode(listing) == encode(compact)
+            if compiler := os.environ.get("BLC"):
+                output = subprocess.check_output([compiler, "blc", str(HERE / "coc-1494.lam")])
+                if output != encode(listing).encode("ascii"):
+                    raise ValueError("Tromp compiler output differs from coc-1494.blc")
+                print("Tromp compiler matched all 1,494 bits.")
             worker = compact[1][1][1][2]
             assert len(encode(worker)) == 1454
             assert compact == app(("l", app(chain, worker, ZERO)), TWO)
@@ -115,7 +122,7 @@ def zfc(sources, certificates, loader):
     definitions = {name: sexpr(expr) for name, expr in
                    (line.split(" = ", 1) for line in text.splitlines() if line)}
     fixed = lower(definitions["Y"])
-    walk = lower(named(r"\w n. n w (\x. x)"))
+    walk = lower(named(r"\w.\n. n w (\x. x)"))
     zero = lower(definitions["zero"])
     one = ("l", ("l", app(("v", 1), zero)))
     for states, plain, rank in ((661, "zfc-4911", "zfc-4975"), (663, "zfc-4927", "zfc-4991")):

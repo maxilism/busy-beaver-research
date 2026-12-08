@@ -13,31 +13,31 @@ Each `.blc` file uses Tromp's standard one-based binary lambda calculus. An abst
 
 ## Exact construction and bit breakdown
 
-The named listing [coc-1508.lam](coc-1508.lam) uses standard curried abstraction `\x y. e`, left-associated application `e1 e2`, and `let x = e1 in e2` as literal syntactic sugar for `(\x. e2) e1` (adding 4 BLC bits for `01 00`). No macro expansion or β-simplification occurs between `coc-1508.lam` and `coc-1508.blc`.
+The named listing [coc-1508.lam](coc-1508.lam) uses standard curried abstraction `\x.\y. e`, left-associated application `e1 e2`, and `let x = e1 in e2` as literal syntactic sugar for `(\x. e2) e1` (adding 4 BLC bits for `01 00`). No macro expansion or β-simplification occurs between `coc-1508.lam` and `coc-1508.blc`.
 
 The shared 1,472-bit worker `worker` maps a Church numeral $`C_n = \lambda f\,x.\,f^n(x)`$ to $`C_{\delta(n)}`$. Inside the worker, booleans, naturals, and Calculus of Constructions (CoC) syntax use Scott encodings, and typing contexts use right folds.
 
 | Object | Scott / fold encoding | Notes |
 |---|---|---|
-| Booleans | `true = \x y. x`, `false = \x y. y` | Used by `eq` for branch selection |
-| Naturals | `0 = \s z. z`, `S n = \s z. s n` | Used for leaf indices and node tags |
-| CoC leaf | `Leaf k = \l nd. l k` | `k = 0` is $\Box$, `k = 1` is $\star$, `k = n + 2` is de Bruijn `Var n` |
-| CoC node | `Node a b g = \l nd. nd a b g` | `g = 0` is `App`, `g = 1` is `Lam`, `g = 2` is `Pi` |
-| Context $\Gamma$ | `\c w. c v1 T1 (... (c vk Tk w))` | Right fold over `(term, type)` pairs |
+| Booleans | `true = \x.\y. x`, `false = \x.\y. y` | Used by `eq` for branch selection |
+| Naturals | `0 = \s.\z. z`, `S n = \s.\z. s n` | Used for leaf indices and node tags |
+| CoC leaf | `Leaf k = \l.\nd. l k` | `k = 0` is $\Box$, `k = 1` is $\star$, `k = n + 2` is de Bruijn `Var n` |
+| CoC node | `Node a b g = \l.\nd. nd a b g` | `g = 0` is `App`, `g = 1` is `Lam`, `g = 2` is `Pi` |
+| Context $\Gamma$ | `\c.\w. c v1 T1 (... (c vk Tk w))` | Right fold over `(term, type)` pairs |
 
-Two local bit savings explain the 1,472-bit worker size relative to the 1,513-bit reference [coc-source.json](../../bb-x-2/diagonal-milestones/coc-source.json). First, `Y` uses Tromp's 25-bit fixed-point combinator `\f. (\x. x x) (\x. f (x x))` in place of Curry's 30-bit form. Second, the shifted-variable constructor `vs = \j. V (S j)` is hoisted once above hereditary substitution `h` and shared with context shifting `sh = h vs`, while `h` hoists `h_lift` and `hf` and `derive` reuses the fact that `Leaf 0` ($\Box$) and Scott `1` are α-identical (`\l nd. l (\s z. z)`), writing `Star` as `Leaf box`.
+Two local bit savings explain the 1,472-bit worker size relative to the 1,513-bit reference [coc-source.json](../../bb-x-2/diagonal-milestones/coc-source.json). First, `Y` uses Tromp's 25-bit fixed-point combinator `\f. (\x. x x) (\x. f (x x))` in place of Curry's 30-bit form. Second, the shifted-variable constructor `vs = \j. V (S j)` is hoisted once above hereditary substitution `h` and shared with context shifting `sh = h vs`, while `h` hoists `h_lift` and `hf` and `derive` reuses the fact that `Leaf 0` ($\Box$) and Scott `1` are α-identical (`\l.\nd. l (\s.\z. z)`), writing `Star` as `Leaf box`.
 
 | Component in `coc-1508.lam` | Role | BLC bits |
 |---|---|---:|
-| Outer driver | `let two = \f x. f (f x) in two two two worker two` (`C_2` = 16, framing = 20) | 36 |
+| Outer driver | `let two = \f.\x. f (f x) in two two two worker two` (`C_2` = 16, framing = 20) | 36 |
 | `Y` | `\f. (\x. x x) (\x. f (x x))` (Tromp fixed-point combinator) | 25 |
 | `eq` | `eq_nat` (64) + `eq_term` (170) + `let` (4) | 238 |
-| `V` | `\n l nd. l (S (S n))` (variable leaf constructor) | 37 |
+| `V` | `\n.\l.\nd. l (S (S n))` (variable leaf constructor) | 37 |
 | `vs` | `\j. V (S j)` (hoisted shifted-variable constructor) | 20 |
 | `h` | Hereditary normalizing substitution `h f t` (matches `c_hsub`) | 342 |
-| `derive` | Strict CoC stage step `\r G c. ...` (axiom, context, `Pi`, `Lam`, `App`) | 684 |
-| `leaves` | `\t _. Y (\s u. u (\_. f) (\a b _ z. s a (s b z))) t` (leaf counter) | 77 |
-| Worker framing and constants | `let Y` (4), `\D f.` (4), 4 apps (8), `D` (3), `r0` (8), `empty_ctx` (6), 4 `let`s (16) | 49 |
+| `derive` | Strict CoC stage step `\r.\G.\c. ...` (axiom, context, `Pi`, `Lam`, `App`) | 684 |
+| `leaves` | `\t.\_. Y (\s.\u. u (\_. f) (\a.\b.\_.\z. s a (s b z))) t` (leaf counter) | 77 |
+| Worker framing and constants | `let Y` (4), `\D.\f.` (4), 4 apps (8), `D` (3), `r0` (8), `empty_ctx` (6), 4 `let`s (16) | 49 |
 | **Total `coc-1508.blc`** | **Exact bit-for-bit match** (`36 + 1,472`) | **1,508** |
 
 For `coc-1508.blc`, beta reduction of the outer driver with `worker` held inert gives $`C_2\,C_2\,C_2\,\text{worker}\,C_2 =_\beta C_4\,C_2\,\text{worker}\,C_2 =_\beta C_{16}\,\text{worker}\,C_2 =_\beta \text{worker}^{16}(C_2)`$. For `coc-1542.blc`, the term is `(clock worker) C_2`, where `clock = (\c. c c (\n. n (\a. a a) n) c) C_2` costs 50 bits, the two outer applications cost 4 bits, and the trailing `C_2` costs 16 bits (`70 + 1,472 = 1,542` bits). Setting $u(a)=a^a$ and $g(n)=u^n(n)$, the clock reduces to $`F^4(C_2) =_\beta C_B`$ with $B = g^4(2)$.
@@ -87,5 +87,7 @@ To run both the standalone `.lam` checker and the cross-package consistency chec
 ```sh
 sh verify.sh
 ```
+
+To compile the named listing with John Tromp’s tool, run `blc blc coc-1508.lam`. With `blc` on your path, `BLC=blc sh verify.sh` also compares its output against all 1,508 archived bits. [Tested AIT revision](https://github.com/tromp/AIT/tree/c134cf1a737b4711ea515e2500d9bcac54ea5d3e)
 
 © 2026 maxilism. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -2,6 +2,8 @@
 """Zero-dependency verifier for coc-1508.lam, coc-1508.blc, and coc-1542.blc."""
 
 import hashlib
+import os
+import subprocess
 from pathlib import Path
 import re
 
@@ -13,7 +15,7 @@ TOKEN_RE = re.compile(r"--[^\n]*|[\\().=]|[A-Za-z_][A-Za-z0-9_']*|\s+")
 
 
 def parse_lam(text: str):
-    """Parse Tromp-style named lambda calculus into de Bruijn AST.
+    """Parse the explicitly dotted, nonrecursive-let subset used by the listing.
 
     AST nodes: int (0-based de Bruijn index), (body,) for lambda, (f, x) for app.
     `let x = e1 in e2` compiles directly to `((body_with_x,), e1)` with zero beta steps.
@@ -43,23 +45,22 @@ def parse_lam(text: str):
         i += 1
         return tok
 
+    def identifier():
+        name = take()
+        if name is None or name in ("let", "in") or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_']*", name):
+            raise ValueError(f"expected a variable name, got {name!r}")
+        return name
+
     def expr(env):
         tok = peek()
         if tok == "\\":
             take("\\")
-            binders = []
-            while peek() not in (".", None):
-                binders.append(take())
-            if not binders:
-                raise ValueError("empty lambda binder list")
+            name = identifier()
             take(".")
-            body = expr(tuple(reversed(binders)) + env)
-            for _ in binders:
-                body = (body,)
-            return body
+            return (expr((name,) + env),)
         if tok == "let":
             take("let")
-            name = take()
+            name = identifier()
             take("=")
             rhs = expr(env)
             take("in")
@@ -70,9 +71,6 @@ def parse_lam(text: str):
     def app_chain(env):
         head = atom(env)
         while peek() not in (None, ")", "in", ".", "="):
-            if peek() in ("\\", "let"):
-                head = (head, expr(env))
-                break
             head = (head, atom(env))
         return head
 
@@ -85,7 +83,7 @@ def parse_lam(text: str):
             return val
         if tok is None or tok in (")", ".", "=", "in"):
             raise ValueError(f"unexpected token {tok!r} at token {i}")
-        name = take()
+        name = identifier()
         if name == "_":
             raise ValueError("wildcard '_' cannot be referenced as a variable")
         try:
@@ -220,6 +218,11 @@ def main() -> None:
         f"bit mismatch: compiled {len(compiled_bits)} bits vs {len(bits_1508)} bits"
     )
     assert ast_1508 == decode_blc(bits_1508)
+    if compiler := os.environ.get("BLC"):
+        output = subprocess.check_output([compiler, "blc", str(HERE / "coc-1508.lam")])
+        if output != bits_1508.encode("ascii"):
+            raise ValueError("Tromp compiler output differs from coc-1508.blc")
+        print("Tromp compiler matched all 1,508 bits.")
 
     # 2. Verify exact component bit breakdown of coc-1508.lam
     (driver_lam, c2) = ast_1508
