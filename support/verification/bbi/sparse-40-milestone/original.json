@@ -1,0 +1,14 @@
+[
+  [[1,"R",1],[1,"R",0],null,[1,"L",2],[4,"R",0],null,null],
+  [[0,"L",2],[5,"R",0],null,[4,"L",4],[3,"R",3],null,null],
+  [[0,"R",3],[1,"L",2],null,[4,"R",1],[4,"L",2],[1,"R",1],[4,"L",11]],
+  [[2,"L",4],[1,"R",3],[3,"L",5],[4,"L",2],[4,"R",3],null,null],
+  [[0,"R",3],[1,"L",4],null,[4,"R",3],[4,"L",4],null,[4,"L",6]],
+  [[3,"L",6],[3,"L",5],null,null,[0,"L",7],null,null],
+  [[3,"R",7],[5,"R",0],null,null,[4,"L",6],null,null],
+  [[0,"L",8],[3,"L",11],null,[3,"R",7],[4,"R",5],null,null],
+  [null,null,null,[0,"R",9],null,null,null],
+  [[4,"R",10],null,null,null,null,null,null],
+  [[1,"R",3],null,null,null,null,null,null],
+  [[0,"R",3],[3,"L",11],null,null,[6,"R",0],null,null]
+]

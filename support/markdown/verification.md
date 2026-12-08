@@ -8,6 +8,22 @@ Run each command block from the repository root. The Python scripts use the stan
 
 The [release index](../../README.md#milestone-constructions) links each threshold to its construction. Each package describes which finite checks its verifier runs and which mathematical arguments establish the full bound.
 
+The machine indexes group tables by [two](../verification/bb-x-2/), [three](../verification/bb-x-3/) or [four](../verification/bb-x-4/) tape symbols. The [instruction-limited index](../verification/bbi/) counts defined state and symbol pairs.
+
+For the packages below, run `sh verify.sh` in the linked directory. The fast checks run offline. Each package documents its inputs and any longer replay.
+
+| Construction | What the verification materials cover |
+|---|---|
+| [40-instruction ULPrSS](../verification/bbi/sparse-40-milestone/) | Both table digests, the symbol swap, and blank-start turn boundaries |
+| [95- and 96-instruction BM4](../verification/bbi/sparse-95-96-milestones/) | Field launches, cut witnesses, and terminal blanks |
+| [432-state CCω](../verification/bb-x-2/cc-omega-432-milestone/) | Source, binary table and the evaluator input produced by the writer |
+| [899-state Berkeley](../verification/bb-x-2/berkeley-899-milestone/) and [1,371-state limit club Berkeley](../verification/bb-x-2/limit-club-berkeley-milestone/) | Each membership formula, its compiled source, and the corresponding writer and evaluator |
+| [33-state Laver machine](../verification/bb-x-2/laver-33-milestone/) | Transition table and period search in row 17 |
+| [Laver Table Yarn machines](../verification/laver-table-yarn-milestones/) | Source-to-table certificates, legal reads, and literal tape checks for the 88-, 48-, 38- and 149-state machines |
+| [Adaptive 1-Y and ternary BM4](../verification/adaptive-one-y-milestones/) | Adaptive packing, fixed-input ternary tables, and the two compositions with the 24-state ULPrSS machine |
+| [Eight-entry 1-Y and the radix card game](../verification/one-y-native-milestones/) | Finite expansion examples and the relation between the card-game bead count and the 1-Y running time |
+| [Nine CoC and ZFC lambda terms](../verification/lambda-ski/zfc-coc-milestones/) | BLC bit lengths, closure, and reduction certificates for the normal-form constructions |
+
 ## BB(3,3)
 
 The Bigfoot check reproduces the change of input at checkpoint 49 and checks 1,728 three-block residue calculations.
@@ -87,19 +103,19 @@ For the tape-restoring detours, each manifest records the seven-state table and 
 
 ## BB(x,2)
 
-The [BB(22) and BB(23) Hydra reflection package](../verification/bb-x-2/hydra-22-23/) checks the canonical `1RB`-TNF tables (`M22_NAT_TNF`, `M23_F3_TNF`), blank-tape boots, 2-bit block bisimulation, reflection counters, terminal halts, all-$m \ge 3$ Tower Law 2, and Base-$\omega$ even-exit in Lean 4.36.0 (`50` audited theorems) alongside a standard-library Python verifier:
+The [BB(22) and BB(23) Hydra reflection package](../verification/bb-x-2/hydra-22-23/) checks the canonical `1RB`-TNF tables (`M22_NAT_TNF`, `M23_F3_TNF`), blank-tape boots, 2-bit block bisimulation, reflection counters, terminal halts, all-$`m \ge 3`$ Tower Law 2, and Base-$`\omega`$ even-exit in Lean 4.36.0 (`50` audited theorems) alongside a standard-library Python verifier:
 
 ```sh
 (cd support/verification/bb-x-2/hydra-22-23 && ./verify.sh)
 ```
 
-The [BB(25, 26, 28, 29, 31, 32) LPrSS self-reflection package](../verification/bb-x-2/lprss-reflect-25-32/) checks all six canonical `1RB`-TNF tables (`LPRSS25_F2`, `LPRSS26_F4`, `LPRSS28_F2`, `LPRSS29_F4`, `LPRSS31_F2`, `LPRSS32_F4`), `23 + 4d` core bisimulation, global `min_pos >= -2` left-wall invariance, blank-tape boots, all-$K \ge 2$ `J = 9` reflection laws, all-$K \ge 0$ framed halts, and concrete `1,629`-step Pass 1 + Visit 1 on `LPRSS26_F4` in Lean 4.36.0 (`124` theorems total, `87` audited) alongside a standard-library Python verifier (including exact rational bounds for $d \in \{2, 3, 4\}$ and the $d = 5$ extension):
+The [BB(25, 26, 28, 29, 31, 32) LPrSS self-reflection package](../verification/bb-x-2/lprss-reflect-25-32/) checks all six canonical `1RB`-TNF tables (`LPRSS25_F2`, `LPRSS26_F4`, `LPRSS28_F2`, `LPRSS29_F4`, `LPRSS31_F2`, `LPRSS32_F4`), `23 + 4d` core bisimulation, global `min_pos >= -2` left-wall invariance, blank-tape boots, all-$`K \ge 2`$ `J = 9` reflection laws, all-$`K \ge 0`$ framed halts, and concrete `1,629`-step Pass 1 + Visit 1 on `LPRSS26_F4` in Lean 4.36.0 (`124` theorems total, `87` audited) alongside a standard-library Python verifier (including exact rational bounds for $`d \in \{2, 3, 4\}`$ and the $d = 5$ extension):
 
 ```sh
 (cd support/verification/bb-x-2/lprss-reflect-25-32 && ./verify.sh)
 ```
 
-The [BB(42) Buchholz / Pair-Sequence package](../verification/bb-x-2/bho-42/) checks the canonical `1RB`-TNF table (`BB42_BHO_TNF`), 38-state core embedding and dead-slot `E1` exclusion, 51-window and 43-fused-window mirrored bisimulation, framed halt lifting ($\Sigma \ge 2(\#_{\text{pre}} + 1)$), blank-tape boot (`step 495 -> 496` exit, `step 508` Turn 0 = $\psi_0(\Omega_1 \uparrow\uparrow 5)$), strict `0..41` TNF visitation (`step 944`), and Turn 1 / Turn 36 (`fuel = 10`) milestones in a single self-contained Lean 4.36.0 file (`95/95` audited theorems, zero external imports) alongside a standard-library Python verifier (through Turn 300, sorted-`OT` closure, and 23 literal binary halts):
+The [BB(42) Buchholz / Pair-Sequence package](../verification/bb-x-2/bho-42/) checks the canonical `1RB`-TNF table (`BB42_BHO_TNF`), 38-state core embedding and dead-slot `E1` exclusion, 51-window and 43-fused-window mirrored bisimulation, framed halt lifting ($`\Sigma \ge 2(\#_{\text{pre}} + 1)`$), blank-tape boot (`step 495 -> 496` exit, `step 508` Turn 0 = $`\psi_0(\Omega_1 \uparrow\uparrow 5)`$), strict `0..41` TNF visitation (`step 944`), and Turn 1 / Turn 36 (`fuel = 10`) milestones in a single self-contained Lean 4.36.0 file (`95/95` audited theorems, zero external imports) alongside a standard-library Python verifier (through Turn 300, sorted-`OT` closure, and 23 literal binary halts):
 
 ```sh
 python3 -IB support/verification/bb-x-2/bho-42/verify.py

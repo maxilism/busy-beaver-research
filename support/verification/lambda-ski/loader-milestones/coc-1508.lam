@@ -1,0 +1,107 @@
+-- maxilism | CC BY 4.0
+--
+-- coc-1508.lam: Exact named lambda-calculus listing of coc-1508.blc (1,508 BLC bits).
+--
+-- Syntax (compiles directly to standard 1-based Tromp BLC with zero beta steps):
+--   -- ...             line comment
+--   \x y. e            curried abstraction (\x. \y. e), 2 bits (`00`) per binder
+--   e1 e2              left-associative application, 2 bits (`01`)
+--   x                  de Bruijn variable at 1-based depth k, k+1 bits (`1^k 0`)
+--   let x = e1 in e2   exact sugar for (\x. e2) e1 (+4 bits: `01 00`)
+--
+-- Data representations (Scott encodings):
+--   Booleans:  true = \x y. x,  false = \x y. y
+--   Naturals:  0 = \s z. z,  S n = \s z. s n
+--   CoC AST:   Leaf k     = \l nd. l k          (k=0: Box, k=1: Star, k=n+2: Var n)
+--              Node a b g = \l nd. nd a b g     (g=0: App, g=1: Lam, g=2: Pi)
+--   Contexts:  right-fold \c w. c v1 T1 (... (c vk Tk w))
+--
+-- Exact BLC bit breakdown (36 + 1,472 = 1,508 bits):
+--   Outer driver   36 bits  (C_2 = 16, let + 4 apps + 4 vars = 20)
+--   Y              25 bits  (Tromp's fixed-point combinator)
+--   eq            238 bits  (let 4 + eq_nat 64 + eq_term 170)
+--   V              37 bits  (Var constructor: Leaf (S (S n)))
+--   vs             20 bits  (hoisted shifted variable: \j. V (S j))
+--   h             342 bits  (hereditary normalizing substitution)
+--   derive        684 bits  (strict CoC stage step R_n -> R_{n+1})
+--   leaves         77 bits  (callback summing subject AST leaves as f-apps)
+--   Framing/const  49 bits  (let Y 4 + \D f. 4 + 4 apps 8 + D 3 + r0 8 + ctx 6 + 4 lets 16)
+--   TOTAL       1,508 bits  (SHA-256: 45e706ee6e9935991bee9cbe57fc36a583dbc6b85faa17a008a528c829f32dbf)
+
+-- Outer 16-iteration driver (36 bits): C_2 C_2 C_2 worker C_2 = worker^16(C_2)
+let two = \f x. f (f x) in
+two two two
+  -- 1,472-bit CoC diagonal worker (delta): Church n -> Church delta(n)
+  (let Y = \f. (\x. x x) (\x. f (x x)) in                     -- 25 bits
+   \D f. D
+     (                                                         -- stage step (1,337 bits)
+      -- Structural equality on Scott naturals (64b) and CoC terms (170b): 238 bits total
+      let eq =
+        let eq_nat = Y (\e a b.
+          a (\ap. b (e ap) (\x y. y))
+            (b (\_ x y. y) (\x y. x))) in
+        Y (\e x y.
+          x (\k1. y (eq_nat k1) (\_ _ _ p q. q))
+            (\a1 b1 g1.
+              y (\_ p q. q)
+                (\a2 b2 g2.
+                  eq_nat g1 g2
+                    (e a1 a2 (e b1 b2) (\p q. q))
+                    (\p q. q)))) in
+
+      -- Variable constructor V n = Leaf (S (S n)) (37 bits)
+      let V = \n l nd. l (\s z. s (\s z. s n)) in
+
+      -- Hoisted shifted variable vs j = Var (j + 1) (20 bits)
+      let vs = \j. V (\s z. s j) in
+
+      -- Hereditary normalizing substitution h f t (342 bits)
+      let h = Y (\h f.
+        let h_lift = h (\n. n (\m. h vs (f m)) (V (\s z. z))) in
+        \t. t
+          (\k. k (\k1. k1 f t) t)
+          (let hf = h f in
+           \a.
+             let ra = hf a in
+             \b g. g
+               (\_ l nd. nd ra (h_lift b) g)
+               (let rb = hf b in
+                (\beta_red mk.
+                  ra (\_. mk)
+                     (\_ fy fg. fg (\g1. g1 (\_. mk) (beta_red fy)) mk))
+                (h (\n. n V rb))
+                (\l nd. nd ra rb (\s z. z))))) in
+
+      -- Strict Church-style CoC stage enumerator step (684 bits)
+      -- Given previous stage r, context fold G, callback c, and accumulator w:
+      -- emits (Star : Box), all context entries in G, and all Pi / Lam / App derivations.
+      \r G c.
+        let lp = r G (\t1.
+          (\ol on T1. T1 ol on)
+            -- Case T1 = Leaf k: if k is Box (0) or Star (1), extend context by (Var 0 : shift t1)
+            (let do_ext =
+               let P1 = \x l nd. nd t1 x (\s z. s (\s z. s (\s z. z))) in
+               r (let sh = h vs in
+                  \c2 w2. c2 (V (\s z. z)) (sh t1) (G (\v Tv. c2 (sh v) (sh Tv)) w2))
+                 (\t2 T2.
+                   let pi = c (P1 t2) T2 in
+                   let lm = c (\l nd. nd t1 t2 (\s z. s (\s z. z))) (P1 T2) in
+                   -- T2=Box -> pi only, T2=Star -> pi and lm, other T2 -> lm only
+                   T2 (\k2. k2 (\k21. k21 (\_. lm) (\q. pi (lm q))) pi)
+                      (\_ _ _. lm)) in
+             \k. k (\k1. k1 (\_ x. x) do_ext) do_ext)
+            -- Case T1 = Node A B g: if g = Pi (2), apply t1 to every (u : Tu) with A = Tu
+            (\A B.
+              let do_app = r G (\u Tu.
+                eq A Tu
+                  (c (h V (\l nd. nd t1 u (\s z. z)))
+                     (h (\m. m V u) B))
+                  (\x. x)) in
+              \g. g (\g1. g1 (\_. do_app) (\x. x)) (\x. x))) in
+        -- Pun: box = \l nd. l 0 is simultaneously Leaf 0 (Box) and Scott 1, so Leaf box = Star
+        \w. (\box. c (\l nd. l box) box) (\l nd. l (\s z. z)) (G c (lp w)))
+
+     (\_ _ w. w)                                               -- r0 (8 bits): stage 0 = empty
+     (\_ w. w)                                                 -- empty_ctx (6 bits): []
+     (\t _. Y (\s u. u (\_. f) (\a b _ z. s a (s b z))) t))    -- leaves (77 bits): count leaves
+  two

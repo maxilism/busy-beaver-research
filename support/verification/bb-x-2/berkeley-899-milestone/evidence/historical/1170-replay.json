@@ -1,0 +1,48 @@
+{
+  "base_after_entry": 10433741,
+  "blc_bits": 13089,
+  "blc_sha256": "7eb0f25f50980010149dc7122d19f8d7dd728232cbfc77495595337cfd3be961",
+  "entry": 1125,
+  "eta": false,
+  "first": [
+    0,
+    580770,
+    1125,
+    -42,
+    114084
+  ],
+  "first_walk": 1490534,
+  "last": [
+    131,
+    25593264074,
+    1125,
+    -200956,
+    119006
+  ],
+  "last_word_sha256": "d1f815e1b7a76b30bd6590aaa505107c6f1f5a8e35cfceab601fce544216ef1f",
+  "payload_bits": 9638,
+  "payload_sha256": "4d09a4a75e204f899db7910fc6eeb7cae331017fee1a8fbd2f9f774dbab55270",
+  "per_walk": 547,
+  "returns": 132,
+  "states": 1170,
+  "table_sha256": "e038c63ca4ae88d4a27324239a7f30af3fd25066c4a550b89a67ab87cc62f61f",
+  "tags": {
+    "K": 58,
+    "S": 74
+  },
+  "tape_cells": 114046,
+  "tape_ones": 80714,
+  "tape_sha256": "d33c18b69afd3999d9c63c92b100aa062fe1b7f3fcd19c163b238ba2897a209c",
+  "word_bits": 57023,
+  "word_sha256": "0ff20778d208f4d75058bd651f8cea0b9a3f5fe1afe755ae89b32f7a619c3059",
+  "writer_to_evaluator_edges": [
+    [
+      1097,
+      [
+        0,
+        "R",
+        1125
+      ]
+    ]
+  ]
+}

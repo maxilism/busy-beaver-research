@@ -1,0 +1,26 @@
+# Numerical and physical comparison of the Berkeley machines
+
+The 899-, 1,170-, and 1,301-state tables compute exactly the same Scott numeral $`N_A=D_A^{2^{65536}}(0)`$. The 1,170-state writer emits the identical physical word as the 1,301-state writer. The 899-state writer emits a shorter reader packet for a beta-convertible worker. Both differences matter to the finite physical runtime. [Verified 899 contract](../BOUND.md) · [Historical arithmetic](historical.json) · [Table and source comparison](comparison.py)
+
+| Binary machine and evidence | Constant $`C`$ in $`R\ge C+547(N_A+1)`$ | $`C_{899}-C`$ |
+| --- | ---: | ---: |
+| 899, exact first 132 post-entry returns | 30,016,209,649 | 0 |
+| 1,301, original lower bound | 6,566,406,453 | +23,449,803,196 |
+| 1,301, same 132-return evidence transferred from 1,170 | 32,159,669,603 | −2,143,459,954 |
+| 1,170, exact first 132 post-entry returns | 51,769,399,029 | −21,753,189,380 |
+
+The complete post-entry executions of the 1,301 and 1,170 machines are identical after translating tape positions and renumbering the same 51 evaluator states. Their paired symbols, blank exterior, initial relative head position, table and local entry 6 agree. This proves the exact identity $`R_{1170}-R_{1301}=26{,}165{,}702{,}138-6{,}555{,}972{,}712=19{,}609{,}729{,}426`$. Subtracting that difference from the stronger 1,170 certificate gives the revised 1,301 constant. The first 132 evaluator returns on 899 consume 18,520,944,410 moves, compared with 25,593,264,074 on the common original-source receiver input. Beta-convertibility of the result and a shared cost floor for later demands do not determine the costs of their later reductions. The ordering of $`R_{899}`$ against either actual full runtime remains open. [Original 1,301-state table and entry record](1301-reader.json.gz) · [Original 1,170-state table and word](1170-radix.json.gz) · [1,170 replay record](1170-replay.json) · [899 replay record](../returns.json)
+
+The exact frozen numerical operand supports a new explicit finite comparison. For $`t=2^{65536}`$, $`D`$ the base worker and $`x_t=D^t(0)`$, the Berkeley worker satisfies $`N_A-x_t\ge2^{t-155}-1`$. The base satisfies $`x_t\ge155+2\uparrow\uparrow(t-155)`$. Consequently $`N_A\ge t+2\uparrow\uparrow(t-155)>2\uparrow\uparrow\uparrow4`$ on this same table. The occurrence argument uses a previously verified 6,107-node derivation, the height 54 of $`H`$, and the two distinct carry and modus ponens branches. The new focused replay executes those actual generator arms. [Stage witnesses, iteration proof and source references](../BOUND.md)
+
+## What the pinned wiki row states
+
+Revision 12468 lists a conditional 1,216-state entry credited to 67 with $`R_{1216}>f_{\mathrm{PTO}(\mathrm{ZF}+\mathrm{Berkeley})}(m)`$ at $`m=2\uparrow\uparrow\uparrow5`$. The table's machine cell is empty and its attribution links to Discord. Revision 12460 describes the PTO notation through asymptotic properties such as eventual dominance and strict increase, with informal qualifications about minimality. Those properties do not fix a particular $`f(m)`$. For instance, for any admissible strictly increasing $`g`$, adding a nonnegative constant preserves strict increase and its eventual dominance class while changing that finite value. The public row supplies neither a normalization for the finite value nor a source-to-stage bound for this 899-state worker. [Conditional table, revision 12468](https://wiki.bbchallenge.org/w/index.php?title=Champions&oldid=12468#Conditional_Champions) · [Growth convention, revision 12460](https://wiki.bbchallenge.org/w/index.php?title=Measuring_large_numbers&oldid=12460) · [67's linked attribution](https://discord.com/channels/960643023006490684/1578521460786471002/1578762551938785392)
+
+The 899-state construction saves 317 states against that row's state count. Its numerical and runtime bounds are explicit for the frozen cumulative Berkeley diagonal. To compare with the particular row would require its chosen finite function and a bound placing its value within this run, or a faithful execution of its exact program with its finite proof. Eventual dominance of a function of stages does not locate its crossover at any prescribed finite stage. The stated tower inequality concludes at pentation argument 4, while the row applies a separate function to pentation argument 5. A smaller table for a related theory therefore leaves open the row's specific inequality and the ordering of the two actual machines.
+
+## Reproducing the comparison
+
+Run `python3 comparison.py` from this directory, or invoke the script by path from any working directory. It compares the archived instruction rows, receiver entry and word, then recomputes the constants and exact difference against the saved result. The earlier blank replays supply the entry times and tape contracts. [1,170 bound inputs](1170-bound.json) · [899 bound inputs](../bound.json) · [Saved comparison](historical.json)
+
+© 2026 maxilism. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) covers maxilism’s original contributions to the proofs, controllers, packed tables and verifiers. [Component credits and licenses](../../LICENSE).

@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/jamesyc/BusyBeaver",
+  "commit": "88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc",
+  "sha256": {
+    "I0-451/ProofSources/I0451/Logic/SetSentences.lean": "96e834aee0e6f3078819df1a4f3a0652a3a045b2d30e979c51f52d39f7b5220d",
+    "I0-451/ProofSources/I0451/Logic/SetSatisfaction.lean": "73233fc255b2dfa91d476c6408fa2ab282dd762a5315ec79f2bb05bd65618057",
+    "I0-451/ProofSources/I0451/Logic/CodedElementarity.lean": "7ec23848c462946a57538c790a0a95d2758858df6f1be8cb87be5938fa387197",
+    "I0-451/ProofSources/I0451/Logic/CanonicalTruthFamily.lean": "dd374e12871dd81c41439d030c17046be07e86d5985df870c6b56b35c71e756d",
+    "I0-451/ProofSources/I0451/Logic/TruthOperations.lean": "2aa6bad2c39ab9e6afc1ebe98934b3925977d617b36d8fc9c56e9bd2d73a1b6a",
+    "I0-451/ProofSources/I0451/Logic/TruthRepresentation.lean": "f0d0962bda32328050c73784d9fcc8d908c2f32b99cd018d6e8012ffaa3f8c88",
+    "I0-451/ProofSources/I0451/Logic/TruthDefinability.lean": "fbe4924541da3a02aea4a82185a612eddb7e49b0ce913e4fd89a4582838abebf",
+    "I0-451/ProofSources/I0451/Logic/MovingOrdinals.lean": "f3213aaca7550ccc219994d62d34c09b50e10e8c9633f1c0e817edb55a88a90b",
+    "I0-451/ProofSources/I0451/Logic/BerkeleyOrdinals.lean": "5e8a1c6309be142e0ce57ba8faac35915669987a4c029a101761070e8e26aed3",
+    "I0-451/ProofSources/I0451/Logic/BerkeleyCardinal.lean": "6215a7c051ca018a29ffc9af8f3fef75cd792d4efdbe4edca79836c7ece10517",
+    "I0-451/ProofSources/I0451/Logic/BerkeleyTheory.lean": "b6f32d57bb9155115b4d84dc6c1e4dec72f80b24f4cca0f4df0091f6648028cc"
+  },
+  "bkw": "https://par.nsf.gov/servlets/purl/10149501#page=14"
+}

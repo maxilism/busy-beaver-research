@@ -1,0 +1,57 @@
+# A 40-instruction sparse ULPrSS lower bound
+
+From blank tape the [40-instruction table](original.json) halts with one contiguous block of more than $`F_{\varphi_\omega(0)}(52)+100`$ marks. This gives the lower bound for steps and nonblank productivity. Interchanging the nonzero symbols 1 and 3 gives the literal-ones witness for $\mathrm{num}_i$. Here $F$ is the shifted hierarchy in the [published ULPrSS turn, termination and uniform bound](https://github.com/maxilism/busy-beaver-research/blob/fb59005e04c77ae5b1491cbac586f091b55e9b5f/support/markdown/ulprss-32-33.md). The following argument transfers those paper results to this particular table with compact-JSON SHA-256 `0ef5ad4ced40cdfd8ea4bee69669f3d3587ae3d4b1d873e74e19016cd66316f3`.
+
+## Parser transitions
+
+In the ULPrSS reference the control states `M`, `F` and `B` correspond to hzyhhzy’s BB(20) states `S`, `P` and `B`. On the left side of the head the physical block codes for `O,C,#,.` are `1,3,2,0`. On the right side they are `3,1,2,0`. A left move places the written block on the right of the new head, and a right move places it on the left. The nine one-cell reference actions whose source and target both belong to `M/F/B` preserve direction under this recoding. The first eight rows below have native counterparts. The last row is present only in the reference comparison. [BB(20) block codes and parser](https://github.com/hzyhhzy/busy-beaver-results/blob/d1ef5dd0e17511c39a0509f4379deb69af901632/bb20/verify.py#L7-L21) · [ULPrSS reference](reference.py)
+
+| ULPrSS state and symbol | Write, move, next state | BB(20) state and read code | Write code, move, next state |
+|---|---|---|---|
+| `M C` | `# L M` | `S 3` | `2 L S` |
+| `M O` | `# R F` | `S 1` | `2 R P` |
+| `F O` | `O R F` | `P 3` | `1 R P` |
+| `F C` | `C R F` | `P 1` | `3 R P` |
+| `F #` | `C L B` | `P 2` | `1 L B` |
+| `B O` | `O L B` | `B 1` | `3 L B` |
+| `B C` | `C L B` | `B 3` | `1 L B` |
+| `B #` | `O L M` | `B 2` | `3 L S` |
+| `M #` | `# R F` | `S 2` | `2 R P` |
+
+On blank, the reference states `M` and `B` both exit to the right, to `P` and `G` respectively. The corresponding BB(20) actions both enter `K`. The reference also uses two-cell lookahead for `F` on blank. These exits and lookahead windows lie outside the one-cell comparison above.
+
+The sparse table implements the first eight reference actions with a tagged anchor. On a normalized turn, the unprocessed prefix to the left of and under `M` consists entirely of ordinary letters up to the blank sentinel. Thus the ninth input, `M #`, never occurs in this scan, and the native table leaves that slot undefined. On `M O` it writes `$` and moves right into `F`. On `F #` it writes `C` and moves left into `LSCAN`, which scans across `O` and `C` to `$`, writes `O` and moves left into `M`. The same state implements the reference’s `R` scan with a different stopping marker. The next section proves that the markers distinguish the return paths on reachable configurations.
+
+## Simulation of one complete turn
+
+Use a normalized boundary word $w$ over O and C in valid difference encoding, allowing trailing Cs, followed by $n\ge1$ fuel marks. S0 starts on the last letter of $w$. A blank sentinel precedes the word, with an arbitrary counter farther left. The pinned reference takes a finite turn, or returns a count at S1 on the sentinel. The published word rule identifies dormant marks in its output word with O. We show by a decomposition of the scans that the sparse table computes precisely this **normalized** next boundary or the same terminal count. In particular no dormant mark remains in the sparse word when the next turn starts. A mark in its fuel has a different role.
+
+**Removal of the last O.** S0 turns trailing Cs into fuel, then replaces the last O with blank and enters S1 on its left. Write $k\ge1$ for the resulting right fuel. If S1 reads the sentinel, the old core was a single O and the tape from the sentinel is two blanks followed by $k$ marks, as required. If S1 reads O, the two-step S1/O, S0/blank contract converts the erased O to a mark and leaves SKP on the same O that S1 read. One SKP/O left step moves beyond that O, aligning exactly with the left exit of the reference two-cell S1 contract. This last O-run already had a C to its left because a valid nonsingleton difference word begins OC. SKP passes the remaining Os, sees C and enters the copying phase below. If S1 reads C, it writes a mark and moves left in M.
+
+**Searching left in M.** All letters to the left of and under M are still ordinary, up to the sentinel. To its right is a processed string $U$ over O,C,#, followed by the single erased blank and the unchanged $k$ fuel marks. A C under M becomes an unmatched # in $U$. An O under M becomes a tag `$` and sends F right. The reference marks the same anchor with #.
+
+- If F finds a # in $U$, it changes the first such # to C. LSCAN (reference B) returns over O/C to `$`, restores O, and moves left in M. Exactly one previously marked C has now been paired with the O. The same invariant holds one position farther left.
+- If F reaches the erased blank, all of $U$ is ordinary. F fills the blank with C and G reads the first of the $k$ fuel marks, replaces it by O and moves left in RET. RET crosses the newly written C first (the last move of the reference two-cell F/.# contract), then the remaining ordinary letters to `$`, restores O and moves left in SKP. The body now contains only ordinary letters, followed by $k-1$ marks. There is a C to the left for SKP: failure to find an unmatched # cannot occur on the first O of the word, since the immediately following C, just processed by M, would still be a #. Every later O in the body has a C to its left. SKP crosses Os to the first such C and starts copying.
+- If M itself reaches the left sentinel, $U$ contains no marks. To see this, in the whole core word the count of O minus the count of C is $1+a_{\rm last}$, by difference encoding. After the last O is erased this difference is $a_{\rm last}\ge0$. M has then processed all remaining letters. Each C marked one position and each processed O removed precisely one mark. The unmatched count equals $-a_{\rm last}$ and must therefore be zero. M moves right in P over ordinary $U$ up to the erased blank. The sparse P/blank cleanup described below returns to S0 on the same word with the same increased fuel count as the reference.
+
+**Copying.** At SKP/C, the sparse machine stores `@` in place of the reference blank and moves right in F. The body then has shape $`A@V\#^t`$ with $A,V$ ordinary and $t\ge0$. F crosses $V$. For $t>0$ it replaces the first fuel mark with C and returns left in LSCAN. For $t=0$ it reaches the blank end, appends C and tests the next blank in G, which also sends LSCAN left. In the latter case it crosses the appended C first. In both cases LSCAN crosses $V$ and stops on `@`, the reference B/blank case. It restores C and enters G to the right. G now sees the first letter of the nonempty ordinary string $VC$. The entire body is ordinary, with the remaining fuel to its right.
+
+In this G phase, its input has shape $`A\,|\,xV\#^t`$, where the vertical bar marks the head, $x$ is O or C, and $A,V$ are ordinary. On C, G writes `@` and repeats the F case just proved. On O, G writes the active # and sends P right across $V$. If $t>0$, P replaces the first fuel mark by O and sends LSCAN left over $V$ to the active #. This is the reference R/# case, giving $`A\mathrm O\,|\,V\mathrm O\#^{t-1}`$ in G. If $t=0$, P reaches the final blank instead and ends the turn through the cleanup. This covers every G reached from a completed scanner. The separate one-step G tests from F/blank were covered in their respective phases. Both table scanners may share LSCAN because the first marker reached discriminates `$`, `@`, and active # exactly as above.
+
+**Cleanup at P/blank.** The reference writes # and turns left into S0. The sparse table writes a temporary % instead and turns left into RET. After G/O, the string to its left up to the unique active # is a word $V$ over O and C. RET crosses it and restores that # to O. After M/sentinel, the string to the left is ordinary up to the sentinel, and RET turns around on the blank without moving beyond it. In both cases P crosses the same ordinary letters to %, writes #, and enters S0 one position to its left. The result is the normalized reference boundary at exactly the same location. In the M case the existing fuel to its right was never visited during cleanup. In the G case the only reference # inside the new word was the active mark just restored to O. This accounts for every deleted dormant-marker arm. No scan reads the counter.
+
+All accelerated scans traverse finite ordinary words with the literal O/C self-loops. Each visit to a reference scan or return realizes finitely many physical steps in the sparse machine, with the progress of the copying loop following the same reference actions. Induction on the finite reference turn and then on its well-founded pass supplies the complete run on each valid input. The [checker](verify.py) pins all 40 arms and checks the tag assignments against the 34 published windows, including both lookahead cases. The proof above supplies coverage for all reachable cases.
+
+## Two returns and the numerical bound
+
+The [Lean startup, reflector and halt equations](BBi40_ULPRSS_PhiOmega.lean) put S0 at the right end of $\mathrm {OC}\mathrm O^6$ with one fuel mark at turn launch, move 227. This encodes $[0,5]$. One counter mark remains, to the left of the sentinel. From blank the checker compares the whole sparse tape at each of the next 48 turn boundaries with the reference recurrence. At move 14,477 it has word length 56 and fuel 1, i.e. span 57. During the rest of this reference pass span never decreases. At its terminal turn the span is $1+N_2$, so $N_2\ge56$.
+
+For that first return use `reflect_all_m_K` with $m=0$ and $K=N_2-1$. It consumes the last counter mark and launches $[0,N_2-1]$ with fuel 1. Put $d=N_2-1\ge55$. The pinned uniform amplification theorem applies for every $d\ge24$ and gives
+
+```math
+N_3>F_{\varphi_\omega(0)}(d-3)+100\ \ge\ F_{\varphi_\omega(0)}(52)+100.
+```
+
+At this return S1 sees a blank and has no left counter. The `clean_halt_all_K` equation with $K=N_3$ takes one defined transition to an undefined arm and leaves exactly $N_3$ contiguous marks, all carrying the same nonblank symbol. From a blank tape each such cell requires a write. For the [literal consecutive-ones metric](https://wiki.bbchallenge.org/wiki/Maximum_Consecutive_Ones_Function#Instruction-Limited_Maximum_Consecutive_Ones), conjugate every transition by the permutation swapping symbols 1 and 3, on both read and write. This fixes blank 0 and preserves all 40 instructions, the head and the step count by induction from blank. It turns the final block of 3s into a block of 1s. Its initial instruction writes 3. The original starts with `1RB` and follows the strict first-visit numbering. The [conjugate table](consecutive-ones.json) has compact-JSON SHA-256 `1159f222706586f92fbaa9a6139e7166b12875ad22b01351ebbb33096b5c154e`. The ordinal estimates and uniform termination remain paper inputs.
+
+© 2026 maxilism. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) covers maxilism’s original proof. The table above identifies the parser actions adapted from hzyhhzy. [Pinned BB(20) source](https://github.com/hzyhhzy/busy-beaver-results/tree/d1ef5dd0e17511c39a0509f4379deb69af901632/bb20)

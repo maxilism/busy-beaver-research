@@ -1,0 +1,14 @@
+{
+  "states": 899,
+  "table_sha256": "0b3940b6d6d25b1afc6cd99465de107d1470ebc642c92784059c01bee992e8b9",
+  "entry": 854,
+  "handoff_steps": 11489221436,
+  "handoff_head": 13634,
+  "paired_cells": 77962,
+  "canonical_prefix_returns": 132,
+  "prefix_moves_from_entry": 18520944410,
+  "prefix_moves_from_blank": 30010165846,
+  "full_returns_before_walk": 863532,
+  "cost_per_demand": 547,
+  "lower_bound_constant": 30016209649
+}
