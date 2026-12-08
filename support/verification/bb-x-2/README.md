@@ -1,5 +1,7 @@
 # BB(x,2) verification
 
+maxilism · CC BY 4.0
+
 | States | Paper / Proof | Verification files and instructions |
 |---|---|---|
 | 10 | [Ten-parity](../../../results/bb-x-2/ten-parity.pdf) | [Ten-parity verifier](ten-parity/) |
@@ -11,11 +13,14 @@
 | 22 and 23 | [Hydra reflection (`M22_NAT_TNF`, `M23_F3_TNF`)](hydra-22-23/PROOF.md) | [Lean 4.36.0 + Python verifier](hydra-22-23/) |
 | 22 | [V1Z-P4 (`W16_BB22_V1Z_P4`)](../../markdown/v1z-p4.md) | [V1Z-P4 verifier](v1z-p4/) |
 | 23 | [EPS0P1 (`W16_BB23_EPS0P1`)](../../markdown/eps0p1.md) | [EPS0P1 verifier](eps0p1/) |
-| 25, 26, 28, 29, 31, and 32 | [LPrSS self-reflection (`LPRSS25_F2`–`LPRSS32_F4`)](lprss-reflect-25-32/PROOF.md) | [Lean 4.36.0 + Python verifier](lprss-reflect-25-32/) |
+| 25, 26, 28, 29, 31, and 32 | [LPrSS self-reflection (`LPRSS25_F2` to `LPRSS32_F4`)](lprss-reflect-25-32/PROOF.md) | [Lean 4.36.0 + Python verifier](lprss-reflect-25-32/) |
 | 32 and 33 | [ULPRSS (`ULPRSS32_F4`, `ULPRSS33_F8`)](../../markdown/ulprss-32-33.md) | [ULPRSS verifier](ulprss-32-33/) |
 | 42 | [Destructive-`#` Buchholz / PSS (`BB42_BHO_TNF`)](bho-42/PROOF.md) | [Lean 4.36.0 + Python verifier](bho-42/) |
-| 40, 41, and 42 | [BPSS_NOPOP (`BB40`–`BB42`)](../../markdown/bpss-40-42.md) | [BPSS_NOPOP verifier](bpss-40-42/) |
+| 40, 41, and 42 | [BPSS_NOPOP (`BB40` to `BB42`)](../../markdown/bpss-40-42.md) | [BPSS_NOPOP verifier](bpss-40-42/) |
 | 43, 44, and 47 | [TON_OMEGA (`BB43`, `BB44`, `BB47`)](../../markdown/ton-omega-43-47.md) | [Lean 4.36.0 + Python verifier](ton-omega-43-47/) |
-| 65, 66, 80, and 104 | [Unary-Label Buchholz Hydras (`UBH65`–`UBH104`)](../../markdown/ubh-65-104.md) | [UBH verifier](ubh-65-104/) |
+| 65, 66, 80, and 104 | [Unary-Label Buchholz Hydras (`UBH65` to `UBH104`)](../../markdown/ubh-65-104.md) | [UBH verifier](ubh-65-104/) |
+| 67, 68, 69, 70, 83 and 86 | [BM4 diagonal input thresholds](bm4-milestones/) | [Tables and verification](bm4-milestones/) |
 | 110 and 111 | [Extended Buchholz Ordinal (`EBO-TRIM`)](../../markdown/ebo-trim-110-111.md) | [Lean 4.36.0 + Python verifier](ebo-trim-110-111/) |
 | 359, 381, and 385 | [System $F_\omega$, System $F_4$, and CoC on 54-state $\Delta_2$](../../markdown/delta2-fw-359-385.md) | [Delta2-FW verifier](delta2-fw-359-385/) |
+| 314, 317, 382 and 384 | [Z₂ and CoC diagonals, including Loader's number](diagonal-milestones/) | [Tables and verification](diagonal-milestones/) |
+| 661 and 663 | [Cumulative ZF-4 diagonals under arithmetic 1-consistency of ZFC](zfc-diagonal-milestones/) | [Tables and verification](zfc-diagonal-milestones/) |

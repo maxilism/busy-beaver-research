@@ -8,6 +8,20 @@ The [results](results/) use BB(n,k) for n states and k symbols, or BB(n) for bin
 - With at most one left-moving nonhalting instruction in its table, a 7-state binary machine that halts from blank takes fewer than $2^{251}$ steps, even if it uses that instruction repeatedly. [Running-time bound](results/families/one-left.pdf)
 - For both binary Bigfoot and Jacobzheng’s machine, every context-free language of marked tapes that contains the whole run from blank also contains a configuration from which the machine halts. [Context-free tape separators](results/bb-7-2/certificate-barriers.pdf)
 
+## Milestone constructions
+
+Write $X=2\uparrow\uparrow\uparrow 5$. Each diagonal package identifies its function and gives a finite lower bound for the blank-tape runtime.
+
+| Milestone | Construction and verification |
+|---|---|
+| Reach the specified BM4 hierarchy thresholds for inputs 7, 13, 14, 15, $10^{15}$ and $10^{600}$ in fewer binary states | [67, 68, 69, 70, 83 and 86 states](support/verification/bb-x-2/bm4-milestones/) |
+| Reach the published ULPrSS bound $F_{\varphi_\omega(0)}^2(6)$ with a three-symbol machine | [24-state ternary construction](support/verification/bb-x-3/ulprss-24-milestones/) |
+| Exceed Loader's number at 382 states and exceed the CoC diagonal $\delta(X)$ at 384 | [CoC tables and verification](support/verification/bb-x-2/diagonal-milestones/) |
+| Realize sixteen Z₂ diagonal iterations from 2 at 314 states and exceed $D(X)$ at 317. ZFC proves both machines halt | [Z₂ tables and verification](support/verification/bb-x-2/diagonal-milestones/) |
+| Realize the cumulative ZF-4 diagonal at 661 states and exceed $D_{\mathrm{ZF}}(X)$ at 663, assuming arithmetic 1-consistency of ZFC and the stated ZF-4 interpretation | [Conditional ZFC tables and verification](support/verification/bb-x-2/zfc-diagonal-milestones/) |
+| Exceed Loader's number in full normal-form size at 1,508 bits and exceed $\delta(X)$ at 1,542 bits | [Two binary lambda terms](support/verification/lambda-ski/loader-milestones/) |
+| PA independence for infinitely many visits to a marked binary transition or state, under the stated arithmetic soundness and forest assumptions | [20-state transition and 21-state state observers](support/verification/beeping-independence/pa-milestones/) |
+
 ## BB(3,3)
 
 | Paper | Result |
@@ -86,12 +100,14 @@ The [results](results/) use BB(n,k) for n states and k symbols, or BB(n) for bin
 - **40, 41, and 42 states (updated):** `BB40_BPSS35_LVO`, `BB41_BPSS36_O1_59`, and `BB42_BPSS36_O1_88` compile `BPSS_NOPOP_14x4` into strictly disjoint 35- and 36-state cores plus 5- and 6-state boots, halting unconditionally in $\mathrm{ID}_1$ from Turn-0 ordinals $\mathrm{LVO} = \psi_0(\Omega_1 \uparrow\uparrow 3)$, $\psi_0(\Omega_1 \uparrow\uparrow 59)$, and $\psi_0(\Omega_1 \uparrow\uparrow 88)$ with $\Sigma(40) > F_{\Gamma_0}(10)$, $\Sigma(41) > F_{\psi_0(\Omega_1 \uparrow\uparrow 58)}(10)$, and $\Sigma(42) > F_{\psi_0(\Omega_1 \uparrow\uparrow 87)}(10)$. [Note](support/markdown/bpss-40-42.md) · [Verifier](support/verification/bb-x-2/bpss-40-42/)
 - **43, 44, and 47 states:** `BB43_TON_OMEGA_TNF`, `BB44_TON_OMEGA_TNF`, and `BB47_TON_OMEGA_STAGE3_TNF` compile the 15-port $\mathbb{N}$-Buchholz core `TON_OMEGA_15B` and halt unconditionally in $\Pi^1_1\text{-CA}_0$ with $\Sigma(43) > f_{\psi_0(\Omega_\omega)}(10)$, $\Sigma(44) > f_{\psi_0(\Omega_\omega)}(15)$, and $\Sigma(47) > f_{\psi_0(\Omega_\omega)}(f_{\psi_0(\Omega_5)}(10))$ via a 3-state cascading reloader. [Note](support/markdown/ton-omega-43-47.md) · [Lean proof and verifier](support/verification/bb-x-2/ton-omega-43-47/)
 - **65, 66, 80, and 104 states:** Four zero-boot unary-label Buchholz Hydra machines halt unconditionally in $\mathrm{ID}_\omega$, $\mathrm{ID}_{<\omega\cdot 2}$, and $\mathrm{ID}_{<\omega^2}$ with exact $\Sigma = 2K_{2^b}$: `UBH65_OMEGA_INT` ($\psi_0(\Omega_\omega \uparrow\uparrow 3)$), `UBH66_IDW` ($> F^4_{\psi_0(\Omega_{\omega+1})}(4) = F^4_{|\mathrm{ID}_\omega|}(4)$), and provably-terminating bounds `UBH80_W2` ($> F^3_{\psi_0(\Omega_{\omega\cdot 2})}(4)$) and `UBH104_W2SQ` ($> F^4_{\psi_0(\Omega_{\omega^2})}(4)$) (with 80 and 104 above the 68-state position of the unproved `lim(BMS)` claim). [Note](support/markdown/ubh-65-104.md) · [Verifier](support/verification/bb-x-2/ubh-65-104/)
-- **110 and 111 states:** Three total `EBO-TRIM` machines (`107`-state core + `3`/`4` boot states) halt provably in $\Delta^1_2\text{-CA}_0 + \mathrm{BI}$ (`BB(110)` `OCOOOCOO`, `BB(111)` height-5 tower `OCOOOOOO`, and strictly disjoint `BB(111)` `OCOOOOCOOO`; provably-terminating bounds above the 68-state position of the unproved `lim(BMS)` claim). [Note](support/markdown/ebo-trim-110-111.md) · [Lean proofs and verifier](support/verification/bb-x-2/ebo-trim-110-111/)
+- **110 and 111 states:** Three total `EBO-TRIM` machines (`107`-state core + `3`/`4` boot states) halt provably in $\Delta^1_2\text{-CA}_0 + \mathrm{BI}$ (`BB(110)` `OCOOOCOO`, `BB(111)` height-5 tower `OCOOOOOO`, and strictly disjoint `BB(111)` `OCOOOOCOOO`). Their provably terminating bounds exceed the 68-state position of the unproved `lim(BMS)` claim. [Note](support/markdown/ebo-trim-110-111.md) · [Lean proofs and verifier](support/verification/bb-x-2/ebo-trim-110-111/)
 - **359, 381, and 385 states:** Blank-tape machines built on a 54-state `Delta_2_EFB` evaluator halt unconditionally by Strong Normalization for `System F_ω`, `System F_4`, and `CoC` ($\lambda C$, `(*, Box)`): `BB359_LIMBOX_FW` (16-order `LimBox`), `BB381_METABOX_F4` (kind-order-3 `MetaBox`), `BB385_METABOX_COC` (dependent `Eq` transport + `MetaBox`), plus direct witness `BB389_SLIM_OMW_PROBE0` (`0^∞ -> HALT` in `219,711,615` steps). [Note](support/markdown/delta2-fw-359-385.md) · [Verifier](support/verification/bb-x-2/delta2-fw-359-385/)
 
-## Blank-tape move counts (BB(8)–BB(21))
+<a name="blank-tape-move-counts-bb8bb21"></a>
 
-Separate from the productivity (`Σ`) comparisons above, [Blank-tape move counts for binary machines](results/runtime/move-counts.pdf) collects 13 pairwise first-halt runtime comparisons (sizes 8–12 and 14–21, counting the final write and move once, against [Champions revision 12384](https://wiki.bbchallenge.org/wiki/Special:PermanentLink/12384)). [Claim/evidence table and portable verifiers](support/verification/runtime/) · [A-start machine list](support/verification/runtime/runtime-rows.tsv)
+## Blank-tape move counts (BB(8) to BB(21))
+
+Separate from the productivity (`Σ`) comparisons above, [Blank-tape move counts for binary machines](results/runtime/move-counts.pdf) collects 13 pairwise first-halt runtime comparisons (sizes 8 to 12 and 14 to 21, counting the final write and move once, against [Champions revision 12384](https://wiki.bbchallenge.org/wiki/Special:PermanentLink/12384)). [Claim/evidence table and portable verifiers](support/verification/runtime/) · [A-start machine list](support/verification/runtime/runtime-rows.tsv)
 
 ## Machine families
 
@@ -105,4 +121,4 @@ Separate from the productivity (`Σ`) comparisons above, [Blank-tape move counts
 
 ## License
 
-© 2026 maxilism. Original material in this repository is licensed under the [Creative Commons Attribution 4.0 International license](LICENSE).
+© 2026 maxilism. Original material in this repository is licensed under the [Creative Commons Attribution 4.0 International license (CC BY 4.0)](LICENSE).

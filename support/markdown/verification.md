@@ -1,6 +1,12 @@
 # Reproducing the proofs and finite checks
 
-Run each command block from the repository root. The Python scripts use the standard library; leave assertions enabled.
+maxilism · CC BY 4.0
+
+Run each command block from the repository root. The Python scripts use the standard library. Leave assertions enabled.
+
+## Milestone constructions
+
+The [release index](../../README.md#milestone-constructions) links each threshold to its construction. Each package describes which finite checks its verifier runs and which mathematical arguments establish the full bound.
 
 ## BB(3,3)
 
@@ -38,7 +44,7 @@ python3 entry-audit.py returns.bin
 
 The [seventeen-machine proof bundle](../verification/bb-5-2/regular-separation/) contains the Lean 4.36.0 classification, the width lower bounds, the finite certificate checks and the seven-state census replay. Its README gives the commands and the hypotheses checked by each program.
 
-The [cubic helix checker](../verification/bb-5-2/cubic-helix/) regenerates the separator automaton, compares it with the supplied transition table and finds an accepted configuration whose successor is rejected. This witness concerns the supplied automaton; the [paper](../../results/bb-5-2/cubic-helix.pdf) rules out every regular inductive separator.
+The [cubic helix checker](../verification/bb-5-2/cubic-helix/) regenerates the separator automaton, compares it with the supplied transition table and finds an accepted configuration whose successor is rejected. This witness concerns the supplied automaton. The [paper](../../results/bb-5-2/cubic-helix.pdf) rules out every regular inductive separator.
 
 ```sh
 python3 support/verification/bb-5-2/cubic-helix/check-dfa.py
@@ -105,9 +111,11 @@ The [proof bundle](../verification/families/two-state-halting-times/proof-bundle
 
 In the proof bundle’s `two-state/` directory, run `python3 marked-replay.py`, `python3 six-edge-prefix.py`, `python3 coverage.py` and `python3 small-corollary.py`. In the independent archive’s `two-state/` directory, run `python3 all-replay.py`. The [paper](../../results/families/two-state-halting-times.pdf) gives the archive digests and explains how the finite checks give bounds for arbitrary input width.
 
-## Blank-tape move counts (BB(8)–BB(21))
+<a name="blank-tape-move-counts-bb8bb21"></a>
 
-The [runtime verification suite](../verification/runtime/) checks all 13 pairwise first-halt move-count comparisons (sizes 8–12 and 14–21) using a two-step fetch-then-offline-replay workflow with pinned upstream commits and toolchains (Coq 8.20.1, Lean 4.36.0 and 4.16.0, Python 3.10+, and `libisl.so.23`):
+## Blank-tape move counts (BB(8) to BB(21))
+
+The [runtime verification suite](../verification/runtime/) checks all 13 pairwise first-halt move-count comparisons (sizes 8 to 12 and 14 to 21) using a two-step fetch-then-offline-replay workflow with pinned upstream commits and toolchains (Coq 8.20.1, Lean 4.36.0 and 4.16.0, Python 3.10+, and `libisl.so.23`):
 
 ```sh
 python3 -IB support/verification/runtime/verify.py fetch --cache /path/to/runtime-cache

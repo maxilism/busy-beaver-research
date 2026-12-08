@@ -1,0 +1,821 @@
+[
+  {
+    "name": "BIN_PA20_M20",
+    "slug": "bin_pa20_m20",
+    "kind": "binary",
+    "theory": "First-order Peano arithmetic",
+    "states": 20,
+    "symbols": 2,
+    "start_state": 0,
+    "beep_transition": [
+      4,
+      0
+    ],
+    "tnf_bracketed": "1RB1RT_1LC1RL_0LN1LD_0LE1LG_1RF0LN_1RG1LH_0LQ0LH_1LI0LF_0RJ1LH_0RL1RK_0RT0RJ_0RM0RB_0LQ1LC_1LO0LS_1LP1LN_0RA0LF_0LD1RR_1RQ0RQ_1RP1LN_1RA0RA",
+    "full_table": [
+      [
+        [
+          1,
+          "R",
+          1
+        ],
+        [
+          1,
+          "R",
+          19
+        ]
+      ],
+      [
+        [
+          1,
+          "L",
+          2
+        ],
+        [
+          1,
+          "R",
+          11
+        ]
+      ],
+      [
+        [
+          0,
+          "L",
+          13
+        ],
+        [
+          1,
+          "L",
+          3
+        ]
+      ],
+      [
+        [
+          0,
+          "L",
+          4
+        ],
+        [
+          1,
+          "L",
+          6
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          5
+        ],
+        [
+          0,
+          "L",
+          13
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          6
+        ],
+        [
+          1,
+          "L",
+          7
+        ]
+      ],
+      [
+        [
+          0,
+          "L",
+          16
+        ],
+        [
+          0,
+          "L",
+          7
+        ]
+      ],
+      [
+        [
+          1,
+          "L",
+          8
+        ],
+        [
+          0,
+          "L",
+          5
+        ]
+      ],
+      [
+        [
+          0,
+          "R",
+          9
+        ],
+        [
+          1,
+          "L",
+          7
+        ]
+      ],
+      [
+        [
+          0,
+          "R",
+          11
+        ],
+        [
+          1,
+          "R",
+          10
+        ]
+      ],
+      [
+        [
+          0,
+          "R",
+          19
+        ],
+        [
+          0,
+          "R",
+          9
+        ]
+      ],
+      [
+        [
+          0,
+          "R",
+          12
+        ],
+        [
+          0,
+          "R",
+          1
+        ]
+      ],
+      [
+        [
+          0,
+          "L",
+          16
+        ],
+        [
+          1,
+          "L",
+          2
+        ]
+      ],
+      [
+        [
+          1,
+          "L",
+          14
+        ],
+        [
+          0,
+          "L",
+          18
+        ]
+      ],
+      [
+        [
+          1,
+          "L",
+          15
+        ],
+        [
+          1,
+          "L",
+          13
+        ]
+      ],
+      [
+        [
+          0,
+          "R",
+          0
+        ],
+        [
+          0,
+          "L",
+          5
+        ]
+      ],
+      [
+        [
+          0,
+          "L",
+          3
+        ],
+        [
+          1,
+          "R",
+          17
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          16
+        ],
+        [
+          0,
+          "R",
+          16
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          15
+        ],
+        [
+          1,
+          "L",
+          13
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          0
+        ],
+        [
+          0,
+          "R",
+          0
+        ]
+      ]
+    ],
+    "lean_file": "BeeperPA20.lean",
+    "mirrored": true,
+    "beep_state": null,
+    "beep_window_index": 26,
+    "ports": {
+      "P:0": 7,
+      "S:1": 10,
+      "R:1": 16,
+      "F:0": 13,
+      "M:0": 15,
+      "B:1": 0,
+      "G:0": 3,
+      "E:1": 11
+    },
+    "codes": {
+      "0": "00",
+      "1": "10",
+      "2": "01",
+      "3": "11"
+    },
+    "windows": [
+      {
+        "start": "P:0",
+        "entry": "right",
+        "tape": "0",
+        "head": 0,
+        "within": 7,
+        "out": "right",
+        "end": "S:1",
+        "writes": "2"
+      },
+      {
+        "start": "P:0",
+        "entry": "right",
+        "tape": "1",
+        "head": 0,
+        "within": 2,
+        "out": "left",
+        "end": "P:0",
+        "writes": "3"
+      },
+      {
+        "start": "P:0",
+        "entry": "right",
+        "tape": "2",
+        "head": 0,
+        "within": 7,
+        "out": "right",
+        "end": "R:1",
+        "writes": "3"
+      },
+      {
+        "start": "P:0",
+        "entry": "right",
+        "tape": "3",
+        "head": 0,
+        "within": 2,
+        "out": "left",
+        "end": "P:0",
+        "writes": "1"
+      },
+      {
+        "start": "F:0",
+        "entry": "right",
+        "tape": "0",
+        "head": 0,
+        "within": 2,
+        "out": "left",
+        "end": "M:0",
+        "writes": "3"
+      },
+      {
+        "start": "F:0",
+        "entry": "right",
+        "tape": "1",
+        "head": 0,
+        "within": 2,
+        "out": "left",
+        "end": "F:0",
+        "writes": "3"
+      },
+      {
+        "start": "F:0",
+        "entry": "right",
+        "tape": "2",
+        "head": 0,
+        "within": 7,
+        "out": "right",
+        "end": "B:1",
+        "writes": "1"
+      },
+      {
+        "start": "F:0",
+        "entry": "right",
+        "tape": "3",
+        "head": 0,
+        "within": 2,
+        "out": "left",
+        "end": "F:0",
+        "writes": "1"
+      },
+      {
+        "start": "G:0",
+        "entry": "right",
+        "tape": "1",
+        "head": 0,
+        "within": 2,
+        "out": "left",
+        "end": "F:0",
+        "writes": "0"
+      },
+      {
+        "start": "G:0",
+        "entry": "right",
+        "tape": "3",
+        "head": 0,
+        "within": 2,
+        "out": "left",
+        "end": "P:0",
+        "writes": "2"
+      },
+      {
+        "start": "M:0",
+        "entry": "right",
+        "tape": "0",
+        "head": 0,
+        "within": 7,
+        "out": "right",
+        "end": "B:1",
+        "writes": "0"
+      },
+      {
+        "start": "M:0",
+        "entry": "right",
+        "tape": "2",
+        "head": 0,
+        "within": 7,
+        "out": "right",
+        "end": "R:1",
+        "writes": "3"
+      },
+      {
+        "start": "R:1",
+        "entry": "left",
+        "tape": "1",
+        "head": 0,
+        "within": 2,
+        "out": "right",
+        "end": "R:1",
+        "writes": "3"
+      },
+      {
+        "start": "R:1",
+        "entry": "left",
+        "tape": "2",
+        "head": 0,
+        "within": 7,
+        "out": "left",
+        "end": "G:0",
+        "writes": "2"
+      },
+      {
+        "start": "R:1",
+        "entry": "left",
+        "tape": "3",
+        "head": 0,
+        "within": 2,
+        "out": "right",
+        "end": "R:1",
+        "writes": "1"
+      },
+      {
+        "start": "S:1",
+        "entry": "left",
+        "tape": "1",
+        "head": 0,
+        "within": 2,
+        "out": "right",
+        "end": "E:1",
+        "writes": "0"
+      },
+      {
+        "start": "S:1",
+        "entry": "left",
+        "tape": "2",
+        "head": 0,
+        "within": 2,
+        "out": "right",
+        "end": "B:1",
+        "writes": "0"
+      },
+      {
+        "start": "S:1",
+        "entry": "left",
+        "tape": "3",
+        "head": 0,
+        "within": 2,
+        "out": "right",
+        "end": "S:1",
+        "writes": "2"
+      },
+      {
+        "start": "B:1",
+        "entry": "left",
+        "tape": "0",
+        "head": 0,
+        "within": 7,
+        "out": "left",
+        "end": "G:0",
+        "writes": "3"
+      },
+      {
+        "start": "B:1",
+        "entry": "left",
+        "tape": "1",
+        "head": 0,
+        "within": 2,
+        "out": "right",
+        "end": "B:1",
+        "writes": "3"
+      },
+      {
+        "start": "B:1",
+        "entry": "left",
+        "tape": "2",
+        "head": 0,
+        "within": 2,
+        "out": "right",
+        "end": "E:1",
+        "writes": "3"
+      },
+      {
+        "start": "B:1",
+        "entry": "left",
+        "tape": "3",
+        "head": 0,
+        "within": 2,
+        "out": "right",
+        "end": "B:1",
+        "writes": "1"
+      },
+      {
+        "start": "E:1",
+        "entry": "left",
+        "tape": "0",
+        "head": 0,
+        "within": 7,
+        "out": "left",
+        "end": "G:0",
+        "writes": "0"
+      },
+      {
+        "start": "E:1",
+        "entry": "left",
+        "tape": "1",
+        "head": 0,
+        "within": 7,
+        "out": "left",
+        "end": "F:0",
+        "writes": "2"
+      },
+      {
+        "start": "E:1",
+        "entry": "left",
+        "tape": "2",
+        "head": 0,
+        "within": 7,
+        "out": "left",
+        "end": "F:0",
+        "writes": "2"
+      },
+      {
+        "start": "E:1",
+        "entry": "left",
+        "tape": "3",
+        "head": 0,
+        "within": 2,
+        "out": "right",
+        "end": "E:1",
+        "writes": "2"
+      },
+      {
+        "start": "G:0",
+        "entry": "right",
+        "tape": "03",
+        "head": 0,
+        "out": "left",
+        "writes": "12",
+        "end": "P:0",
+        "within": 12
+      }
+    ]
+  },
+  {
+    "name": "BIN_PA21_STATE",
+    "slug": "bin_pa21_state",
+    "kind": "binary",
+    "theory": "First-order Peano arithmetic",
+    "states": 21,
+    "symbols": 2,
+    "start_state": 0,
+    "beep_transition": [
+      4,
+      0
+    ],
+    "tnf_bracketed": "1RB1RT_1LC1RL_0LN1LD_0LE1LG_1RU0LN_1RG1LH_0LQ0LH_1LI0LF_0RJ1LH_0RL1RK_0RT0RJ_0RM0RB_0LQ1LC_1LO0LS_1LP1LN_0RA0LF_0LD1RR_1RQ0RQ_1RP1LN_1RA0RA_1RG1LH",
+    "full_table": [
+      [
+        [
+          1,
+          "R",
+          1
+        ],
+        [
+          1,
+          "R",
+          19
+        ]
+      ],
+      [
+        [
+          1,
+          "L",
+          2
+        ],
+        [
+          1,
+          "R",
+          11
+        ]
+      ],
+      [
+        [
+          0,
+          "L",
+          13
+        ],
+        [
+          1,
+          "L",
+          3
+        ]
+      ],
+      [
+        [
+          0,
+          "L",
+          4
+        ],
+        [
+          1,
+          "L",
+          6
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          20
+        ],
+        [
+          0,
+          "L",
+          13
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          6
+        ],
+        [
+          1,
+          "L",
+          7
+        ]
+      ],
+      [
+        [
+          0,
+          "L",
+          16
+        ],
+        [
+          0,
+          "L",
+          7
+        ]
+      ],
+      [
+        [
+          1,
+          "L",
+          8
+        ],
+        [
+          0,
+          "L",
+          5
+        ]
+      ],
+      [
+        [
+          0,
+          "R",
+          9
+        ],
+        [
+          1,
+          "L",
+          7
+        ]
+      ],
+      [
+        [
+          0,
+          "R",
+          11
+        ],
+        [
+          1,
+          "R",
+          10
+        ]
+      ],
+      [
+        [
+          0,
+          "R",
+          19
+        ],
+        [
+          0,
+          "R",
+          9
+        ]
+      ],
+      [
+        [
+          0,
+          "R",
+          12
+        ],
+        [
+          0,
+          "R",
+          1
+        ]
+      ],
+      [
+        [
+          0,
+          "L",
+          16
+        ],
+        [
+          1,
+          "L",
+          2
+        ]
+      ],
+      [
+        [
+          1,
+          "L",
+          14
+        ],
+        [
+          0,
+          "L",
+          18
+        ]
+      ],
+      [
+        [
+          1,
+          "L",
+          15
+        ],
+        [
+          1,
+          "L",
+          13
+        ]
+      ],
+      [
+        [
+          0,
+          "R",
+          0
+        ],
+        [
+          0,
+          "L",
+          5
+        ]
+      ],
+      [
+        [
+          0,
+          "L",
+          3
+        ],
+        [
+          1,
+          "R",
+          17
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          16
+        ],
+        [
+          0,
+          "R",
+          16
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          15
+        ],
+        [
+          1,
+          "L",
+          13
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          0
+        ],
+        [
+          0,
+          "R",
+          0
+        ]
+      ],
+      [
+        [
+          1,
+          "R",
+          6
+        ],
+        [
+          1,
+          "L",
+          7
+        ]
+      ]
+    ],
+    "lean_file": "BeeperPA20.lean",
+    "mirrored": true,
+    "beep_state": 20
+  }
+]
