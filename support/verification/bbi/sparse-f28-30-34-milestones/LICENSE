@@ -1,0 +1,21 @@
+F28 Sparse FOREST Champions (30 to 34 Instructions)
+
+Copyright (c) 2026 maxilism
+
+Original contributions by maxilism in this package (documentation, proofs,
+verification scripts, sentinel-restarting core extensions, boot gadgets, and
+blanking/cleaning machine constructions) are licensed under the Creative Commons
+Attribution 4.0 International Public License (CC BY 4.0).
+
+License summary: https://creativecommons.org/licenses/by/4.0/
+Full legal text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Under CC BY 4.0, you are free to share (copy and redistribute the material in
+any medium or format) and adapt (remix, transform, and build upon the material
+for any purpose, even commercially), provided you give appropriate credit,
+provide a link to the license, and indicate if changes were made.
+
+Upstream Attribution Boundary:
+The underlying 26-transition four-symbol FOREST macro parser (BB(20) root-20) is
+credited to hzyhhzy. No express license is attached to that upstream parser, and
+the CC BY 4.0 grant above applies strictly to maxilism's original contributions.

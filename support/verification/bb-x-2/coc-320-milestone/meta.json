@@ -1,0 +1,11 @@
+{
+  "family": "coc",
+  "ops": "hybrid1",
+  "fwd": 1,
+  "dummy": 1,
+  "z": 5,
+  "R": 246,
+  "effR": 245,
+  "free": 1,
+  "total_states": 320
+}

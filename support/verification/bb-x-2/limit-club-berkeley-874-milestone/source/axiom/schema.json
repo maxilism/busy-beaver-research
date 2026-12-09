@@ -1,0 +1,66 @@
+{
+  "Subset": [
+    "x y",
+    "EveryIn(z,x,Member(z,y))"
+  ],
+  "Equal": [
+    "x y",
+    "And(Subset(x,y),Subset(y,x))"
+  ],
+  "Trans": [
+    "d",
+    "EveryIn(x,d,Subset(x,d))"
+  ],
+  "Ordinal": [
+    "d",
+    "And(Trans(d),EveryIn(x,d,Trans(x)))"
+  ],
+  "Pair": [
+    "p x y",
+    "Every(s,Iff(Member(s,p),And(Member(x,s),EveryIn(z,s,Or(Equal(z,x),Equal(z,y))))))"
+  ],
+  "At": [
+    "g x y",
+    "SomeIn(p,g,Pair(p,x,y))"
+  ],
+  "Bounded": [
+    "g d",
+    "EveryIn(p,g,EveryIn(a,p,Subset(a,d)))"
+  ],
+  "Map": [
+    "g d",
+    "And(Bounded(g,d),EveryIn(x,d,SomeIn(y,d,And(At(g,x,y),EveryIn(z,d,Implies(At(g,x,z),Equal(z,y)))))))"
+  ],
+  "Agree": [
+    "i g h",
+    "EveryIn(p,g,Implies(Not(Member(p,h)),EveryIn(a,p,Member(i,a))))"
+  ],
+  "Atom": [
+    "d U C",
+    "EveryIn(i,d,EveryIn(k,d,SomeIn(R,C,EveryIn(g,U,Iff(Member(g,R),EveryIn(x,d,EveryIn(y,d,Implies(And(At(g,i,x),At(g,k,y)),Member(x,y)))))))))"
+  ],
+  "Close": [
+    "d U C",
+    "EveryIn(R,C,EveryIn(S,C,EveryIn(i,d,SomeIn(W,C,EveryIn(g,U,Iff(Member(g,W),SomeIn(h,U,And(Implies(Member(h,R),Member(h,S)),Agree(i,g,h)))))))))"
+  ],
+  "Compare": [
+    "d j U C",
+    "SomeIn(e,U,And(EveryIn(x,d,At(e,x,x)),EveryIn(R,C,Implies(Member(e,R),Member(j,R)))))"
+  ],
+  "Elem": [
+    "d j",
+    "Some(U,Some(C,And(Member(j,U),And(Every(g,Iff(Member(g,U),Map(g,d))),And(Atom(d,U,C),And(Close(d,U,C),Compare(d,j,U,C)))))))"
+  ],
+  "Critical": [
+    "j c",
+    "And(Not(At(j,c,c)),EveryIn(i,c,At(j,i,i)))"
+  ],
+  "Accumulation": [
+    "U c",
+    "EveryIn(i,c,Implies(SomeIn(v,U,Member(i,v)),SomeIn(v,U,And(Member(i,v),Member(v,c)))))"
+  ],
+  "lcb": [
+    "",
+    "Some(delta,And(Ordinal(delta),Every(U,Implies(Subset(U,delta),Some(k,And(Or(Member(k,delta),And(Equal(k,delta),EveryIn(x,U,SomeIn(y,U,Member(x,y))))),Every(d,Implies(And(Trans(d),Member(k,d)),Some(j,And(Elem(d,j),SomeIn(c,k,And(Critical(j,c),Accumulation(U,c)))))))))))))"
+  ]
+}

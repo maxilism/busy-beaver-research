@@ -1,0 +1,10 @@
+Binary Lambda Calculus Milestones: Strict CoC (1,213 bits) to ZF + Berkeley (5,800 bits)
+
+© 2026 maxilism. Original proofs, lambda terms, bitstrings, documentation,
+and verification scripts in this package are licensed under the Creative
+Commons Attribution 4.0 International license (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Binary Lambda Calculus encoding and direct Delta_0-over-HF nonempty-set
+witness extraction and Con(ZFC) problem formulation are credited to
+John Tromp.

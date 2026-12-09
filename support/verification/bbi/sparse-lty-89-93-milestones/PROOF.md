@@ -1,0 +1,65 @@
+# Proof of the 89- and 93-Instruction Sparse LTY Lower Bounds
+
+maxilism · CC BY 4.0
+
+This document proves under $`\mathrm{ZFC} + I_2`$ that `BBI89_LTY` (`20x5`, `89` defined instructions, compact-JSON SHA-256 `156ca0527033fd6b1937579e1e4dbc8176d8de6211c2751899cfe574bf4d25e2`) halts unconditionally on pure contiguous `1^{F_1(2)}` with both output and runtime exceeding $`F_{\varepsilon_{\Lambda+1}}(6)`$, and that `BBCLEAN93_LTY` (`21x6`, `93` defined instructions, compact-JSON SHA-256 `57bc4f6976b29904e0ba7f5ea82ab59ad1139038bcb04ae6ac6862f0d9e842b7`) halts unconditionally on an all-blank tape (`0` final nonblank output) with exact premature-blanking impossibility and runtime $`\mathrm{first\_blank} = \mathrm{halt\_steps} = T_{\mathrm{core}} + F_1(2) + 1 > F_{\varepsilon_{\Lambda+1}}(6)`$. Both tables live in [champions.json](champions.json).
+
+## 1. Source Machine (`lty-35x3-source`, `77x3`, `144` Live Arms)
+
+The unpacked source machine `lty-35x3-source` (exact serialized SHA-256 `94f471abefdd38a33cd164ff96c7d14abe67105d2045c0ebc394eec2b40e1801`, embedded verbatim in [champions.json](champions.json)) implements Qi's exact outer search for the Laver-table function $`F_1(2)`$ using the prefix-free ternary master word $`M(W, b, i) = 2^{W-b}\, 1^i\, 2^{W-1}`$:
+1. **Cold boot (`boot0..boot3`, states `0..3`):** Starting on an all-zero tape at state `0`, writes `1 0 2 2` and enters `rEndW` (state `4`). One Retry pass builds the exact initial master record $`M(8, 4, 1) = 2^4\, 1\, 2^7`$ (`W = 8`, `b = 4`, `i = 1`), reaching the mirror-copy root `row` (state `41`) at step `471` (`W = 8`), `2,687` (`W = 16`), and `78,717` (`W = 32`).
+2. **Mirror copy and isolated trial kernel (`plantJ..row..longP`):** At each $`(W, b, i)`$ with $`W = 2^z \ge 2b`$, the machine writes a `1 2 1` barrier west of $`M(W, b, i)`$, mirrors $M$ to the west of a blank separator `0`, runs $`i - 1`$ self-squares starting from $`w_1 = 1`$ ($`w_{j+1} = w_j \star_W w_j = 1 \star_W w_j`$), and evaluates the Laver-table query $`w_i \star_W b`$ using an unpacked 20-role ternary kernel with zero reliance on any First-Hit history invariant (all trial workspace west of the separator is erased before every positive return).
+3. **Retry and Two-Ends Pinch Positive Return:**
+   - **Retry ($`w_i \star_W b = W`$):** Leaves $M$ intact, returns via `zSp -> zGap -> rEndQ`, and doubles $`W \mapsto 2W`$, yielding exact $`M(2W, b, i)`$.
+   - **Positive Return ($`w_i \star_W b < W`$):** Erases the west trial residue (`hC1..hC3 -> hGap`), erases $`2^{W-b}`$ (`hQ`), increments $`1^i \mapsto 1^{i+1}`$ (`hInc -> hI`), and pinches $`2^{W-1}`$ from both ends (`pOrR -> pDel1 -> pDel2 -> pChk4`). If $`W \ge 8`$, the pinch halves $`(W, b, i) \mapsto (W/2, W/4, i + 1)`$. If $`W = 4`$, `pDel1` and `pDel2` erase the last two `2`s and `pChk4` (state `20`) reads the blank separator `0` immediately east of the pure contiguous block `1^{i+1}`, halting at unique logical halt slot `(20, 0)` with exact tape `1^{F_1(2)}` and zero debris.
+4. **Termination, growth chain citations, and elementary runtime bound:** Under $`\mathrm{ZFC} + I_2`$, Laver's period theorem ensures well-founded termination of Qi's outer search at $`i + 1 = F_1(2)`$, while the numerical comparison to $`F_{\varepsilon_{\Lambda+1}}(6)`$ combines three distinct cited steps (Laver's period theorem alone establishes termination without supplying this numerical bound):
+   - **(a) Definition and termination of $`F_1(2)`$:** [Qi, Definition 4.13 (arXiv:2501.06733v5)](https://arxiv.org/html/2501.06733v5#S4.Thmlemma13).
+   - **(b) $`F_1(2) > q(5)`$:** proven via Dougherty's critical-point bounds in our published [`laver-table-yarn-milestones/detector-comparison.md`](https://github.com/maxilism/busy-beaver-research/blob/dbf59fa2930e2c01f21978e80c213a74956fbea7/support/verification/laver-table-yarn-milestones/detector-comparison.md#L31-L39).
+   - **(c) $`q(5) > F_{\varepsilon_{\Lambda+1}}(6)`$:** established using the fundamental-sequence conventions of [`hzyhhzy/laver-table-results/endpoints/README.md`](https://github.com/hzyhhzy/laver-table-results/blob/99963e702ed4b898f28d936dbc9dcb78439af918/endpoints/README.md).
+
+   Every round $`i \in \{1, \dots, F_1(2) - 1\}`$ executes at least one full mirror copy of a master word of length $`L_i \ge i + 5`$, requiring at least $`\sum_{k=1}^{L_i} 2k = L_i(L_i + 1) > i^2`$ steps. Summing across all $`F_1(2) - 1`$ rounds gives
+
+```math
+T_{\mathrm{core}} > \sum_{i=1}^{F_1(2)-1} i^2 = \frac{(F_1(2)-1)\, F_1(2)\, (2F_1(2)-1)}{6} > \frac{F_1(2)^3}{4} \gg F_1(2) > q(5) > F_{\varepsilon_{\Lambda+1}}(6).
+```
+
+## 2. Exact `489`-Obligation Writer-Coloring Bisimulation
+
+Both `BBI89_LTY` and `BBCLEAN93_LTY` are certified against `lty-35x3-source` via exact writer-coloring state-quotient bisimulation (`arrivals_closure` and `verify_cert` in [verify.py](verify.py)):
+- Let $`w_{\mathrm{arm}}(x) \in \{0, \dots, 231\}`$ denote the last live logical arm $`3q + b`$ (or virgin blank `231`) that wrote tape cell $x$.
+- Exact first-return and virgin-frontier closure over the `144` declared live arms of `lty-35x3-source` yields `readers[q][b]` for every live arm `(q, b)` (totaling `489` `(arm, reader)` obligations) and the conservative terminal writer set `persists` (`23` writers including virgin blank `231`).
+- Each certificate supplies a state quotient `mapping[0..76]` (`mapping[0] = 0`, `mapping[20] = 17`), a physical write color `writes[0..231]` (`writes[231] = 0`), and a decode map `decode` (`decode[0] = 0`, `decode[1] = 1`).
+- **Step-by-step soundness on legal source runs:** For every live logical arm `(q, b) -> (w, d, t)` and every writer $`u \in \mathrm{readers}[q][b]`$, the physical table satisfies $`\mathrm{tgt}[\mathrm{mapping}[q]][\mathrm{writes}[u]] = (\mathrm{writes}[3q + b], d, \mathrm{mapping}[t])`$ whenever $`t \ne \mathrm{HALT}`$, and for `(q, b) = (20, 0)` every arriving writer has `writes[u] = 0`, routing to the core halt slot `(17, 0)` (`null` in `BBI89_LTY`, or `(0, L, 20)` in `BBCLEAN93_LTY`). Retaining the source control invariant of `lty-35x3-source` (namely that the blank-tape run visits only the `144` declared live arms, excluding the `30` unreachable logical slots where conservative arrival closure still records candidate readers), induction on the step count shows that these `489` verified obligations establish exact refinement on legal source runs: both packed machines track exact head position, state $`\mathrm{mapping}[q]`$, and cell color $`\mathrm{writes}[w_{\mathrm{arm}}(x)]`$ at every step up to `(17, 0)`.
+- **Exact terminal output (`1^{F_1(2)}` with zero debris):** Every writer $`u \in \mathrm{persists}`$ writing logical `0` has `writes[u] = 0`, and every $`u \in \mathrm{persists}`$ writing logical `1` has `writes[u] = 1`. Consequently, even though intermediate non-persistent logical-`0` writers may temporarily use nonzero physical colors during kernel or cleanup sweeps, every such cell is provably overwritten by a persistent writer before `(20, 0)` is reached. At core halt `(17, 0)`, the physical tape of both `BBI89_LTY` and `BBCLEAN93_LTY` is literally contiguous `1^{F_1(2)}` immediately to the left of the head on blank `0`, with zero nonzero cells elsewhere.
+- **Result for `BBI89_LTY` (`20x5`, `89` inst):** Since `(17, 0)` is `null`, `BBI89_LTY` halts immediately in `T_core` steps leaving literal `1^{F_1(2)}`, establishing under $`\mathrm{ZFC} + I_2`$:
+
+```math
+\mathrm{BB}_i(89) > \frac{F_1(2)^3}{4} > F_{\varepsilon_{\Lambda+1}}(6), \qquad \Sigma_i(89) \ge \mathrm{num}_i(89) \ge F_1(2) > F_{\varepsilon_{\Lambda+1}}(6).
+```
+
+Because `BBI89_LTY` has `20` states and `5` symbols (`89` defined instructions, halt slot `(17, 0)`, and `10` unreachable `null` slots), padding the `10` unreachable `null` slots with `0RA` makes `(17, 0)` the unique halt arm of a canonical `20x5` Turing machine. Setting `(17, 0) -> (0, L, HALT)` (`0LH`) executes one extra step and leaves pure contiguous $`1^{F_1(2)}`$ with zero debris, while setting `(17, 0) -> (1, R, HALT)` (`1RH`) writes `1` adjacent to the block and leaves pure contiguous $`1^{F_1(2)+1}`$ with zero debris. Either completion witnesses conditional lower bounds $`\mathrm{BB}(20, 5)`$, $`\Sigma(20, 5)`$, and $`\mathrm{num}(20, 5) > F_{\varepsilon_{\Lambda+1}}(6)`$. Comparing this lower bound against a listed incumbent's published lower bound establishes a stronger proven lower bound and does not by itself prove which of the two machines runs longer.
+
+## 3. Exhaustive Non-Emptiness and `first_blank == halt_steps` for `BBCLEAN93_LTY`
+
+`BBCLEAN93_LTY` (`21x6`, `93` inst) adds two instructions to a `91`-instruction (`20x6`) nonblank-preserving core: `(17, 0) -> (0, L, 20)` and `(20, 1) -> (0, L, 20)`, with all other slots of state `20` undefined (`null`).
+
+1. **Logical non-emptiness of `lty-35x3-source` (exhaustive audit of all 18 nonblank-to-blank writers):**
+   After step 1 (`boot0(0) -> 1 R boot1`), the logical tape support $`\mathrm{supp}(\mathrm{ts}_t)`$ never becomes empty prior to `(20, 0)`. Across all valid states $`(W, b, i)`$ with $`W \ge 4`$, $`2b \le W`$, and $`i \ge 1`$, we have $`W - b \ge 2`$, $`W - 1 \ge 3`$, and master length $`L = |M(W, b, i)| = 2W - b + i - 1 \ge 6`$ (and on the blank-tape $`F_1(2)`$ run, $`W = 4`$ is only reached with $`i \ge 4`$, giving $`|M| \ge 9`$, $`L - 1 \ge 8`$, and $`W - b + i \ge 5`$):
+   - *Cold boot (`boot0..boot3` and first Retry pass):* Zero nonblank-to-blank transitions occur before the first mirror copy (`|supp| >= 1` monotonically from `1` to `12`).
+   - *Mirror copy (`copy/1`, `copy/2`, `finQ/1`, 3 writers):* `copy/1` and `copy/2` clear only the single active cell of $`M(W, b, i)`$ while the remaining $`L - 1 \ge 5`$ cells of $M$ and the `1 2 1` barrier remain nonblank. `finQ/1` clears only the rightmost `1` of the barrier while both $M$ ($`|M| \ge 6`$) and the entire mirrored trial word remain nonblank.
+   - *Arithmetic kernel and zero return (`zSp/1`, `last/2`, `reset/1`, `wipe/2`, `kill/1`, `pop/1`, 6 writers):* All kernel states operate strictly west of the blank separator `0` without ever entering $`M(W, b, i)`$, leaving every cell of $M$ ($`|M| \ge 6`$) untouched and nonblank.
+   - *Positive cleanup (`hC1/1`, `hC2/2`, `hC3/1`, `hGap/2`, `hQ/2`, `hI/2`, 6 writers):* `hC1..hC3` clear only trial residue west of $M$ (leaving all $`|M| \ge 6`$ cells untouched). `hGap/2` and `hQ/2` clear $`2^{W-b}`$ while leaving $`1^i\, 2^{W-1}`$ ($`i + W - 1 \ge 4`$ cells) untouched. `hInc` then writes an extra `1` forming $`1^{i+1}`$ ($`i + 1 \ge 2`$), and `hI/2` clears only the first `2` of $`2^{W-1}`$, leaving $`1^{i+1}`$ to its west and $`2^{W-2}`$ ($`W - 2 \ge 2`$) to its east.
+   - *Retry pass (`rEndI/2`, 1 writer):* Clears only the first `2` of $`2^{W-1}`$, leaving $`2^{W-b}\, 1^i`$ ($`W - b + i \ge 3`$ cells) to its west and $`2^{W-2}`$ ($`\ge 2`$ cells) to its east.
+   - *Two-Ends Pinch (`pDel1/2`, `pDel2/2`, 2 writers):* Clears two rightmost `2`s from $`2^{W-2}`$ while the entire block $`1^{i+1}`$ ($`i + 1 \ge 2`$ cells) lies strictly west of the separator gap, completely untouched. Even on the terminal $`W = 4`$ pass, `pDel1` and `pDel2` leave exact $`1^{F_1(2)}`$ intact upon arrival at `(20, 0)`.
+   These 18 transitions exhaust all nonblank-to-blank live arms of `lty-35x3-source`. Hence $`|\mathrm{supp}(\mathrm{ts}_t)| \ge 1`$ for every $`1 \le t \le T_{\mathrm{core}}`$.
+2. **Physical non-emptiness through core halt:**
+   `BBCLEAN93_LTY` satisfies strict nonblank preservation: for every live logical arm `(q, b)` with $`w \ne 0`$, $`\mathrm{writes}[3q + b] \ne 0`$ (checked exhaustively in [verify.py](verify.py)). Therefore $`\mathrm{supp}(\mathrm{tp}_t) \supseteq \mathrm{supp}(\mathrm{ts}_t) \ne \emptyset`$ at every step $`1 \le t \le T_{\mathrm{core}}`$.
+3. **Exact final blanking on the halting step (`first_blank == halt_steps`):**
+   At step $`T_{\mathrm{core}}`$, `BBCLEAN93_LTY` enters `(17, 0)` with physical tape literally `1^{F_1(2)}` immediately left of the head (`[h - F_1(2), h - 1]`). Step $`T_{\mathrm{core}} + 1`$ executes `(17, 0) -> (0, L, 20)` onto cell `h - 1` (`F_1(2)` ones remain). The next $`F_1(2) - 1`$ steps execute `(20, 1) -> (0, L, 20)`, decreasing the nonblank count from $`F_1(2) - 1`$ down to `1`. Step $`T_{\mathrm{core}} + F_1(2) + 1`$ executes `(20, 1) -> (0, L, 20)` on the final `1` at `h - F_1(2)`, leaving an all-blank tape for the very first time and landing on blank cell `h - F_1(2) - 1` in state `20`, where `(20, 0)` is `null` and the machine halts immediately in zero additional steps. Directly on the raw `21x6` table, only 10 defined instructions write `0` over a nonblank symbol (9 core writers plus `(20, 1) -> (0, L, 20)`). Hence under $`\mathrm{ZFC} + I_2`$,
+
+```math
+\mathrm{BLB}_i(93) \ge \mathrm{first\_blank} = \mathrm{halt\_steps} = T_{\mathrm{core}} + F_1(2) + 1 > \frac{F_1(2)^3}{4} > F_{\varepsilon_{\Lambda+1}}(6), \qquad
+\mathrm{BB}_{\mathrm{clean},i}(93) \ge \mathrm{halt\_steps} > F_{\varepsilon_{\Lambda+1}}(6).
+```
+
+Original text and proofs by maxilism are licensed under [CC BY 4.0](LICENSE).

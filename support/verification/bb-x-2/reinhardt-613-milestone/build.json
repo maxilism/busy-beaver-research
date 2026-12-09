@@ -1,0 +1,22 @@
+{
+  "states": 613,
+  "writer_states": 562,
+  "evaluator_states": 51,
+  "table_file_sha256": "9f3b65db449e3930b52274d696d220f98b875f16447d6e02080aeb66ce0d1365",
+  "rows_compact_sha256": "b2ab090ba9d7378594cd36ded5ba080d729255384b743e5d30a0ba3d5bb84769",
+  "source_sha256": "615e8b9cdecc3779ff70985b42f69c5a003183a00c3984ce03722491771669bd",
+  "reader_sha256": "38af4b04af860499749dcce818c39a8a91cb374b17d4e1698fd8614dab7308ba",
+  "packet_bits": 3809,
+  "handoff_cells": 27606,
+  "handoff_sha256": "1483f53baedf4ca919694c62a3ee7c6f5fa348dbe7a7775d3df2f0bc4bd7fe51",
+  "raw_writer_moves": 2892906726,
+  "packed_writer_moves": 2892906725,
+  "raw_writer_states": 616,
+  "raw_states_visited": 616,
+  "source_archive_sha256": "6d62482bcc81613c283002cbb5b7c5f5e16d6f407d254a3b8fc4ecc3eca37886",
+  "start_on_zero": [
+    1,
+    "R",
+    1
+  ]
+}

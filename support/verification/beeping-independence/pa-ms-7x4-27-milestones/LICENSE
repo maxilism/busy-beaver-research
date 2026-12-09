@@ -1,0 +1,10 @@
+Multi-Symbol PA-Independent Beeping Turing Machines (7x4 / 27t & 8x4 / 28t)
+
+© 2026 maxilism. CC BY 4.0 applies to maxilism's original contributions to
+the proofs, machine tables, Lean 4 certificate, and verifiers in this package.
+https://creativecommons.org/licenses/by/4.0/
+
+The underlying 4-symbol Dyck-forest macro dynamics adapt the FOREST macro
+engine and forest-descent lemmas from hzyhhzy's bb20 project at revision
+d1ef5dd0e17511c39a0509f4379deb69af901632 (no express license stated upstream):
+https://github.com/hzyhhzy/busy-beaver-results/tree/d1ef5dd0e17511c39a0509f4379deb69af901632/bb20

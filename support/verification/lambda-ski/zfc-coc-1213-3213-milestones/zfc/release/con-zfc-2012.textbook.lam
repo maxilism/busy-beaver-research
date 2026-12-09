@@ -1,0 +1,27 @@
+let Y = \f. (\x. x x) (\x. f (x x)) in
+let N = (\a.\b.\n.\l. n a b) in
+let eq = Y (\e.\x.\t.\y. x (\a.\b. y (\c. e b (e a t c)) (\z. z)) (y (\_.\_.\z. z) t)) in
+let s = N (\a.\b. b) in
+let n1 = s (\a.\b. b) in
+let n2 = s n1 in
+let In = \i.\j. s (N i j) in
+let Al = \x. N x (\a.\b. b) in
+let I0 = \x. s (s x) in
+let Ng = \a. N a n1 in
+let BA = \u.\b. Al (N (I0 u) b) in
+let B1 = BA n1 in
+let B2 = BA n2 in
+let S01 = B1 (I0 n2) in
+let lift = (\m.\n. (n (\_.\p. s (m p)) (\a.\b. b))) in
+let mV = Y (\mv.\m.\f. (f (\a.\b. (a (\_.\_. (b (\_.\_. N (mv m a) (mv m b)) (Al (mv (lift m) a)))) ((b (\i.\j. In (m i) (m j)) f)))) n1)) in
+Y (\lp.\gf.\gn.\gt. gt (\c.\w. w) (eq n1 (\_.\z. z)) (lp (\c.\a. gn (\i. gn (\j. c (In i j))) (gf (\x.\a1. gf (\y. c (N x y)) (c (Al x) (c x a1))) a)) (\c.\a. c (\a.\b. b) (gn (\j. c (s j)) a)) (\G.\c.\a.
+      let rG = gt G in
+      gf (\x.\a1. (
+      let sx = mV (lift s) x in
+      let nf = mV (lift (lift I0)) x in
+      c (N (Ng (Ng x)) x)
+        (c (Ng (Al (N (B1 sx) (Ng (B2 (N sx (I0 n1)))))))
+          (c (Ng (Al (N (s (Al n1)) (Ng (B1 (Al (N S01 (N (BA (I0 n1) nf) (Al nf)))))))))
+            (gt (\c2.\w2. c2 x (G c2 w2)) (\b. c (N x b)) a1)))))
+        (gt (\c2. G (\f. c2 (mV s f))) (\b. c (Al b))
+          (rG (\t1.\a3. c t1 ((t1 (\fa.\fb. (fb (\_.\_. rG (eq fa (c fb))) (gn (\k. c (mV (\j. (j (\a.\b. b) k)) fa))))) t1) a3)) a))))) (\c. c n1) (\c. c (\a.\b. b)) (\G.\c.\a. c (N S01 (N (B2 (I0 n1)) (N (I0 n2) (In n1 n2)))) (G c a))

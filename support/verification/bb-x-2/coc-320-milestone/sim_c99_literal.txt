@@ -1,0 +1,4 @@
+EVAL_ENTRY step=1983143600 q_eval=41 pos=6
+HANDOFF_D0 step=1983143601 state=275 (eval+6) head=7 bits=62900 mismatches=0 debris=0 span=[-133,62905]
+RETURN #1 step=1983143606 (post_handoff=5) from_q=7 head=10 (q41=0 q7=1) escapes=0
+RETURN #10 step=28909805995 (post_handoff=26926662394) from_q=41 head=-185463 (q41=6 q7=4) escapes=0

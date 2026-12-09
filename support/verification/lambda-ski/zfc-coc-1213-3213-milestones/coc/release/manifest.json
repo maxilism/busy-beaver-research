@@ -1,0 +1,49 @@
+{
+  "coc-1213": {
+    "kind": "strict_16",
+    "bits": 1213,
+    "textbook_bits": 1229,
+    "sha256": "755bb61fc9576e1fadddf6408f753e7195bf62a3c54f82969c71b77d40557983"
+  },
+  "coc-1217": {
+    "kind": "strict_65536",
+    "bits": 1217,
+    "textbook_bits": 1233,
+    "sha256": "513034c398ae05564eb6ba801a738ba19d9852c35aa01b7f826fbd4ebce43605"
+  },
+  "coc-worker-1181": {
+    "kind": "strict_worker",
+    "bits": 1181,
+    "textbook_bits": 1197,
+    "sha256": "bb2da3116de1b16cc01fdf92cceec03ac3cf50dbf1d4c917cfb4e95a595d0411"
+  },
+  "coc-lcp-1202": {
+    "kind": "lcp_16",
+    "bits": 1202,
+    "textbook_bits": 1225,
+    "sha256": "0e582746eb10b94e5478243ea9efabb910ec51a23af41e59db977fb58f742769"
+  },
+  "coc-lcp-worker-1170": {
+    "kind": "lcp_worker",
+    "bits": 1170,
+    "textbook_bits": 1193,
+    "sha256": "40bc7383052b654f3eacc48604e2d19d3dbde620dc7db966d09cd13dd9584801"
+  },
+  "coc-exact-1283": {
+    "kind": "exact_16",
+    "bits": 1283,
+    "textbook_bits": 1303,
+    "sha256": "b2db90c9c1fd0e391838d5a93b1b71aca057d7ecf5aef9a68a34d68bbc182aed"
+  },
+  "coc-exact-worker-1251": {
+    "kind": "exact_worker",
+    "bits": 1251,
+    "textbook_bits": 1271,
+    "sha256": "d1eb28d2b18a61b2e891af892ba2300c0e1a1bb31513f14bebf30fd2510b9ad7"
+  },
+  "coc-bp-1271": {
+    "kind": "strict_Bp",
+    "bits": 1271,
+    "sha256": "0f00d4396aa098745c81965d5ff465257315ae9d9c78ab825e16b00420cd5612"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "family": "ccw",
+  "ops": "base",
+  "fwd": 1,
+  "dummy": 0,
+  "z": 5,
+  "R": 261,
+  "effR": 260,
+  "free": 1,
+  "states": 334,
+  "writer_states": 283,
+  "eval_offset": 283,
+  "halt_arm": [
+    317,
+    0
+  ],
+  "table_sha256": "10d5e59ab3950dc25652a7ce6beaf7f71fd9a1663ec8e022fd0415c7065cc438",
+  "total_states": 334
+}

@@ -30,3 +30,11 @@ maxilism · CC BY 4.0
 | 661 and 663 | [Cumulative ZF-4 diagonals under arithmetic 1-consistency of ZFC](zfc-diagonal-milestones/) | [Tables and verification](zfc-diagonal-milestones/) |
 | 899 | ZF with a Berkeley cardinal, under the stated arithmetic soundness and interpretation hypotheses | [Berkeley diagonal](berkeley-899-milestone/) |
 | 1,371 | ZF with a limit club Berkeley cardinal, under the stated arithmetic soundness and interpretation hypotheses | [Limit club Berkeley diagonal](limit-club-berkeley-milestone/) |
+| 141 | Unified `X5e` adaptive 1-Y runtime above $`F_{\Lambda+\omega}(1)`$ and $`F_\Lambda(13)`$ | [Binary table, certificate, and C99 replay](../adaptive-one-y-141-milestones/) |
+| 320 | Strict CoC ($`\lambda C`$) diagonal exceeding Loader's number $`D_{\mathrm{Loader}}^5(99)`$ in ZFC | [Table, proof, and verifier](coc-320-milestone/) |
+| 334 | Pure textbook CCω diagonal exceeding Loader's number $`D_{\mathrm{Loader}}^5(99)`$ in ZFC | [Table, proof, and verifier](cc-omega-334-milestone/) |
+| 522, 523, 529, and 645 | Three-tier ZFC diagonals (`ZF-2`, `ZF-3`, and classic 2CM `ZF-4`) under arithmetic 1-consistency of ZFC | [Tables and verifier](zfc-522-milestones/) |
+| 613 | Choiceless `ZF(j) + Reinhardt` diagonal (no `DC`, BKW 2019 Theorem 8.1), under arithmetic 1-consistency | [Table and verifier](reinhardt-613-milestone/) |
+| 840 | Compact `ZF + Berkeley` cumulative ZF-4 diagonal, under arithmetic 1-consistency and the stated interpretation | [840-state Berkeley packet](berkeley-840-milestone/) |
+| 874 | Compact `ZF + limit club Berkeley` cumulative ZF-4 diagonal, under arithmetic 1-consistency and the stated interpretation | [874-state LCB packet](limit-club-berkeley-874-milestone/) |
+| 919 | Compact `ZF + limit HLCB` cumulative ZF-4 diagonal, under arithmetic 1-consistency and the stated interpretation | [919-state HLCB packet](hyper-limit-club-berkeley-919-milestone/) |

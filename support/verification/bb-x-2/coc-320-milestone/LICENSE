@@ -1,0 +1,15 @@
+Strict Calculus of Constructions (CoC) Binary Busy Beaver Verification Packet (BB(320))
+
+© 2026 maxilism. CC BY 4.0 applies to maxilism's original contributions to
+the proofs, lambda terms, packed transition tables, documentation, and
+verification code in this packet.
+https://creativecommons.org/licenses/by/4.0/
+
+The shared 51-state Delta_2_EFB v8 evaluator adapts eight instructions of the
+BB20 parser by hzyhhzy at commit d1ef5dd0e17511c39a0509f4379deb69af901632:
+https://github.com/hzyhhzy/busy-beaver-results/blob/d1ef5dd0e17511c39a0509f4379deb69af901632/bb20/verify.py#L8-L22
+The pinned upstream revision gives no express license for the upstream parser.
+
+The Binary Lambda Calculus encoding builds on John Tromp's BLC formalism,
+and the Loader's number lower bound builds on Ralph Loader's Calculus of
+Constructions diagonalization.

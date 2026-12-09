@@ -1,0 +1,52 @@
+============================================================
+CHAMPION REPLAY TRANSCRIPT: lty-27x4
+Compiler: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0 (-std=c99 -O3 -Wall -Wextra -Werror)
+Source SHA-256: 3559d5cf0cf5ef48e8ee442983860a10180dd6045da0f719fe78b0ff542dde86
+Target SHA-256: 978e8cba95a0d9615702670e638e831dffadf3f8fe0846a85aef82b8e056a5a2
+============================================================
+[1] LOCKSTEP 1-STEP REPLAY (source + packed, blank tape -> Round 2 W=64):
+ROOT #1 step=500 W=8 qlen=4 i=1 debris=0 pstate=21 head=-18 span=[-19..9] p_fnv64=64e87c5d1ae43935
+ROOT #2 step=2766 W=16 qlen=12 i=1 debris=0 pstate=21 head=-42 span=[-43..17] p_fnv64=42f9aedc07df4865
+ROOT #3 step=78398 W=32 qlen=28 i=1 debris=0 pstate=21 head=-90 span=[-244..33] p_fnv64=03e6dd0c1c3aecc5
+ROOT #4 step=616834972 W=16 qlen=8 i=2 debris=0 pstate=21 head=-36 span=[-2088..33] p_fnv64=dbbfe603b03f8b94
+ROOT #5 step=616845522 W=32 qlen=24 i=2 debris=0 pstate=21 head=-84 span=[-2088..33] p_fnv64=acc7c118e5cf9134
+ROOT #6 step=1233967018 W=64 qlen=56 i=2 debris=0 pstate=21 head=-180 span=[-2203..65] p_fnv64=4323332679b18474
+LOCKSTEP_END ok=1 hit_r2_w64=1 roots=6 halted=0 step=1233967018 pstate=21 head=-180 p_fnv64=4323332679b18474
+[2] STANDALONE RAW 1-STEP REPLAY (packed .tm ONLY, zero source/cert loaded):
+RAW_CHK step=500 state=21 head=-18 span=[-19..9] cnt=4,6,9,8 fnv64=64e87c5d1ae43935
+RAW_CHK step=2766 state=21 head=-42 span=[-43..17] cnt=12,14,17,16 fnv64=42f9aedc07df4865
+RAW_CHK step=78398 state=21 head=-90 span=[-244..33] cnt=28,30,33,32 fnv64=03e6dd0c1c3aecc5
+RAW_CHK step=616834972 state=21 head=-36 span=[-2088..33] cnt=8,10,18,17 fnv64=dbbfe603b03f8b94
+RAW_CHK step=616845522 state=21 head=-84 span=[-2088..33] cnt=24,26,34,33 fnv64=acc7c118e5cf9134
+RAW_END halted=0 step=1233967018 state=21 head=-180 span=[-2203..65] cnt=56,58,66,65 fnv64=4323332679b18474
+[3] NEGATIVE CONTROL (flip direction of state 1 sym 0):
+NEG_CONTROL: flipped dir of state 1 sym 0
+RAW_END halted=0 step=500 state=12 head=494 span=[-2..494] cnt=0,0,0,0 fnv64=cbf29ce484222325
+RESULT lty-27x4: PASS (6/6 roots exact match, 0 debris, lockstep==raw bit-for-bit, neg-ctrl diverged, 18.3s)
+
+============================================================
+CHAMPION REPLAY TRANSCRIPT: lty-35x3
+Compiler: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0 (-std=c99 -O3 -Wall -Wextra -Werror)
+Source SHA-256: 94f471abefdd38a33cd164ff96c7d14abe67105d2045c0ebc394eec2b40e1801
+Target SHA-256: dfaa40e60b205e475aa7f6c16db64173696961530f0bb62b0ca3a18e041e8e45
+============================================================
+[1] LOCKSTEP 1-STEP REPLAY (source + packed, blank tape -> Round 2 W=64):
+ROOT #1 step=471 W=8 qlen=4 i=1 debris=0 pstate=27 head=-19 span=[-20..8] p_fnv64=b42da13c9e9f704c
+ROOT #2 step=2687 W=16 qlen=12 i=1 debris=0 pstate=27 head=-43 span=[-44..16] p_fnv64=f1772db3f3c6aafc
+ROOT #3 step=78717 W=32 qlen=28 i=1 debris=0 pstate=27 head=-91 span=[-245..32] p_fnv64=4ab9bd947a2e045c
+ROOT #4 step=618585245 W=16 qlen=8 i=2 debris=0 pstate=27 head=-37 span=[-2089..32] p_fnv64=e054180592e5b3cb
+ROOT #5 step=618595695 W=32 qlen=24 i=2 debris=0 pstate=27 head=-85 span=[-2089..32] p_fnv64=731dd5995e98c1eb
+ROOT #6 step=1237468107 W=64 qlen=56 i=2 debris=0 pstate=27 head=-181 span=[-2204..64] p_fnv64=e51352c3d8979e2b
+LOCKSTEP_END ok=1 hit_r2_w64=1 roots=6 halted=0 step=1237468107 pstate=27 head=-181 p_fnv64=e51352c3d8979e2b
+[2] STANDALONE RAW 1-STEP REPLAY (packed .tm ONLY, zero source/cert loaded):
+RAW_CHK step=471 state=27 head=-19 span=[-20..8] cnt=5,13,9,0 fnv64=b42da13c9e9f704c
+RAW_CHK step=2687 state=27 head=-43 span=[-44..16] cnt=13,29,17,0 fnv64=f1772db3f3c6aafc
+RAW_CHK step=78717 state=27 head=-91 span=[-245..32] cnt=29,61,33,0 fnv64=4ab9bd947a2e045c
+RAW_CHK step=618585245 state=27 head=-37 span=[-2089..32] cnt=9,26,18,0 fnv64=e054180592e5b3cb
+RAW_CHK step=618595695 state=27 head=-85 span=[-2089..32] cnt=25,58,34,0 fnv64=731dd5995e98c1eb
+RAW_END halted=0 step=1237468107 state=27 head=-181 span=[-2204..64] cnt=57,122,66,0 fnv64=e51352c3d8979e2b
+[3] NEGATIVE CONTROL (flip direction of state 1 sym 0):
+NEG_CONTROL: flipped dir of state 1 sym 0
+RAW_END halted=0 step=471 state=5 head=-231 span=[-232..3] cnt=1,117,118,0 fnv64=1a189cd283523a7c
+RESULT lty-35x3: PASS (6/6 roots exact match, 0 debris, lockstep==raw bit-for-bit, neg-ctrl diverged, 18.2s)
+

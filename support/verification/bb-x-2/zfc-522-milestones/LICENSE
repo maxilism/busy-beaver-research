@@ -1,0 +1,14 @@
+Sealed ZFC Binary Busy Beaver Verification Packet (522, 523, 529, 645 states)
+
+© 2026 maxilism. CC BY 4.0 applies to maxilism's original contributions to
+the proofs, lambda terms, packed transition tables, documentation, and
+verification code in this packet.
+https://creativecommons.org/licenses/by/4.0/
+
+The shared 51-state Delta_2_EFB v8 evaluator adapts eight instructions of the
+BB20 parser by hzyhhzy at commit d1ef5dd0e17511c39a0509f4379deb69af901632:
+https://github.com/hzyhhzy/busy-beaver-results/blob/d1ef5dd0e17511c39a0509f4379deb69af901632/bb20/verify.py#L8-L22
+The pinned upstream revision gives no express license for the upstream parser.
+
+The direct Delta_0 over HF minimum-witness extraction and Con(ZFC) direction
+were inspired by John Tromp's Binary Lambda Calculus formalism and discussions.

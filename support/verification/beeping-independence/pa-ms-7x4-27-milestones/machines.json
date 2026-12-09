@@ -1,0 +1,69 @@
+{
+  "package": "ms-pa-7x4-27",
+  "description": "Strict multi-symbol PA-independent beeping Turing machine world records (7x4 / 27-arm transition-beeper & 8x4 / 28-arm exclusive state-beeper), zero boot states, zero halts, Lean 4.36.0 kernel-certified.",
+  "machines": [
+    {
+      "id": "MS_PA_7X4_27ARM",
+      "name": "MS7_27",
+      "mode": "transition_beeper",
+      "states": 7,
+      "symbols": 4,
+      "defined_arms": 27,
+      "table_cells": 28,
+      "halts": 0,
+      "start_state": 0,
+      "beep_transition": [1, 0],
+      "undefined_slots": [[3, 0]],
+      "tnf_order": [0, 1, 2, 3, 4, 5, 6],
+      "role_map": {"0": "A", "1": "T", "2": "G", "3": "R", "4": "B", "5": "S", "6": "P"},
+      "tnf_string": "2LB3RA3LD1RA_2RC0LF0LE2LB_0LE0RG3LD2RA_---3LD2RC1LD_3RC3LE3LF1LE_0RA2RG2RG2LF_3RC3RG1LE1RG",
+      "table": {
+        "0": {"0": [2, "L", 1], "1": [3, "R", 0], "2": [3, "L", 3], "3": [1, "R", 0]},
+        "1": {"0": [2, "R", 2], "1": [0, "L", 5], "2": [0, "L", 4], "3": [2, "L", 1]},
+        "2": {"0": [0, "L", 4], "1": [0, "R", 6], "2": [3, "L", 3], "3": [2, "R", 0]},
+        "3": {                  "1": [3, "L", 3], "2": [2, "R", 2], "3": [1, "L", 3]},
+        "4": {"0": [3, "R", 2], "1": [3, "L", 4], "2": [3, "L", 5], "3": [1, "L", 4]},
+        "5": {"0": [0, "R", 0], "1": [2, "R", 6], "2": [2, "R", 6], "3": [2, "L", 5]},
+        "6": {"0": [3, "R", 2], "1": [3, "R", 6], "2": [1, "L", 4], "3": [1, "R", 6]}
+      },
+      "blank_beeps": [
+        {"round": 1, "step": 2, "M": 1},
+        {"round": 2, "step": 15, "M": 3},
+        {"round": 3, "step": 4134, "M": 31}
+      ],
+      "launch_law": "For every M = m + 2 >= 2, [T:0] 2^M fires beep (1,0) on step 1 and reaches 2^M [S:3] 0 2 in 3m + 21 beep-free steps without touching (3,0), launching the canonical depth-M Kirby-Paris forest chain.",
+      "lean_certificate": "BeeperPA_7x4_27.lean"
+    },
+    {
+      "id": "MS_PA_8X4_28ARM_STATE",
+      "name": "MS8_STATE_28",
+      "mode": "state_beeper",
+      "states": 8,
+      "symbols": 4,
+      "defined_arms": 28,
+      "table_cells": 32,
+      "halts": 0,
+      "start_state": 0,
+      "beep_state": 7,
+      "undefined_slots": [[3, 0], [7, 0], [7, 1], [7, 3]],
+      "role_map": {"0": "A", "1": "T", "2": "G", "3": "R", "4": "B", "5": "S", "6": "P", "7": "BEEP"},
+      "tnf_string": "2LB3RA3LD1RA_2RH0LF0LE2LB_0LE0RG3LD2RA_---3LD2RC1LD_3RC3LE3LF1LE_0RA2RG2RG2LF_3RC3RG1LE1RG_------3LD---",
+      "table": {
+        "0": {"0": [2, "L", 1], "1": [3, "R", 0], "2": [3, "L", 3], "3": [1, "R", 0]},
+        "1": {"0": [2, "R", 7], "1": [0, "L", 5], "2": [0, "L", 4], "3": [2, "L", 1]},
+        "2": {"0": [0, "L", 4], "1": [0, "R", 6], "2": [3, "L", 3], "3": [2, "R", 0]},
+        "3": {                  "1": [3, "L", 3], "2": [2, "R", 2], "3": [1, "L", 3]},
+        "4": {"0": [3, "R", 2], "1": [3, "L", 4], "2": [3, "L", 5], "3": [1, "L", 4]},
+        "5": {"0": [0, "R", 0], "1": [2, "R", 6], "2": [2, "R", 6], "3": [2, "L", 5]},
+        "6": {"0": [3, "R", 2], "1": [3, "R", 6], "2": [1, "L", 4], "3": [1, "R", 6]},
+        "7": {                                    "2": [3, "L", 3]                  }
+      },
+      "blank_beeps": [
+        {"round": 1, "step": 3, "M": 1},
+        {"round": 2, "step": 16, "M": 3},
+        {"round": 3, "step": 4135, "M": 31}
+      ],
+      "lean_certificate": "BeeperPA_7x4_27.lean"
+    }
+  ]
+}

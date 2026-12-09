@@ -1,0 +1,61 @@
+-- Pure Textbook CC_omega (Automath lambda=Pi, 4-shape Cons encoding v8, > CoC > D^5(99))
+-- Encoding (all well-typed terms are Cons = C x y, Nil = N = \n.\c. n):
+--   S x      = C N x
+--   Srt 0    = s0 = S N = C N N              (x = N, y = N)           [2 leaves]
+--   Srt(k+1) = S (Srt k) = C N (Srt k)       (x = N, y = Cons)        [k+3 leaves]
+--   Bind a b = C (C a b) N                   (x = C a b, y = N)       [unique (Cons, N)]
+--   Var k    = C s0 (S k)                    (x = C N N, y = C N k)   [k+4 leaves]
+--   App u v  = C u v                         (x = u [u.1=Cons], y = v)
+--
+-- PTS rules (exact textbook CC_omega, S_0 = Prop, S_{k+1} = Type_k):
+--   Axioms:   Srt i : Srt(i+1)                for all i >= 0
+--   Products: (i, 0, 0)                       impredicative Prop
+--             (i, j, max(i, j))               predicative Type_j (j >= 1)
+--
+-- Verified exact judgment multiset bijection with textbook CC_omega for D = 0,1,2,3:
+--   D=0 (ref d=1):    1 judgment,   v8_leaves =      2  (orig CC_omega(1) =     1, CoC(1) =    1, ref d=0 is empty: 0)
+--   D=1 (ref d=2):    6 judgments,  v8_leaves =     29  (orig CC_omega(2) =    10, CoC(2) =    7, 0 typed-pair / 2 ambiguous keys (2 non-first occurrences))
+--   D=2 (ref d=3):   79 judgments,  v8_leaves =    761  (orig CC_omega(3) =   222, CoC(3) =   97, 0 typed-pair / 24 ambiguous keys (40 non-first occurrences))
+--   D=3 (ref d=4): 6586 judgments,  v8_leaves = 115999  (orig CC_omega(4) = 31263, CoC(4) = 5304, 0 typed-pair / 962 ambiguous keys (3912 non-first occurrences))
+--
+-- 16-iteration driver: let two = \f.\x. f (f x) in two two two W two  (= W^{16}(2) > D^5(99))
+
+let two = \f.\x. f (f x) in
+two two two (\D.\f.
+  let Y = \f. (\x. x x) (\x. f (x x)) in
+  let S = (\x.\n.\c. c (\n.\c. n) x) in
+  let s0 = S (\n.\c. n) in
+  let V = \k.\n.\c. c s0 (S k) in
+  let vs = \j. V (S j) in
+  let max_s = Y (\m.\a.\b. a b (\_.\pa. b a (\_.\pb. S (m pa pb)))) in
+  let h = Y (\h.\f.
+    let h_lift = h (\n. n (V (\n.\c. n)) (\_.\m. h vs (f m))) in
+    let hf = h f in
+    \t. t t (\x.\y.
+      x t (\a.\b.
+        y (\n.\c. c (\n.\c. c (hf a) (h_lift b)) y)
+          (\_.\y2. a (f y2) (\_.\_.
+            let ra = hf x in
+            let rb = hf y in
+            ra rb (\rx.\ry. ry (rx ry (\_. h (\n. n rb (\_. V)))) (\_.\_. (\n.\c. c ra rb))))))))
+  in
+  let hv = h V in
+  D (\r.\G.\c.
+      let lp = r G (\t1.\T1.
+        let do_ext = \q.
+          c T1 (S T1)
+            (r (let sh = h vs in \c2.\w2. c2 (V (\n.\c. n)) (sh t1) (G (\v.\Tv. c2 (sh v) (sh Tv)) w2))
+               (let P1 = \x.\n.\c. c (\n.\c. c t1 x) (\n.\c. n) in
+                \t2.\T2.
+                  let cb = c (P1 t2) in
+                  let lm = cb (P1 T2) in
+                  T2 lm (\x2.\y2. x2 (\q2. cb (y2 s0 (\_.\_. max_s T1 T2)) (lm q2)) (\_.\_. lm)))
+               q)
+        in
+        T1 T1 (\x1.\y1. x1 do_ext (\a1.\_. y1 (r G (\u.
+          Y (\e.\x.\t.\y. x (y t (\_.\_.\z. z)) (\x1.\x2. y (\z. z) (\y1. e x2 (e x1 t y1))))
+            a1 (let ap = \x. hv (\n.\c. c x u) in c (ap t1) (ap T1)))) (\_.\_.\q. q))))
+      in \w. G c (lp w))
+    (\x. x)
+    (\c. c s0 (S s0))
+    (\t.\_. Y (\s.\u. u f (\x.\y.\z. s x (s y z))) t)) two

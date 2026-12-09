@@ -1,0 +1,36 @@
+let Y = \f. (\x. x x) (\x. f (x x)) in
+(\N.\eq.
+  (\run.
+    let s = N (\a.\b. a) in
+    let n1 = s (\a.\b. a) in
+    let n2 = s n1 in
+    let In = \i.\j. s (N i j) in
+    let Al = \x. N x (\a.\b. a) in
+    let I0 = \x. s (s x) in
+    let Ng = \a. N a n1 in
+    let BA = \u.\b. Al (N (I0 u) b) in
+    let B1 = BA n1 in
+    let B2 = BA n2 in
+    let S01 = B1 (I0 n2) in
+    run (let mT = Y (\mt.\m.\t. (t (m (\a.\b. a)) (\a.\b. (a (m t) (\_.\_. N n1 (mt m b)))))) in let lift = (\m.\n. (n (\a.\b. a) (\_.\p. mT s (m p)))) in let mV = Y (\mv.\m.\f. (f n1 (\a.\b. (a ((b f (\i.\j. In (mT m i) (mT m j)))) (\_.\_. (b (Al (mv (lift m) a)) (\_.\_. N (mv m a) (mv m b)))))))) in let gf_step = (\ts.\gf.\c.\a. ts (\i. ts (\j. c (In i j))) (gf (\x.\a1. gf (\y. c (N x y)) (c (Al x) (c x a1))) a)) in (Y (\s0.\gn.\gT.\gf0.\gf1.\gt.\n. n (\p. s0 (\c.\a. c (\a.\b. a) (gn (\j. c (s j)) a)) (\c.\a. gn c (gT (\t. c (N n1 t)) a)) (gf_step gn gf0) (gf_step gT gf1) (\G.\c.\a.
+      let rG = gt G in
+      (gf0 (\x. c (N x (mV (N n1) x))))
+        (gf1 (\x.\a1. (
+      let sx = mV (lift s) x in
+      let nf = mV (lift (lift I0)) x in
+      c (N (Ng (Ng x)) x)
+        (c (Ng (Al (N (B1 sx) (Ng (B2 (N sx (I0 n1)))))))
+          (c (Ng (Al (N (s (Al n1)) (Ng (B1 (Al (N S01 (N (BA (I0 n1) nf) (Al nf)))))))))
+            (gt (\c2.\w2. c2 x (G c2 w2)) (\b. c (N x b)) a1)))))
+          (gt (\c2. G (\f. c2 (mV s f))) (\b. c (Al b))
+            (rG (\t1.\a3. c t1 ((t1 t1 (\fa.\fb. (fb (gT (\k. c (mV (\j. (j k (\a.\b. b))) fa))) (\_.\_. rG (eq fa (c fb)))))) a3)) a)))) p) (gt (\c.\w. w))) (\c. c (\a.\b. a)) (\c. c (\a.\b. a)) (\c. c n1) (\c. c n1) (\G.\c.\a. c (N S01 (N (B2 (I0 n1)) (N (I0 n2) (In n1 n2)))) (c (N (B1 (Ng (B1 (Ng (I0 n2))))) (B1 n1)) (c (Ng (Al (Ng (N (B1 (I0 (N n1 n1))) (Ng (BA (N n1 n1) (I0 n1))))))) (G c a)))))) (N n2 (Al (N (Al (B2 (N (B2 S01) (In n1 n2)))) (B1 (In n2 n1)))))
+  )
+  (let search = (\phi.\ac0.
+          let ev = (let lk = Y (\lk.\e.\i.\ok. (e ac0 (\h.\t. (i (ok h) (\a.\p. (a (lk t p ok) (\_.\_. ac0))))))) in Y (\ev.\env. let le = lk env in \f.\kt.\kf. (f ac0 (\a.\b. (a ((b kf (\i.\j. le i (\vi. le j (\vj. Y (\m.\ys. (ys kf (\h.\t. eq vi (\_. kt) h (m t)))) vj))))) (\xa.\xb. (b ((\un. un (un (un (\up. le up (\vu. Y (\bl.\xs.\kt2. (xs kt2 (\v.\t. ev (N v env) xb (bl t kt2) (bl t kf)))) vu kt)))) xa) (\ok.\z. (z ac0 (\h. (h ok (\_.\_.\_. ac0)))))) (\_.\_. ((\eb. ev env a (eb kt kf) (eb kt kt)) (ev env b)))))))))) in
+          Y (\sr.\cur.\ac.
+            cur (\t.\nx. ev (N t (\a.\b. a)) phi nx ac)
+                (sr (cur (\h.\r.\c2. r (\s.\a. c2 s (c2 (N h s) a))) (\c2. c2 (\a.\b. a))) (\s.\z. s ac)))
+            (\c. c (\a.\b. a)) ac0) in let mth = (\HF2.\th. (th th (\a1.\b1. (a1 (\z. z) (\a2.\b2. (a2 (\z. z) (\hf1.\phi. eq (N (N b2 b1) hf1) (search phi) HF2))))))) in \gt_of.\HF2. let m = mth HF2 in ((\c. c c c c c) (\f.\x. f (f x))) (\n.\s0.\z. s0 (gt_of n m n)) (\a.\b. b))
+)
+((\a.\b.\l.\n. n a b))
+(Y (\e.\x.\t.\y. x (y t (\_.\_.\z. z)) (\a.\b. y (\z. z) (\c. e b (e a t c)))))

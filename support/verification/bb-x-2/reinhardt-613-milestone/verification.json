@@ -1,0 +1,60 @@
+{
+  "table_file_sha256": "9f3b65db449e3930b52274d696d220f98b875f16447d6e02080aeb66ce0d1365",
+  "states": 613,
+  "graph_reachable_states": 613,
+  "unique_halt_arm": [
+    596,
+    0
+  ],
+  "writer_to_receiver_arm": [
+    40,
+    568
+  ],
+  "receiver_arms_checked": 102,
+  "receiver_windows_checked": 70,
+  "checkpoints": 133,
+  "port_record_fields": [
+    "return",
+    "steps",
+    "state",
+    "head",
+    "cells"
+  ],
+  "first_port": [
+    0,
+    2892906725,
+    568,
+    7617,
+    27606
+  ],
+  "last_port": [
+    132,
+    7919678407,
+    568,
+    -137625,
+    39552
+  ],
+  "port_150": [
+    150,
+    9926580023,
+    568,
+    -187955,
+    56790
+  ],
+  "open_walk_demand_moves_lower_bound": 597,
+  "full_clock_safe_abstract_contractions": 500000,
+  "finite_control_halt_contractions": {
+    "clock_0": 242943,
+    "clock_1": 268889,
+    "clock_2": 445737,
+    "Scott_0": 2520,
+    "Scott_1": 3174,
+    "Scott_2": 3877
+  },
+  "physical_bare_scott_halts_from_evaluator_entry": {
+    "Scott_0": 16087499,
+    "Scott_1": 74628069,
+    "Scott_2": 224431043
+  },
+  "physical_identity_halt_from_evaluator_entry": 47367718425
+}

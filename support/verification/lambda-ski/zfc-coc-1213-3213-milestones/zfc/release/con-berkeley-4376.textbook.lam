@@ -1,0 +1,43 @@
+let Y = \f. (\x. x x) (\x. f (x x)) in
+let N = (\a.\b.\n.\l. n a b) in
+let eq = Y (\e.\x.\t.\y. x (\a.\b. y (\c. e b (e a t c)) (\z. z)) (y (\_.\_.\z. z) t)) in
+let s = N (\a.\b. b) in
+let n1 = s (\a.\b. b) in
+let n2 = s n1 in
+let In = \i.\j. s (N i j) in
+let Al = \x. N x (\a.\b. b) in
+let I0 = \x. s (s x) in
+let Ng = \a. N a n1 in
+let BA = \u.\b. Al (N (I0 u) b) in
+let B1 = BA n1 in
+let B2 = BA n2 in
+let S01 = B1 (I0 n2) in
+(\berk.
+  let lift = (\m.\n. (n (\_.\p. s (m p)) (\a.\b. b))) in
+  let mV = Y (\mv.\m.\f. (f (\a.\b. (a (\_.\_. (b (\_.\_. N (mv m a) (mv m b)) (Al (mv (lift m) a)))) ((b (\i.\j. In (m i) (m j)) f)))) n1)) in
+  Y (\lp.\gf.\gn.\gt. gt (\c.\w. w) (eq n1 (\_.\z. z)) (lp (\c.\a. gn (\i. gn (\j. c (In i j))) (gf (\x.\a1. gf (\y. c (N x y)) (c (Al x) (c x a1))) a)) (\c.\a. c (\a.\b. b) (gn (\j. c (s j)) a)) (\G.\c.\a.
+      let rG = gt G in
+      gf (\x.\a1. (
+      let sx = mV (lift s) x in
+      let nf = mV (lift (lift I0)) x in
+      c (N (Ng (Ng x)) x)
+        (c (Ng (Al (N (B1 sx) (Ng (B2 (N sx (I0 n1)))))))
+          (c (Ng (Al (N (s (Al n1)) (Ng (B1 (Al (N S01 (N (BA (I0 n1) nf) (Al nf)))))))))
+            (gt (\c2.\w2. c2 x (G c2 w2)) (\b. c (N x b)) a1)))))
+        (gt (\c2. G (\f. c2 (mV s f))) (\b. c (Al b))
+          (rG (\t1.\a3. c t1 ((t1 (\fa.\fb. (fb (\_.\_. rG (eq fa (c fb))) (gn (\k. c (mV (\j. (j (\a.\b. b) k)) fa))))) t1) a3)) a))))) (\c. c n1) (\c. c (\a.\b. b)) (\G.\c.\a. c (N S01 (N (B2 (I0 n1)) (N (I0 n2) (In n1 n2)))) (c (N (B1 (Ng (B1 (Ng (I0 n2))))) (B1 n1)) (c berk (G c a)))))
+(let An = \p.\q. Ng (N p (Ng q)) in
+let Iff = \p.\q. An (N p q) (N q p) in
+let Ex = \p. Ng (Al (Ng p)) in
+let SI = \u.\b. Ex (An (I0 u) b) in
+let n3 = s n2 in
+let n4 = s n3 in
+let n5 = s n4 in
+let n6 = s n5 in
+let n7 = s n6 in
+let n8 = s n7 in
+let n9 = s n8 in
+let M_Subset = \v_x.\v_y. ((BA (s v_x)) (I0 (s v_y))) in
+let M_Equal = \v_x.\v_y. (An (M_Subset v_x v_y) (M_Subset v_y v_x)) in
+let M_At = \v_g.\v_x.\v_y. (SI (s v_g) (Al (Iff (I0 n1) (An (In (I0 v_x) (\a.\b. b)) (B1 (N (Ng (M_Equal (\a.\b. b) (s (I0 v_x)))) (M_Equal (\a.\b. b) (s (I0 v_y))))))))) in
+(Ex (Al (N (An (B1 (M_Subset (\a.\b. b) n1)) (In n1 (\a.\b. b))) (Ex (An (Ex (Ex (An (In n2 n1) (An (Al (Iff (I0 n2) (An (B1 (B1 (M_Subset (\a.\b. b) n6))) ((BA n5) (SI n6 (An (M_At n2 n1 (\a.\b. b)) ((BA n7) (N (M_At n3 n2 (\a.\b. b)) (M_Equal (\a.\b. b) n1))))))))) (An ((BA n4) ((BA n5) (SI n3 ((BA n5) (Iff (I0 n1) ((BA n8) ((BA n9) (N (An (M_At n2 n5 n1) (M_At n2 n4 (\a.\b. b))) (In n1 (\a.\b. b)))))))))) (An (B1 (B2 ((BA n6) (SI n4 ((BA n6) (Iff (I0 n1) (SI n7 (An (N (I0 n5) (I0 n4)) (B2 (N (Ng (I0 n1)) (B1 (In n5 (\a.\b. b))))))))))))) (SI n2 (An ((BA n5) (M_At n1 (\a.\b. b) (\a.\b. b))) (B2 (N (In n1 (\a.\b. b)) (In n4 (\a.\b. b)))))))))))) (SI n3 (Ng (M_At n1 (\a.\b. b) (\a.\b. b))))))))))
