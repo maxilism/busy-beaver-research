@@ -1,3 +1,94 @@
--- coc-1213 (1213 bits, sha256=755bb61fc9576e1fadddf6408f753e7195bf62a3c54f82969c71b77d40557983)
--- Direct-compile Tromp BLC listing (compiles bit-for-bit to coc-1213.blc)
-let a = \a.\b. a (a b) in a a a (\b.\c. let d = \d. let e = \e. d (e e) in e e in (let e = \e.\f.\g. g (\h.\i. h) e in b (let f = a e in let g = \g. e (f g) in let h = d (\h.\i. (let j = h (\j. j (f (\k.\l. k)) (\k.\l. h g (i l))) in \k.\l. l l (\m.\n. m (n l (\o. i)) (let o = (let o = k m in \p. o p (\q.\r. r (q r (\s. h (\t. t p (\u. f)))) (\s.\t.\u.\v. v o p))) (k n) in \p.\q. n (let r = \r. r (k p) (j q) in \s.\t. t (\u. r) n) (\r.\s. o)))) (h i)) in \i.\j.\k. let l = i j (\l. let m = i (let m = h g in \n.\o. n (f (\p.\q. p)) (m l) (j (\p.\q. n (m p) (m q)) o)) (let m = \m.\n.\o. o (\p.\q. q l m) (\p.\q. p) in \n. let o = k (m n) in \p. (let q = o p in \r. p q (\s.\t. t (s (\u. q (r u)) (\u.\v. r)) (\u.\v. r))) (o (m p))) in \n. n m (let o = \o. let p = i j (\p. d (\q.\r.\s.\t. r (t s (\u.\v.\w. w)) (\u.\v. t (\w. w) (\w. q v (q u s w)))) o (let q = \q. h f (\r.\s. s q p) in k (q l) (q n))) in \q. p in \p.\q. q (p m o) (\r.\s.\t. t))) in \m. j k (l m)) (\f. f) (\f. f (e (\g.\h. g)) (\g.\h. g))) (\e.\f. d (\g.\h. h c (\i.\j.\k. g i (g j k))) e)) a
+-- coc-1213.lam (1213 bits, sha256=755bb61fc9576e1fadddf6408f753e7195bf62a3c54f82969c71b77d40557983)
+-- Strict Calculus of Constructions (lambda-C) diagonalizer > D^5(99) (Loader's number)
+-- Compiles bit-for-bit to coc-1213.blc under Tromp's AIT Lambda.lhs (zero beta steps).
+--
+-- 5-shape {Nil, Cons} AST (Automath lambda = Pi, typed-matcher injective at every stage):
+--   Nil       = \n.\c. n                  Box
+--   Cons a b  = \n.\c. c a b
+--   S x       = Cons Nil x                Star = S Nil; Var i = S (S (S^i Nil))
+--   V i       = two S i = S (S i)         de Bruijn variable i
+--   App a b   = Cons a b                  (a != Nil, b != Nil)
+--   Bind A B  = Cons (Cons A B) Nil       Pi / Lam (distinguished by type in inference rules)
+
+let two = \f.\x. f (f x) in
+
+-- Driver: two two two step two = step^16 two  (16 iterations of the shifted CoC worker from 2)
+two two two
+  (\D.\f.
+    let Y = \g. let self = \x. g (x x) in self self in
+    (let S = \x.\n.\c. c (\a.\b. a) x in
+      D
+        (let V  = two S in                      -- Var i = S (S i)
+         let vs = \j. S (V j) in                -- shift variable: i -> Var (i+1)
+
+         -- Hereditary substitution (h env t), normalizing App (Bind A body) arg on the fly:
+         let h = Y (\h.\env.
+           (let hLift = h (\n. n (V (\a.\b. a)) (\u.\m. h vs (env m))) in
+            \hf.\t.
+              t t                               -- Nil (Box) -> Box; Cons x y -> branch on x, y
+                (\x.\y.
+                  x (y t (\u. env))             -- x = Nil: Star -> Star; Var i -> env i
+                    (let appBr =                -- App x y -> beta-reduce if (hf x) = Bind A body
+                       (let ra = hf x in
+                        \rb. ra rb
+                          (\rx.\ry.
+                            ry (rx ry (\u. h (\n. n rb (\v. V))))  -- Bind -> subst [0 := rb]
+                               (\u.\v.\n.\c. c ra rb))           -- neutral -> Cons ra rb
+                       ) (hf y) in
+                     \a.\b.
+                       y (let bind = \c. c (hf a) (hLift b) in      -- y = Nil -> Bind (hf a) (hLift b)
+                          \n.\c. c (\u. bind) y)
+                         (\u.\v. appBr))))
+             (h env))
+         in
+
+         -- One strict CoC inference stage (r = previous stage, G = context, c = judgment sink):
+         \r.\G.\c.
+           let step =
+             r G
+               (\t1.
+                 -- Context extension: extend G with (Var 0 : shift t1) and emit Pi / Lam
+                 let doExt =
+                   r
+                     (let sh = h vs in
+                      \c2.\w2. c2 (V (\a.\b. a)) (sh t1) (G (\v.\Tv. c2 (sh v) (sh Tv)) w2))
+                     (let P1 = \x.\n.\c. c (\a.\b. b t1 x) (\a.\b. a) in  -- Bind t1 x
+                      \t2.
+                        let cb = c (P1 t2) in
+                        \T2.
+                          (let pi = cb T2 in    -- Pi rule:  Bind t1 t2 : T2  (when T2 in {Box, Star})
+                           \lm.                -- Lam rule: Bind t1 t2 : Bind t1 T2  (when T2 != Box)
+                             T2 pi              -- T2 = Box  -> Pi only (no Lam : Box in strict CoC)
+                               (\x2.\y2.
+                                 y2 (x2 (\q. pi (lm q)) (\u.\v. lm))  -- T2 = Star -> both Pi & Lam
+                                    (\u.\v. lm)))                     -- otherwise -> Lam only
+                          (cb (P1 T2)))
+                 in
+                 -- Dispatch on type T1 of t1:
+                 --   T1 = Box / Star  -> doExt (t1 is a valid type)
+                 --   T1 = Bind A B    -> on A B (App elimination: match Tu == A via eq)
+                 --   otherwise        -> no-op (\q. q)
+                 \T1.
+                   T1 doExt
+                     (let on =
+                        \A.
+                          let appStep =
+                            r G
+                              (\u.
+                                Y (\eq.\p.\k.\q.
+                                    p (q k (\a.\b.\z. z))
+                                      (\p1.\p2. q (\z. z) (\q1. eq p2 (eq p1 k q1))))
+                                  A
+                                  (let ap = \x. h V (\n.\c. c x u) in
+                                   c (ap t1) (ap T1)))
+                          in
+                          \u. appStep
+                      in
+                      \x1.\y1. y1 (x1 doExt on) (\a.\b.\q. q)))
+           in
+           \w. G c (step w))
+        (\x. x)                                -- stage 0: empty (identity on sink)
+        (\c. c (S (\a.\b. a)) (\a.\b. a))) -- initial context axiom: Star : Box
+    -- Accumulator: sum nc5 leaf count of every derived term into Church numeral f^N
+    (\t.\u. Y (\sum.\v. v f (\x.\y.\z. sum x (sum y z))) t))
+  two
