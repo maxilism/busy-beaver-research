@@ -1,0 +1,38 @@
+let Y = \f. (\x. x x) (\x. f (x x)) in
+let T = \a.\b. a in
+let F = \a.\b. b in
+let sc = \p.\s.\z. s p in
+let eqN = Y (\eq.\m.\n. m (\p. n (\q. eq p q) F) (n (\q. F) T)) in
+let E = \i.\j.\sd.\k.\pq.
+  pq (\s2.\x.\y.\r. eqN i x (eqN j y (s2 (\t.\u. sd u t) sd (\a.\b. T) r) r) r)
+     (k (\c.\a. c sd i j (pq c a))) in
+let Nand = \a.\b.\sd.
+  sd (\k.\pq.\al.\n. (\g. g a (g b) F) (\x. x F k pq al n))
+     (\k. a T (b T k)) in
+let All = \f.\sd.
+  sd (\k.\pq.\al. k pq (\c.\a. c f (al c a)))
+     (\k.\pq.\al.\n. f n F k pq al (sc n)) in
+let Ng = \x.\sd. x (\t.\u. sd u t) in
+let Im = \a.\b. Nand a (Ng b) in
+let BI = \a.\f.\g. Im (All (\z. Im (a z) (f z))) g in
+let push = \e.\v.\k. k e v in
+let Q = \f.\e. All (\v. f (push e v)) in
+let step = \nxt.\pq.\al.\n. al (\f.\k. Y (\r.\m. m (\p. f p T (r p)) k) n) nxt pq al n in
+Y (\lp.\gf.\gn.\fl.
+  gf (\phi.
+    gn (\u. Q) (\e.\sd.
+      let pu = \p.\v. phi (push (push e p) v) in
+      (All (\w.
+        let ew = E w in
+        let hb = \p. let pv = pu p in BI ew pv (All pv) in
+        Nand
+          (All (\u. Nand (ew u) (Im
+            (All (\p. BI (E p) (E u) (hb p)))
+            (All (\p. pu p u)))))
+          (hb (e F)))) F) gn T)
+    (fl step (\pq.\al.\n. F)) (\c.\a. a) (\c.\a. a) (sc F)
+    (\z. z)
+    (lp (\c.\a. gn (\i. gn (\j. c (\e. E (e i) (e j)))) (gf (\x.\a1. gf (\y. c (\e. Nand (x e) (y e))) (c (Q x) a1)) a))
+        (\c.\a. c F (gn (\j. c (sc j)) a))
+        (fl fl)))
+  (\c.\a. a) (\c.\a. a) (\f.\x. f (f x))

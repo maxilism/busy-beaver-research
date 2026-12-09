@@ -1,0 +1,59 @@
+let M = \x. x x in
+let Y = \f. M (\x. f (x x)) in
+let T = \a.\b. a in
+let F = \a.\b. b in
+let sc = \p.\s.\z. s p in
+let Nand = \a.\b.\sd.
+  sd (\k.\al.\ts.\n. (\g. g a (g b) F) (\x. x F k al ts n))
+     (\k. a T (b T k)) in
+let All = \f.\sd.
+  sd (\k.\al. k (\c.\a. c f (al c a)))
+     (\k.\al.\ts.\n. f n F k al (\c.\a. c n (ts c a)) (sc n)) in
+let Ng = \x.\sd. x (\t.\u. sd u t) in
+let Im = \a.\b. Nand a (Ng b) in
+let push = \e.\v.\k. k e v in
+let Q = \f.\e. All (\v. f (push e v)) in
+let step = \j.\nxt.\al.\ts.\n.
+  al (\f.\k. ts (\t. f t T) k) nxt al (\c. ts (\t.\r. c t (c (j t) r))) n in
+let tr = \sd.\k. sd k (\a.\b.\c. T) in
+let gns = \xs.\c.\a. c F (xs (\k. c (sc k)) a) in
+Y (\lp.\gn.\gT.\gf.\fl.
+  let f2 = fl fl in
+  let Mm = f2 f2 f2 in
+  let pow = \xs. Mm (\r.\c. xs (\x. r (\f. c (\i. i f x)))) (\c. c c) in
+  pow (pow (\c.\a. c tr (c (Ng tr) a))) (\E.\a1.
+    let BA = \u.\f. All (\z. Im (E u z) (f z)) in
+    let BN = \u.\f. All (\z. Nand (E u z) (f z)) in
+    let Sub = \x.\y. BA x (E y) in
+    let NE = \u.\f. Im (BN u f) (BN u (E u)) in
+    let Ext = All (\x. All (\y. Im (Sub x y) (Im (Sub y x) (All (\c. Im (E c x) (E c y)))))) in
+    let Fnd = All (\x. NE x (\y. BN y (E x))) in
+    let DC = All (\T0. Im
+      (All (\C. Im (Sub C T0)
+        (Im (BA C (\x. BA C (\y. Im (Ng (Sub y x)) (Sub x y))))
+          (NE C (\x. BA C (\y. Sub y x))))))
+      (NE T0 (\x. BA T0 (\y. Im (Sub x y) (Sub y x))))) in
+    let gE = gf E in
+    pow (Mm gns F) (\j.\a2.
+      Ext T (Fnd T (DC T
+        (All (\x. Ng (Nand (Sub x (j x)) (Sub (j x) x))) F
+          (gE (\x. x) (\phi. gn (\u. Q) (\e. Im (phi e) (phi (\i. j (e i)))) gn T)
+            (gE j (\phi.
+              gn (\u. Q) (\e.\sd.
+                let pu = \u.\v. phi (push (push e u) v) in
+                (All (\w. Nand
+                  (BN w (\z. All (\u. pu u z)))
+                  (All (\u. Im (Im (BN w (Sub u)) (Sub u (e F)))
+                    (let pv = pu u in Im (BA w pv) (All pv)))))) F) gn T)
+              (fl (step j) (\al.\ts.\n. F)))))))
+        F F F
+        a2 F) a1) T
+    (\z. z)
+    (lp
+      (gns gn)
+      (\j.\c.\a. gn (\i. c (\e. e i)) (gT j (\t. c (\e. j (t e))) a))
+      (\E.\j.\c.\a.
+        gT j (\t1. gT j (\t2. c (\e. E (t1 e) (t2 e))))
+          (gf E j (\x.\b1. gf E j (\y. c (\e. Nand (x e) (y e))) (c (Q x) b1)) a))
+      f2))
+  F (\j. F) (\E.\j. F) (\f.\x. f (f x))

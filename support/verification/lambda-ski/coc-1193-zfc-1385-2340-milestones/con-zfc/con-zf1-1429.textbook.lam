@@ -1,0 +1,34 @@
+let Y = \f. (\x. x x) (\x. f (x x)) in
+let T = \a.\b. a in
+let F = \a.\b. b in
+let sc = \p.\s.\z. s p in
+let Nand = \a.\b.\sd.
+  sd (\k.\al.\n. (\g. g a (g b) F) (\x. x F k al n))
+     (\k. a T (b T k)) in
+let All = \f.\sd.
+  sd (\k.\al. k (\c.\a. c f (al c a)))
+     (\k.\al.\n. f n F k al (sc n)) in
+let Ng = \x.\sd. x (\t.\u. sd u t) in
+let Im = \a.\b. Nand a (Ng b) in
+let push = \e.\v.\k. k e v in
+let Q = \f.\e. All (\v. f (push e v)) in
+let step = \nxt.\al.\n. al (\f.\k. Y (\r.\m. m (\p. f p T (r p)) k) n) nxt al n in
+let tr = \sd.\k. sd k (\a.\b. T) in
+Y (\lp.\gf.\gn.\fl.
+  let pow = \xs. (fl fl fl) (\r.\c. xs (\x. r (\f. c (\i. i f x)))) (\c. c c) in
+  pow (pow (\c.\a. c tr (c (Ng tr) a))) (\E.\acc.
+    let BA = \u.\b. All (\z. Im (E z u) (b z)) in
+    let Sub = \u.\y. BA u (\t. E t y) in
+    gf E (\phi.
+      gn (\u. Q) (\e.\sd.
+           let pu = \u.\v. phi (push (push e u) v) in
+           (All (\w. Nand
+             (All (\z. Nand (E z w) (All (\u. pu u z))))
+             (All (\u. Im (Im (All (\y. Nand (E y w) (Sub u y))) (Sub u (e F)))
+               (let pv = pu u in Im (BA w pv) (All pv)))))) F) gn T)
+      (fl step (\al.\n. F))
+      (\c.\a. a) (sc F)
+      acc F) T
+    (\z. z)
+    (lp (\E.\c.\a. gn (\i. gn (\j. c (\e. E (e i) (e j)))) (gf E (\x.\a1. gf E (\y. c (\e. Nand (x e) (y e))) (c (Q x) a1)) a)) (\c.\a. c F (gn (\j. c (sc j)) a)) (fl fl)))
+  (\E.\c.\a. a) (\c.\a. c F a) (\f.\x. f (f x))

@@ -38,6 +38,9 @@ Usage:
 """
 from __future__ import annotations
 
+if not __debug__:
+    raise RuntimeError("verify.py must not be run with Python -O (assertions disabled)")
+
 import functools
 import os
 import random

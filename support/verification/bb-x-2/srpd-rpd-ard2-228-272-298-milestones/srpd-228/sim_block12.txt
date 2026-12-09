@@ -1,0 +1,9 @@
+HANDOFF_D0 step=11750576805 head=7 bits=153244 mismatches=0 debris=0
+RETURN #1 step=11750576810 (post=5) head=10 escapes=0
+RETURN #2 step=11757462185 (post=6885380) head=1 escapes=0
+RETURN #3 step=11757462194 (post=6885389) head=8 escapes=0
+RETURN #4 step=11760000381 (post=9423576) head=-1 escapes=0
+RETURN #5 step=11760000390 (post=9423585) head=6 escapes=0
+RETURN #10 step=11765377503 (post=14800698) head=-93 escapes=0
+RETURN #20 step=11808381665 (post=57804860) head=-427 escapes=0
+PASS_BLOCK12 target=20 final_step=11808381665 post=57804860 escapes=0

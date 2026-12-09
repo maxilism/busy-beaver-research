@@ -1,0 +1,38 @@
+-- ARD2 (Skyline Full-Context Anchored Row Diagrams, > ARD > RPD >= 1-Y, Lean-4 proved well-ordered in lean/ARD2/src/ARD2SkylineFinal.lean)
+-- 1-Step Iterative Lex-Downward-Closed Matrix Presentation (exact bijection on all legal skyline ARD2 diagrams):
+--   Columns j in 1..m (j=1 is C_0=[], j=m is C_{m-1}; m=0 is ZERO).
+--   Rows k in 1..j (SELF = j), Roots r in 1..j (SELF = j).
+--   G j k r = max { p+1 : (k0,p,q0) in C_{j-1}, (k-1,r-1) <=_lex (k0,q0) }, or 0 if absent.
+--   Seed A_n = TOP[n] has m = n and G_seed j k r = if k<=j and r<=j then pred j else 0.
+--   Hardy driver: f n = H'_ARD2(A_n, n+1); f(0)=1, f(1)=3, M = f(2) = H'_ARD2(A_2, 3) >> 10^{1000};
+--                 f(f(2)) = H'_ARD2(TOP[M], M+1) diagonalizes ARD2 (whose order type strictly exceeds ARD > RPD >= 1-Y).
+-- Reference: hzyhhzy/column-ordinal-notations-hzy @ b146bf1fd9fe8d539f458310723c3d1f81a4443f
+
+let pred = \n.\f.\x. n (\g.\h. h (g f)) (\u. x) (\u. u) in
+let succ = \n.\f.\x. f (n f x) in
+let scan = \lim.\fn. lim (\x. fn (succ x) (\w. succ x) x) (\a.\b. b) in
+let step = \cont.\m.\g.
+  let K = scan m (\k. g m k (\x. x)) in
+  K (\w.
+    let h = scan m (g m K) in
+    let c = g m K h in
+    let d = c pred m in
+    cont (d succ m) (\j.\k.\r.
+      let mv = \src.
+        let rb = m pred r succ (c pred r pred r) in
+        let v = k pred c (\z. g src k rb) (k pred m (\z. g src c (\x. x)) (g src (d pred k) rb)) in
+        v pred c (\y. v) (d succ v) in
+      m pred j
+        (\z. mv (d pred j))
+        (j pred m
+          (\z. g j k r)
+          (mv c pred (k pred K (\z. g m k r) (r pred h (\z. g m k r) (\a.\b. b))) succ (mv c)))
+    )
+  ) (cont m g)
+in
+let f = \n.
+  (\x. x x) (\H.\m.\g.\q.
+    m (\u. q step (\m2.\g2. H H (pred m2) g2 (succ q)) m g) q
+  ) n (\j.\k.\r. j pred k (\u.\a.\b. b) (j pred r (\u.\a.\b. b) (pred j))) (succ n)
+in
+f (f (succ (\x. x)))

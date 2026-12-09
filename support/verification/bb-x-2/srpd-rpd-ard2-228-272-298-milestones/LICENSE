@@ -1,0 +1,31 @@
+Sub-300 Ordinal Notation Verification Packet (SRPD-228, RPD-272, ARD2-298)
+
+(c) 2026 maxilism. CC BY 4.0 applies to maxilism's original contributions to
+the proofs, functional-matrix lambda terms, BLC compressions, packed transition
+tables, documentation, and verification code in this packet.
+https://creativecommons.org/licenses/by/4.0/
+
+Third-party provenance and license exclusions:
+
+1. The shared 51-state Delta_2_EFB v8 evaluator adapts eight instructions of
+   the BB20 parser by hzyhhzy at commit d1ef5dd0e17511c39a0509f4379deb69af901632:
+   https://github.com/hzyhhzy/busy-beaver-results/blob/d1ef5dd0e17511c39a0509f4379deb69af901632/bb20/verify.py#L8-L22
+   The pinned upstream revision gives no express public license for the
+   upstream parser.
+
+2. The three verbatim reference Python kernels in ref/ (`srpd.py`, `rpd.py`,
+   `ard2.py`) come unmodified from hzyhhzy/column-ordinal-notations-hzy at
+   pinned commit b146bf1fd9fe8d539f458310723c3d1f81a4443f:
+   https://github.com/hzyhhzy/column-ordinal-notations-hzy/tree/b146bf1fd9fe8d539f458310723c3d1f81a4443f
+   Per the upstream repository's README, no public redistribution license has
+   been selected for that repository. These three reference files are excluded
+   from maxilism's CC BY 4.0 grant and retain their upstream copyright and
+   attribution.
+
+3. Upstream mathematical credits: hzyhhzy (column-ordinal-notations-hzy
+   definitions, reference kernels, Lean 4 formalizations, and comparison
+   papers), @Phyrion (original 1-Y well-ordering proof), @test_alpha0 (weak
+   KP_omega + uncountable ordinal reduction and inventor of e0MN), GPT6-astra
+   (deviser of RPD, ARD, and ARD2 as credited in the upstream README), and
+   John Tromp (Binary Lambda Calculus wire format and pinned single-binder
+   grammar).

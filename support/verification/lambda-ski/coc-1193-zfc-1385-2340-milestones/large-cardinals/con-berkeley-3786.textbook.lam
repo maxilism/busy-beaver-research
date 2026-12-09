@@ -1,0 +1,57 @@
+let M = \x. x x in
+let Y = \f. M (\x. f (x x)) in
+let T = \a.\b. a in
+let F = \a.\b. b in
+let sc = \p.\s.\z. s p in
+let Nand = \a.\b.\sd.
+  sd (\k.\al.\n. (\g. g a (g b) F) (\x. x F k al n))
+     (\k. a T (b T k)) in
+let All = \f.\sd.
+  sd (\k.\al. k (\c.\a. c f (al c a)))
+     (\k.\al.\n. f n F k al (sc n)) in
+let Ng = \x.\sd. x (\t.\u. sd u t) in
+let Im = \a.\b. Nand a (Ng b) in
+let An = \a.\b. Ng (Nand a b) in
+let Iff = \a.\b. An (Im a b) (Im b a) in
+let Ex = \f. Ng (All (\v. Ng (f v))) in
+let push = \e.\v.\k. k e v in
+let Q = \f.\e. All (\v. f (push e v)) in
+let step = \nxt.\al.\n. al (\f.\k. Y (\r.\m. m (\p. f p T (r p)) k) n) nxt al n in
+let tr = \sd.\k. sd k (\a.\b. T) in
+Y (\lp.\gf.\gn.\fl.
+  let f2 = fl fl in
+  let pow = \xs. (f2 f2 f2) (\r.\c. xs (\x. r (\f. c (\i. i f x)))) (\c. c c) in
+  pow (pow (\c.\a. c tr (c (Ng tr) a))) (\E.\acc.
+    let BA = \u.\f. All (\z. Im (E u z) (f z)) in
+    let BN = \u.\f. All (\z. Nand (E u z) (f z)) in
+    
+    let SI = \u.\f. Ng (BN u f) in
+    let Sub = \x.\y. BA x (E y) in
+    let Eq = \x.\y. An (Sub x y) (Sub y x) in
+    let At = \g.\x.\y. SI g (\p. All (\z. Iff (E p z) (An (E z x) (BA z (\w. Im (Ng (Eq w x)) (Eq w y)))))) in
+    let Ext = All (\x. All (\y. Im (Sub x y) (Im (Sub y x) (All (\c. Im (E c x) (E c y)))))) in
+    let Fnd = All (\x. Im (BN x (\y. BN y (E x))) (BN x (E x))) in
+    let Berk = Ex (\x0. All (\x1. Im (An (BA x1 (\x2. Sub x2 x1)) (E x1 x0))
+      (Ex (\x2. An
+        (Ex (\x3. Ex (\x4. An (E x3 x2) (An
+          (All (\x5. Iff (E x3 x5) (An (BA x5 (\x6. BA x6 (\x7. Sub x7 x1))) (BA x1 (\x6. SI x1 (\x7. An (At x5 x6 x7) (BA x1 (\x8. Im (At x5 x6 x8) (Eq x8 x7)))))))))
+          (An
+            (BA x1 (\x5. BA x1 (\x6. SI x4 (\x7. BA x3 (\x8. Iff (E x7 x8) (BA x1 (\x9. BA x1 (\x10. Im (An (At x8 x5 x9) (At x8 x6 x10)) (E x10 x9)))))))))
+            (An
+              (BA x4 (\x5. BA x4 (\x6. BA x1 (\x7. SI x4 (\x8. BA x3 (\x9. Iff (E x8 x9) (SI x3 (\x10. An (Im (E x5 x10) (E x6 x10)) (BA x9 (\x11. Im (Ng (E x10 x11)) (BA x11 (\x12. E x12 x7))))))))))))
+              (SI x3 (\x5. An (BA x1 (\x6. At x5 x6 x6)) (BA x4 (\x6. Im (E x6 x5) (E x6 x2)))))))))))
+        (SI x0 (\x3. Ng (At x2 x3 x3))))))) in
+    Ext T (Fnd T (Berk T
+      (gf E (\phi.
+        gn (\u. Q) (\e.\sd.
+          let pu = \u.\v. phi (push (push e u) v) in
+          (All (\w. Nand
+            (BN w (\z. All (\u. pu u z)))
+            (All (\u. Im (Im (BN w (Sub u)) (Sub u (e F)))
+              (let pv = pu u in Im (BA w pv) (All pv)))))) F) gn T)
+        (fl step (\al.\n. F)))))
+      F (sc F)
+      acc F) T
+    (\z. z)
+    (lp (\E.\c.\a. gn (\i. gn (\k. c (\e. E (e i) (e k)))) (gf E (\x.\a1. gf E (\y. c (\e. Nand (x e) (y e))) (c (Q x) a1)) a)) (\c.\a. c F (gn (\k. c (sc k)) a)) f2))
+  (\E. F) F (\f.\x. f (f x))

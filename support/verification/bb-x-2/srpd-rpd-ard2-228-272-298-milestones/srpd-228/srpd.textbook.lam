@@ -1,0 +1,27 @@
+-- SRPD (Parent-List Ordinal Notation, > lim(TBMS))
+-- 1-Step Functional-Matrix Presentation with G(j, 0) == j invariant:
+--   Columns j in 1..m (j=1 is implicit empty root C_0=[], j=2..m are visible C_1..C_{m-1}; m=0 halts).
+--   Rows r >= 1 (1-indexed); G j r = parent + 1 (0 = beyond end of column), and G j 0 == j.
+--   Initial term S = [[0]] has m = 2, G_init j r = r pred j (G(1,r)=0, G(2,1)=1, G(2,r>=2)=0, G(j,0)=j).
+--   Hardy driver: h n = H''_S(n) = H'_S(n) + 1 (explicit root adds +1 at m=1->0).
+--   Values: h(0)=2, h(1)=4, h(2)=9, h(h(1))=h(4)=H'_{S[4]}(5)+1 >> 10^{1000},
+--           h(h(h(1))) = H'_{S[M]}(M+1)+1 with M = h(4) >> 5, surpassing S[5] > SRPD(1,2,4,8,4,2) > lim(TBMS).
+-- Reference: hzyhhzy/column-ordinal-notations-hzy @ b146bf1fd9fe8d539f458310723c3d1f81a4443f
+
+let pred = \n.\f.\x. n (\g.\h. h (g f)) (\u. x) (\u. u) in
+let succ = \n.\f.\x. f (n f x) in
+let step = \k.\m.\g.
+  let h = m (\h. g m (succ h) (\w. succ h) h) (\a.\b. b) in
+  let c = g m h in
+  let d = c pred m in
+  k (d succ m) (\j.\r.
+    m pred j
+      (\z. let v = g (d pred j) (m pred r succ (c pred r pred r)) in
+           v pred c (\y. v) (d succ v))
+      (g (j pred m (\y. j) (r pred h (\y. j) c)) r)
+  )
+in
+let h = (\x. x x) (\H.\m.\g.\n.
+  m (\u. n step (\a.\b. H H (pred a) b (succ n)) m g) n
+) (succ (\x. x)) (\j.\r. r pred j) in
+h (h (h (\x. x)))

@@ -1,0 +1,114 @@
+-- con-zf1-1413.lam  (1413 bits, 532 AST nodes)
+-- Title  : Con(ZFC) - FixedE pow_fn Cut-Free CPS Tableau + Single-Schema ZF-1 ([M]-opaque)
+-- SHA-256: 313546281a462512178f24571eba96d915924da23c0c4f7b67380ea46f0da487
+-- Syntax : Strict Tromp pinned-AIT single-binder lambda calculus (0 hidden beta-steps -> .blc)
+-- Credits: Direct Delta_0-over-HF & Con(ZFC) challenge sparked by John Tromp.
+--
+-- Semantics   : Closed pure BLC term normalizing to exact I = \z. z iff ZFC |- Bot.
+-- Architecture: FixedE finite-relation CPS tableau (M_D = F_D^{F_D^{F_D}} >> n_max(D, F_D))
+--               + pure-{in} single-schema ZF-1 (gn_0 = [0]).
+-- Equivalence : Pure-beta (eta=False, [M = \x. x x]-opaque & std-Y checked) to .textbook.lam.
+
+let a =
+  \a.\b. b (\c.\d. c (\e.\f. e a (d e f))) (\c.\d.\e. a e (\f.\g. g) c d (\f.\g. f e))
+in
+let b = \b.\c. a (\d. b (\e. e c d)) in
+let c =
+  \c.\d.\e.
+    e
+      (\f.\g.\h. (\i. i c (i d)) (\i. i (\j.\k. k) f g h) (\i.\j. j))
+      (\f. c (\g.\h. g) (d (\g.\h. g) f))
+in
+(\d. d d)
+  (
+    \d.\e.\f.\g.
+      (
+        \h.
+          h
+            (h (\i.\j. i (\k.\l. k l (\m.\n.\o.\p. o)) (i (\k.\l. k (\m.\n.\o.\p. o) l) j)))
+      )
+        (\h. g g g (\i.\j. h (\k. i (\l. j (\m. m l k)))) (\i. i i))
+        (
+          \h.\i.
+            e
+              h
+              (
+                \j.
+                  f
+                    (\k. b)
+                    (
+                      \k.\l.
+                        (
+                          \m.\n.\o.\p.
+                            p
+                              (
+                                \q.
+                                  n
+                                    (p (\r. n (o r q) (p (\s. m s r))))
+                                    (
+                                      p
+                                        (
+                                          \r.
+                                            let s = \s.\t. n s (\u. t (\v.\w. u w v)) in
+                                            s
+                                              (
+                                                let t =
+                                                  \t.
+                                                    p
+                                                      (
+                                                        \u.
+                                                          let v = o u in
+                                                          s (v r) (v t)
+                                                      )
+                                                in
+                                                s (p (\u. n (o u q) (t u))) (t (k (\u.\v. v)))
+                                              )
+                                              (s (p (\t. s (o t q) (m r t))) (p (m r)))
+                                        )
+                                    )
+                              )
+                        )
+                          (\m.\n. j (\o. o (\p. p k m) n))
+                          c
+                          h
+                          a
+                          (\m.\n. n)
+                    )
+                    f
+                    (\k.\l. k)
+              )
+              (
+                g
+                  (
+                    \j.\k.\l.
+                      k
+                        (\m.\n. (\o. o o) (\o.\p. p (\q. m q (\r.\s. r) (o o q)) n) l)
+                        j
+                        k
+                        l
+                  )
+                  (\j.\k.\l.\m. m)
+              )
+              (\j.\k. k)
+              (\j.\k. j (\l.\m. m))
+              i
+              (\j.\k. k)
+        )
+        (\h.\i. h)
+        (\h. h)
+        (
+          d
+            d
+            (
+              \h.\i.\j.
+                f
+                  (\k. f (\l. i (\m. h (m k) (m l))))
+                  ((\k. k (\l.\m. k (\n. i (\o. c (l o) (n o))) (i (b l) m))) (e h) j)
+            )
+            (\h.\i. h (\j.\k. k) (f (\j. h (\k.\l. k j)) i))
+            (g g)
+        )
+  )
+  (\d.\e.\f. f)
+  (\d.\e. d (\f.\g. g) e)
+  (\d.\e. d (d e))

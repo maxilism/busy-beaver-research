@@ -1,0 +1,255 @@
+-- con-reinhardt-dc-2638.lam  (2638 bits, 900 AST nodes)
+-- Title  : Con(ZF(j) + DC + Reinhardt) - FixedE + Unified `gf E I` + Ext + Found + DC_chain + ZF-1(j)
+-- SHA-256: 9e6629ed7e7b58ff2cc86742ca0c0991d5ecbd65ce4669c34fcbe018f315f46c
+-- Syntax : Strict Tromp pinned-AIT single-binder lambda calculus (0 hidden beta-steps -> .blc)
+-- Credits: Con(ZFC) challenge by John Tromp (@_tromp);
+--          FixedE + Dual-E ZF-1(j) + DC_chain (Bagaria-Koellner-Woodin 2019, Thm 2.2).
+--
+-- Strength    : Proves Con(ZFC + I_0) via BKW (2019) Theorem 2.2 (Goldberg); non-halting rests on Con(ZF(j) + DC + Reinhardt).
+-- Architecture: FixedE over (E, j) with M_D = f2^{f2^{f2}} (f2 = fl fl; M_0 = 2^{512} >> H_max ~ 2^{20.85}),
+--               unified `gf` (`gf E (\x. x)` pure-{in} for j-Elem; `gf E j` for ZF-1(j)), 3-state (al, ts, n).
+-- Semantics   : Normalizes to exact closed I = \z. z iff ZF(j) + DC + Reinhardt |- Bot.
+
+(\a. a a)
+  (
+    \a.
+      let b = a a in
+      let c = \c.\d.\e. d (\f.\g. g) (c (\f. d (\g.\h. g f)) e) in
+      \d.\e.\f.
+        let g =
+          \g.\h.
+            h
+              (\i.\j. i (\k.\l. k g (j k l)))
+              (\i.\j.\k.\l. g l (\m.\n. n) i j (\m.\n. m l (k m n)) (\m.\n. m l))
+        in
+        let h =
+          \h.\i.\j.
+            j
+              (\k.\l.\m.\n. (\o. o h (o i)) (\o. o (\p.\q. q) k l m n) (\o.\p. p))
+              (\k. h (\l.\m. l) (i (\l.\m. l) k))
+        in
+        \i.
+          (
+            \j.
+              (
+                \k.
+                  k
+                    (
+                      k
+                        (
+                          \l.\m.
+                            l
+                              (\n.\o. n o (\p.\q.\r.\s.\t. s))
+                              (l (\n.\o. n (\p.\q.\r.\s.\t. s) o) m)
+                        )
+                    )
+                    (
+                      \l.\m.
+                        k
+                          (j c (\n.\o. o))
+                          (
+                            (
+                              \n.\o.
+                                (
+                                  \p.\q.\r.\s.
+                                    (
+                                      \t.\u.
+                                        t
+                                          (
+                                            \v.
+                                              t
+                                                (
+                                                  let w = o in
+                                                  \x.
+                                                    w
+                                                      (u v x)
+                                                      (
+                                                        w
+                                                          (u x v)
+                                                          (
+                                                            t
+                                                              (
+                                                                \y.
+                                                                  let z = l y in
+                                                                  w (z v) (z x)
+                                                              )
+                                                          )
+                                                      )
+                                                )
+                                          )
+                                          (\v.\w. v)
+                                          (
+                                            t
+                                              (\v. p v (\w. n w (l v)))
+                                              (\v.\w. v)
+                                              (
+                                                t
+                                                  (
+                                                    \v.
+                                                      let w = o in
+                                                      w
+                                                        (
+                                                          t
+                                                            (
+                                                              \x.
+                                                                w
+                                                                  (u x v)
+                                                                  (
+                                                                    let y = q x in
+                                                                    w
+                                                                      (
+                                                                        y
+                                                                          (
+                                                                            \z.
+                                                                              y
+                                                                                (
+                                                                                  \a1.
+                                                                                    w
+                                                                                      (\b1. u a1 z (\c1.\d1. b1 d1 c1))
+                                                                                      (u z a1)
+                                                                                )
+                                                                          )
+                                                                      )
+                                                                      (p x (\z. y (\a1. u a1 z)))
+                                                                  )
+                                                            )
+                                                        )
+                                                        (p v (\x. q v (\y. w (u x y) (u y x))))
+                                                  )
+                                                  (\v.\w. v)
+                                                  (
+                                                    t
+                                                      (
+                                                        \v.
+                                                          let w = h (u v (r v)) (u (r v) v) in
+                                                          \x. w (\y.\z. x z y)
+                                                      )
+                                                      (\v.\w. w)
+                                                      (
+                                                        (
+                                                          \v.
+                                                            let w = v (\w.\x.\y. t (\z. x (\a1. a1 y z))) in
+                                                            \x.\y.
+                                                              x
+                                                                (\z. z)
+                                                                (\z. w (\a1. o (z a1) (z (\b1. r (a1 b1)))) v y)
+                                                                (
+                                                                  x
+                                                                    r
+                                                                    (
+                                                                      \z.
+                                                                        w
+                                                                          (
+                                                                            \a1.\b1.
+                                                                              t
+                                                                                (
+                                                                                  \c1.
+                                                                                    (
+                                                                                      \d1.\e1.\f1.
+                                                                                        h
+                                                                                          (d1 (\g1. f1 (\h1. e1 h1 g1)))
+                                                                                          (
+                                                                                            f1
+                                                                                              (
+                                                                                                let g1 = o in
+                                                                                                \h1.
+                                                                                                  g1
+                                                                                                    (
+                                                                                                      let i1 = u h1 in
+                                                                                                      g1
+                                                                                                        (d1 i1)
+                                                                                                        (i1 (a1 (\j1.\k1. k1)))
+                                                                                                    )
+                                                                                                    (
+                                                                                                      g1
+                                                                                                        (q c1 (e1 h1))
+                                                                                                        (f1 (e1 h1))
+                                                                                                    )
+                                                                                              )
+                                                                                          )
+                                                                                    )
+                                                                                      (n c1)
+                                                                                      (
+                                                                                        \d1.\e1.
+                                                                                          z (\f1. f1 (\g1. g1 a1 d1) e1)
+                                                                                      )
+                                                                                      t
+                                                                                )
+                                                                                (\c1.\d1. d1)
+                                                                          )
+                                                                          v
+                                                                          y
+                                                                    )
+                                                                    (
+                                                                      i
+                                                                        (
+                                                                          \z.\a1.\b1.\c1.
+                                                                            a1
+                                                                              (\d1.\e1. b1 (\f1. d1 f1 (\g1.\h1. g1)) e1)
+                                                                              z
+                                                                              a1
+                                                                              (\d1. b1 (\e1.\f1. d1 e1 (d1 (r e1) f1)))
+                                                                              c1
+                                                                        )
+                                                                        (\z.\a1.\b1.\c1.\d1. d1)
+                                                                    )
+                                                                )
+                                                        )
+                                                          d
+                                                          (f l)
+                                                          (\v.\w. v)
+                                                      )
+                                                  )
+                                              )
+                                          )
+                                    )
+                                      g
+                                      (\t.\u. q t (l u))
+                                      (\t.\u. u)
+                                      (\t.\u. u)
+                                      (\t.\u. u)
+                                      s
+                                      (\t.\u. u)
+                                )
+                                  (\p.\q. o (n p q) (n p (l p)))
+                                  (\p.\q. g (\r. o (l p r) (q r)))
+                            )
+                              (\n.\o. g (\p. h (l n p) (o p)))
+                              (\n.\o. h n (\p. o (\q.\r. p r q)))
+                          )
+                          m
+                    )
+              )
+                (\k. j (\l.\m. k (\n. l (\o. m (\p. p o n)))) (\l. l l))
+                (\k.\l. k)
+          )
+            (
+              let j = i i in
+              j j j
+            )
+            (\j. j)
+            (
+              b
+                (c d)
+                (\j.\k.\l. d (\m. k (\n. n m)) (e j (\m. k (\n. j (m n))) l))
+                (
+                  \j.\k.\l.\m.
+                    (\n. n (\o. n (\p. l (\q. j (o q) (p q)))))
+                      (e k)
+                      (
+                        (
+                          \n.
+                            n
+                              (\o.\p. n (\q. l (\r. h (o r) (q r))) (l (\q. g (\r. o (\s. s q r))) p))
+                        )
+                          (f j k)
+                          m
+                      )
+                )
+                (i i)
+            )
+  )
+  (\a.\b. b)
+  (\a.\b.\c. c)
+  (\a.\b.\c.\d. d)
+  (\a.\b. a (a b))

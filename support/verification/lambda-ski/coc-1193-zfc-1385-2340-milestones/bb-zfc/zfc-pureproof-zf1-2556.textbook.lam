@@ -1,0 +1,54 @@
+let M = \x. x x in
+let Y = \f. M (\x. f (x x)) in
+let T = \a.\b. a in
+let F = \a.\b. b in
+let sc = \p.\s.\z. s p in
+let two = \f.\x. f (f x) in
+let eqN = Y (\eq.\a.\b. a (\p. b (\q. eq p q) F) (b (\q. F) T)) in
+let E = \i.\j.\sd.\k.\pq.\al.\n.
+  pq (\s2.\x.\y.\r. eqN i x (eqN j y (s2 (\t.\u. sd u t) sd T r) r) r)
+     (k (\c.\a. c sd i j (pq c a)) al n) in
+let Nand = \a.\b.\sd.
+  sd (\k.\pq.\al.\n. (\g. g a (g b) F) (\x. x F k pq al n))
+     (\k. a T (b T k)) in
+let All = \f.\sd.
+  sd (\k.\pq.\al. k pq (\c.\a. c f (al c a)))
+     (\k.\pq.\al.\n. f n F k pq al (sc n)) in
+let Ng = \x.\sd. x (\t.\u. sd u t) in
+let Im = \a.\b. Nand a (Ng b) in
+let push = \e.\v.\k. k e v in
+let Q = \f.\e. All (\v. f (push e v)) in
+let step = \nxt.\pq.\al.\n. al (\f.\k. Y (\r.\m. m (\p. f p T (r p)) k) n) nxt pq al n in
+let search = \phi.
+  let InV = \u.\z. u F (z T) in
+  Y (\sr.\sz.\ac.
+    let cur = \c.\a. sz (\r.\c. r (\f.\a2. c (\i. i f F) (c (\i. i f T) a2))) (\c. c (\i. F)) (\m.\r.\i. c (\b. b i m) (r (sc i))) (\i. a) F in
+    let ev = phi InV (\a.\b. a (b F T) T) (\u.\f. cur (\v.\r. InV u v (f v r F) r) T) in
+    cur (\t.\nx. ev (push (\u. cur T F) t) nx ac)
+        (sr (sz two) (sc ac)))
+    F in
+(two (two two) two two) (\n. Y (\go.\G.\gn.\fl.\m.
+  m (\p. go
+      (\c.\a. gn (\i. gn (\j. c (\I.\Nd.\B.\e. I (e i) (e j))))
+        (G (\x.\a1. G (\y. c (\I.\Nd.\B.\e. Nd (x I Nd B e) (y I Nd B e)))
+          (gn (\i. c (\I.\Nd.\B.\e. B (e i) (\v. x I Nd B (push e v)))) a1)) a))
+      (\c.\a. c F (gn (\j. c (sc j)) a))
+      (fl fl) p)
+    (let BA = \u.\f. All (\z. Im (E u z) (f z)) in
+      let BN = \u.\f. All (\z. Nand (E u z) (f z)) in
+      let BI = \u.\f.\g. Im (BA u f) g in
+      G (\phi.\ac.
+        G (\ax.
+          let af = ax E Nand (\u. All) in
+          gn (\u. Q) (\e.\sd.
+            let pu = \u.\v. af (push (push e u) v) in
+            (All (\w. Nand
+              (BN w (\z. All (\u. pu u z)))
+              (All (\u. Im (Im (BN w (\y. BA u (E y))) (BA u (E (e F))))
+                (let pv = pu u in BI w pv (All pv)))))) F) gn T) (All (\x. Im
+          (All (\U. Im (All (\c. BA U (\b. BI c (\w. BA w (E b)) (E U c)))) (BA U (\z. E U x))))
+          (phi E Nand BA (push (\u. F) x))) T (fl step (\pq.\al.\n0. F)))
+        F F (sc F)
+        (search phi ac) ac)
+      (sc n)))
+  F F two n) F

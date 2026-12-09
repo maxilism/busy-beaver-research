@@ -1,0 +1,76 @@
+-- RPD-272: Compact Pure-Beta BLC (947 bits, 0-beta exact compile)
+-- System: RPD (>= 1-Y, Lean-4 proved well-ordered in lean/RPD/src/FiniteDemandRPDFinal.lean)
+-- Reference: hzyhhzy/column-ordinal-notations-hzy @ b146bf1fd9fe8d539f458310723c3d1f81a4443f
+-- Pure-beta (eta=False, U = \x. x x opaque) equivalent to rpd.textbook.lam and tm_source.blc.
+
+let a =
+  \a.
+    (
+      \b.
+        (\c. c c)
+          (
+            \c.\d.\e.\f.
+              e
+                (
+                  \g.
+                    f
+                      (
+                        \h.
+                          let i =
+                            \i.\j. i (\k. (\l. j l (\m. l)) (\l.\m. l (k l m)) k) (\k.\l. l)
+                          in
+                          \j.\k.
+                            (
+                              \l.
+                                let m = i k (\m. j l m k) in
+                                let n = j l m k in
+                                let o = n b k in
+                                \p.
+                                  h
+                                    (
+                                      \q.\r.\s.
+                                        let t = b in
+                                        k
+                                          t
+                                          s
+                                          (
+                                            let u = j q (k t r p (n t r t r)) (o t s) in
+                                            \v. u t n (\w. u) (o p u)
+                                          )
+                                          (
+                                            let u = j q r in
+                                            s
+                                              t
+                                              k
+                                              (\v. u s)
+                                              (
+                                                u
+                                                  n
+                                                  t
+                                                  (
+                                                    let v = \v. u k in
+                                                    q t l v (r t m v (\w.\x. x))
+                                                  )
+                                                  p
+                                                  (u n)
+                                              )
+                                          )
+                                    )
+                                    (o p k)
+                            )
+                              (i a (\l. j l (\m. m) k))
+                              (\l.\m.\n. m (l m n))
+                      )
+                      (\h.\i. c c h (b i) (\j.\k. j (f j k)))
+                      d
+                      e
+                )
+                f
+          )
+          (\c.\d.\e. c (\f. d b e) (d (\f.\g.\h. h) e))
+    )
+      (\b.\c.\d. b (\e.\f. f (e c)) (\e. d) (\e. e))
+      (\b.\c. b (b c))
+      a
+in
+a (a (a (\b. b)))

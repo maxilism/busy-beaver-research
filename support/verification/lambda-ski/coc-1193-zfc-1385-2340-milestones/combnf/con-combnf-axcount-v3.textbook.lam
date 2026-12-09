@@ -1,0 +1,38 @@
+-- con-combnf-axcount-v3.textbook.lam
+-- Readable pure-beta reference source for Con(CombNF + AxCount) (1,175b .blc).
+-- Credits: M. R. Holmes (1991), R. Gutin, M. R. Holmes & S. Wilshaw (2024), John Tromp.
+let Y = \f. (\x. x x) (\x. f (x x)) in
+let T = \a.\b. a in
+let F = \a.\b. b in
+let eq = Y (\e.\x.\y. x (\p. y (\q. e p q) F) (y (\u. F) T)) in
+let two = \f.\x. f (f x) in
+Y (\lp.\k.\m.
+  let dom = \c.\n. m (\r.\x. c x (r (\s.\z. s x))) (\u. n) F in
+  let pow = \xs. m (\r.\c.\n. xs (\x. r (\f. c (\i. i f x))) n) (\c. c F) in
+  let rows = pow dom in
+  let tabs = pow rows in
+  (tabs (\A. tabs (\B. (
+    let S = k (\S.\c.\n. S (\u.\a. c u (S (\v.\d. c (A u v) (c (B u v) d)) a)) n) (\c. c F) in
+    let allS = \P. S (\u.\t. P u t F) T in
+    let qq = A F F in
+    let r = A qq F in
+    let b = A (A r F) F in
+    eq qq F F (
+      allS (\x.
+        let rx = A r x in
+        eq (A (A r rx) F) rx (
+          allS (\y.
+            let h = B x y in
+            eq (A (B x x) y) x
+              (eq (A (A F x) y) (eq (A x y) y qq r)
+                (eq (A x h) (A y h) (eq x y) T
+                  (allS (\z. eq (A (A (A b x) y) z) (A (A x (B z z)) (A y z))))
+                  F)
+                F)
+              F
+          )
+        ) F
+      )
+    )
+  ) T)) F) (lp (\f.\x. f (k f x)) (m two)) (\z. z)
+) F (two two two two two)

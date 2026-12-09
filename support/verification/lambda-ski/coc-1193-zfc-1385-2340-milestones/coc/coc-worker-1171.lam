@@ -1,0 +1,90 @@
+-- coc-worker-1171.lam (1171 bits, 432 nodes, sha256=0f7010a606d81a8855b8c63f7911c779935376719b3ab58aa5374c0309e0ccc4)
+-- Strict CoC (lambda-C) standalone worker (shared appFn + new_k T2)
+-- Standalone worker paired with the samb3984 driver `s (\a. a) s (\a. a)`.
+-- Compiles bit-for-bit to coc-worker-1171.blc under Tromp's pinned AIT Lambda.lhs (zero hidden beta-steps).
+
+\D.\f.
+  (let S = \x.\n.\c. c (\a.\b. a) x in          -- S x = Cons Nil x (Star = S Nil)
+   D
+     (let V = \k. S (S k) in                    -- Var k = S (S (S^k Nil))
+      (let v0 = V (\a.\b. a) in                 -- Var 0 = S (S Nil), shared by hLift & doExt
+       \appFn.\vs.
+         -- Hereditary substitution h env t (self-app fixed point, zero outer Y overhead):
+         let h =
+           let h0 = \h0.
+             let self = h0 h0 in
+             \env.
+               (let hLift = self (\n. n v0 (\u.\m. self vs (env m))) in
+                \hf.\t.
+                  t t                           -- Nil (Box) -> Box; Cons x y -> branch
+                    (\x.\y.
+                      x (y t (\u. env))         -- x = Nil: Star -> Star; Var k -> env k
+                        (let appBr = appFn self (hf y) (hf x) in
+                         \a.\b.
+                           y (let bind = \c. c (hf a) (hLift b) in
+                              \n.\c. c (\u. bind) y)
+                             (\u.\v. appBr))))
+                 (self env)
+           in h0 h0
+         in
+         -- One strict CoC (lambda-C) inference stage:
+         \r.\G.\c.
+           let step =
+             r G
+               (\t1.
+                 -- Context extension: extend G with (Var 0 : shift t1) and emit strict Pi / Lam
+                 let doExt =
+                   r
+                     (let sh = h vs in
+                      \c2.\w2. c2 v0 (sh t1) (G (\v.\Tv. c2 (sh v) (sh Tv)) w2))
+                     (let P1 = \x.\n.\c. c (\a.\b. b t1 x) (\a.\b. a) in
+                      \t2.
+                        let cb = c (P1 t2) in
+                        \T2.
+                          -- Continuation-style strict CoC T2 dispatch (`new_k`):
+                          --   Box  -> pi only  (no Lam : Pi A Box in strict lambda-C)
+                          --   Star -> both pi & lm
+                          --   else -> lm only
+                          (let pi = cb T2 in
+                           T2 (\k. pi)
+                              (\x2.\y2.
+                                y2 (x2 (\k.\q. pi (k q)) (\u.\v.\k. k))
+                                   (\u.\v.\k. k)))
+                          (cb (P1 T2)))
+                 in
+                 -- Dispatch on type T1: Box/Star -> doExt; Bind A B -> App elim via shared appFn
+                 \T1.
+                   T1 doExt
+                     (let on =
+                        \A.
+                          let appStep =
+                            r G
+                              (\u.
+                                (let eq0 = \eq0.
+                                   let eq = eq0 eq0 in
+                                   \p.\k.\q.
+                                     p (q k (\a.\b.\z. z))
+                                       (\p1.\p2. q (\z. z) (\q1. eq p2 (eq p1 k q1)))
+                                 in eq0 eq0)
+                                  A
+                                  (let ap = appFn h u in c (ap t1) (ap T1)))
+                          in
+                          \B. appStep
+                      in
+                      \x1.\y1. y1 (x1 doExt on) (\a.\b.\q. q)))
+           in
+           \w. G c (step w))
+       -- Shared normal-form application/beta-reduction helper `appFn h rb ra` (used in BOTH h & on):
+       (\h.\rb.\ra.
+         ra rb
+           (\rx.\ry.
+             ry (rx ry (\A. h (\n. n rb (\v. V))))   -- Bind A body -> subst [0 := rb] body
+                (\u.\v.\n.\c. c ra rb)))             -- neutral     -> Cons ra rb
+       (\j. S (V j)))                                -- vs j = S (V j) = Var (j+1)
+     (\x. x)                                         -- stage 0: empty
+     (\c. c (S (\a.\b. a)) (\a.\b. a)))              -- base context: Star : Box
+  -- Leaf-count accumulator into Church numeral f^N:
+  (\t.\u.
+    (let sum0 = \sum0.\v.
+       v f (let sum = sum0 sum0 in \x.\y.\z. sum x (sum y z))
+     in sum0 sum0) t)

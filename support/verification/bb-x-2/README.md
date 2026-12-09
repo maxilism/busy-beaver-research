@@ -16,7 +16,7 @@ maxilism · CC BY 4.0
 | 25, 26, 28, 29, 31, and 32 | [LPrSS self-reflection (`LPRSS25_F2` to `LPRSS32_F4`)](lprss-reflect-25-32/PROOF.md) | [Lean 4.36.0 + Python verifier](lprss-reflect-25-32/) |
 | 32 and 33 | [ULPRSS (`ULPRSS32_F4`, `ULPRSS33_F8`)](../../markdown/ulprss-32-33.md) | [ULPRSS verifier](ulprss-32-33/) |
 | 33 | First period 64 in row 17 of a finite Laver table, assuming ZFC + I3 | [Table and proof](laver-33-milestone/) |
-| 42 | [Destructive-`#` Buchholz / PSS (`BB42_BHO_TNF`)](bho-42/PROOF.md) | [Lean 4.36.0 + Python verifier](bho-42/) |
+| 42 | [Destructive-`#` Buchholz / PSS (`BB42_BHO_TNF`, with proof erratum)](bho-42/PROOF.md) | [Lean 4.36.0 + Python verifiers (incl. `verify_erratum.py`)](bho-42/) |
 | 40, 41, and 42 | [BPSS_NOPOP (`BB40` to `BB42`)](../../markdown/bpss-40-42.md) | [BPSS_NOPOP verifier](bpss-40-42/) |
 | 43, 44, and 47 | [TON_OMEGA (`BB43`, `BB44`, `BB47`)](../../markdown/ton-omega-43-47.md) | [Lean 4.36.0 + Python verifier](ton-omega-43-47/) |
 | 65, 66, 80, and 104 | [Unary-Label Buchholz Hydras (`UBH65` to `UBH104`)](../../markdown/ubh-65-104.md) | [UBH verifier](ubh-65-104/) |
@@ -38,3 +38,7 @@ maxilism · CC BY 4.0
 | 840 | Compact `ZF + Berkeley` cumulative ZF-4 diagonal, under arithmetic 1-consistency and the stated interpretation | [840-state Berkeley packet](berkeley-840-milestone/) |
 | 874 | Compact `ZF + limit club Berkeley` cumulative ZF-4 diagonal, under arithmetic 1-consistency and the stated interpretation | [874-state LCB packet](limit-club-berkeley-874-milestone/) |
 | 919 | Compact `ZF + limit HLCB` cumulative ZF-4 diagonal, under arithmetic 1-consistency and the stated interpretation | [919-state HLCB packet](hyper-limit-club-berkeley-919-milestone/) |
+| 358 | Direct `CDAG-VM` $`V_{2h}`$ rank-reflection ZFC diagonalizer (`-164` vs `BB(522)`) with true-tetration clock $`B' = h^{f^{44}(0)}(0) > 2 \uparrow\uparrow (2^{2^{44}})`$, halting under arithmetic 1-consistency of ZFC (plus `351`-state `B=1`/`B=2` smoke builds) | [358-state ZFC table, proof, and 7-suite verifier](zfc-358-cdag-milestone/) |
+| 339 | `CDAG-VM` `Con(ZFC + 0#)` machine halting iff `ZFC + 0#` is inconsistent (non-halting rests on `Con(ZFC + 0#)`) | [339-state ZFC + 0# table, proof, and 6-suite verifier](zfc-0sharp-339-milestone/) |
+| 287 and 336 | `CDAG-VM` consistency machines for choiceless `ZF(j) + Reinhardt` (`287`, no `DC`) and `ZF(j) + DC + Reinhardt` (`336`, proves `Con(ZFC + I_0)` via BKW 2019 Thm 2.2, while non-halting rests on `Con(ZF(j) + DC + Reinhardt)`) | [287- and 336-state Reinhardt tables, proofs, and 8-suite verifiers](reinhardt-287-336-milestones/) |
+| 228, 272, and 298 | Sub-300 ordinal notation Hardy diagonalizers for `SRPD` (`228` states, `653`-bit BLC, `> lim(TBMS)` via paper transfer from `RPD(1,2)`), `RPD` (`272` states, `947`-bit BLC, `>= 1-Y`, Lean-4 proved well-ordered), and skyline `ARD2` (`298` states, `1,183`-bit BLC, diagonalizing `ARD2` with order type `> ARD > RPD >= 1-Y`, Lean-4 proved well-ordered), plus five blank-tape-to-HALT smoke TMs (`114` to `136` states) | [SRPD-228, RPD-272, and ARD2-298 tables, BLC terms, proofs, and verifiers](srpd-rpd-ard2-228-272-298-milestones/) |

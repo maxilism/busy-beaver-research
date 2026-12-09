@@ -1,0 +1,34 @@
+-- SRPD-228: Compact Pure-Beta BLC (653 bits, 0-beta exact compile)
+-- System: SRPD (> lim(TBMS), |SRPD| = |RPD(1,2)| = |e0MN(1,3)|)
+-- Reference: hzyhhzy/column-ordinal-notations-hzy @ b146bf1fd9fe8d539f458310723c3d1f81a4443f
+-- Pure-beta (eta=False, U = \x. x x opaque) equivalent to srpd.textbook.lam and tm_source.blc.
+
+let a = \a.\b.\c. a (\d.\e. e (d b)) (\d. c) (\d. d) in
+let b = \b.\c.\d. c (b c d) in
+let c =
+  \c.\d.\e.
+    let f = d (\f. (\g. e d g (\h. g)) (b f) f) (\f.\g. g) in
+    let g = e d f in
+    let h = g a d in
+    c
+      (h b d)
+      (
+        \i.\j.
+          let k = a in
+          d
+            k
+            i
+            (
+              let l = e (h k i) (d k j b (g k j k j)) in
+              \m. l k g (\n. l) (h b l)
+            )
+            (e (i k d (\l. i) (j k f (\l. i) g)) j)
+      )
+in
+let d =
+  (\d. d d)
+    (\d.\e.\f.\g. e (\h. g c (\i.\j. d d (a i) j (b g)) e f) g)
+    (b (\d. d))
+    (\d.\e. e a d)
+in
+d (d (d (\e. e)))

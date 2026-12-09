@@ -1,0 +1,28 @@
+\D.\f.
+let Y = \f. (\x. x x) (\x. f (x x)) in
+let S = \x.\n.\c. c (\a.\b. a) x in
+D (let V = \k. S (S k) in
+let vs = \j. S (V j) in
+let appFn = \h.\rb.\ra.
+  ra rb (\rx.\ry. ry (rx ry (\u. h (\n. n rb (\v. V)))) (\u.\v.\n.\c. c ra rb)) in
+let h = Y (\h.\f.
+  let h_lift = h (\n. n (V (\a.\b. a)) (\u.\m. h vs (f m))) in
+  let hf = h f in
+  \t. t t (\x.\y.
+    x (y t (\u. f))
+      (let app_br = appFn h (hf y) (hf x) in
+       \a.\b. y (\n.\c. c (\n2.\c2. c2 (hf a) (h_lift b)) y) (\u.\v. app_br)))) in
+\r.\G.\c.
+  let lp = r G (\t1.
+    let do_ext = r (let sh = h vs in \c2.\w2. c2 (V (\a.\b. a)) (sh t1) (G (\v.\Tv. c2 (sh v) (sh Tv)) w2))
+      (let P1 = \x.\n.\c. c (\a.\b. b t1 x) (\a.\b. a) in
+       \t2.\T2. let cb = c (P1 t2) in let pi = cb T2 in
+            T2 (\k. pi) (\x2.\y2. y2 (x2 (\k.\q. pi (k q)) (\u.\v.\k. k)) (\u.\v.\k. k)) (cb (P1 T2)))
+    in
+    \T1.
+      let on = \A.\B. r G (\u.
+        Y (\e.\x.\t.\y. x (y t (\a.\b.\z. z)) (\x1.\x2. y (\z. z) (\y1. e x2 (e x1 t y1))))
+          A (let ap = appFn h u in c (ap t1) (ap T1))) in
+      T1 do_ext (\x1.\y1. y1 (x1 do_ext on) (\a.\b.\q. q)))
+  in
+  \w. G c (lp w)) (\a. a) (\c. c (S (\a.\b. a)) (\a.\b. a)) (\t.\u. Y (\sum.\v. v f (\x.\y.\z. sum x (sum y z))) t)

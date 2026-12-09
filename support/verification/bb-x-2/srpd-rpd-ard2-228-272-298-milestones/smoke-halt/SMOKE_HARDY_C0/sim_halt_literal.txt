@@ -1,0 +1,12 @@
+EVAL_ENTRY step=2589613 q_eval=41 pos=5
+HANDOFF_D0 step=2589614 state=81 (eval+6) head=6 bits=2248 mismatches=0 debris=0 span=[-38,2252]
+RETURN #1 step=2589619 (post_handoff=5) from_q=7 head=9 (q41=0 q7=1) escapes=0
+RETURN #10 step=6319533 (post_handoff=3729919) from_q=7 head=-1463 (q41=5 q7=5) escapes=0
+RETURN #50 step=43003998 (post_handoff=40414384) from_q=41 head=-9990 (q41=32 q7=18) escapes=0
+RETURN #100 step=476587667 (post_handoff=473998053) from_q=7 head=-45147 (q41=64 q7=36) escapes=0
+RETURN #132 step=827096280 (post_handoff=824506666) from_q=41 head=-63142 (q41=86 q7=46) escapes=0
+RETURN #150 step=864332227 (post_handoff=861742613) from_q=7 head=-66985 (q41=97 q7=53) escapes=0
+RETURN #200 step=1846806810 (post_handoff=1844217196) from_q=41 head=-126154 (q41=131 q7=69) escapes=0
+RETURN #250 step=1952849591 (post_handoff=1950259977) from_q=7 head=-140281 (q41=163 q7=87) escapes=0
+RETURN #300 step=1961851456 (post_handoff=1959261842) from_q=41 head=-145060 (q41=197 q7=103) escapes=0
+HALT at step=1961851459 pos=-145059 handoff=1 fresh_returns=300 (q41=197 q7=103) escapes=0

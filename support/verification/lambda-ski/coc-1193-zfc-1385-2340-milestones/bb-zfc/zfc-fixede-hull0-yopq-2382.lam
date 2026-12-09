@@ -1,0 +1,226 @@
+-- zfc-fixede-hull0-yopq-2382.lam  (2382 bits, 845 AST nodes)
+-- Title  : BB_lambda(ZFC) Diagonalizer - FixedE + Unified-G + Dual-E Hull_0 ([Y]-opaque intact)
+-- SHA-256: b12818c1dd3aacb04ccdb99ac89b55ab55468f83bc6a229705ba9675b4546bd2
+-- Syntax : Strict Tromp pinned-AIT single-binder lambda calculus (0 hidden beta-steps -> .blc)
+-- Credits: Direct Delta_0-over-HF & Con(ZFC) challenge sparks by John Tromp (@_tromp);
+--          FixedE + Dual-E Hull_0 pure-beta compression stack.
+--
+-- Architecture: Identical to FixedE Hull_0 champion with standard Y = \f. (\x. x x) (\x. f (x x)) intact.
+-- Equivalence : Pure-beta (eta=False, [Y, C2]-opaque) to accompanying .textbook.lam.
+
+let a =
+  \a.
+    let b = \b. a (b b) in
+    b b
+in
+(
+  \b.
+    b
+      (b b)
+      b
+      b
+      (
+        \c.
+          a
+            (
+              \d.\e.\f.\g.\h.
+                h
+                  (
+                    \i.
+                      d
+                        (
+                          \j.\k.
+                            f
+                              (\l. f (\m. j (\n.\o.\p.\q. n (q l) (q m))))
+                              (
+                                e
+                                  (
+                                    \l.\m.
+                                      e
+                                        (\n. j (\o.\p.\q.\r. p (l o p q r) (n o p q r)))
+                                        (f (\n. j (\o.\p.\q.\r. q (r n) (\s. l o p q (\t. t r s)))) m)
+                                  )
+                                  k
+                              )
+                        )
+                        (\j.\k. j (\l.\m. m) (f (\l. j (\m.\n. m l)) k))
+                        (g g)
+                        i
+                  )
+                  (
+                    e
+                      (
+                        \i.\j.
+                          (
+                            \k.
+                              k
+                                (
+                                  k
+                                    (
+                                      \l.\m.
+                                        l
+                                          (\n.\o. n o (\p.\q.\r.\s. r))
+                                          (l (\n.\o. n (\p.\q.\r.\s. r) o) m)
+                                    )
+                                )
+                          )
+                            (\k. g g g (\l.\m. l (\n. k (\o. m (\p. p n o)))) (\l. l (\m.\n.\o. o)))
+                            (
+                              \k.\l.
+                                (
+                                  \m.
+                                    let n = \n.\o. m n (\p. o (\q.\r. p r q)) in
+                                    \o.
+                                      let p = \p.\q. o (\r. n (k p r) (q r)) in
+                                      e
+                                        (
+                                          \q.
+                                            f
+                                              (\r.\s.\t. o (\u. s (\v. v t u)))
+                                              (
+                                                \r.\s.
+                                                  (
+                                                    \t.\u.
+                                                      (
+                                                        \v.
+                                                          v
+                                                            (
+                                                              \w.
+                                                                let x = \x. n (p w (t x)) (v (t x)) in
+                                                                m
+                                                                  (
+                                                                    v
+                                                                      (
+                                                                        \y.
+                                                                          m
+                                                                            (k w y)
+                                                                            (
+                                                                              n
+                                                                                (v (\z. n (p z (k y)) (x z)))
+                                                                                (v (\z. t z y))
+                                                                            )
+                                                                      )
+                                                                  )
+                                                                  (x (r u))
+                                                            )
+                                                      )
+                                                        o
+                                                        u
+                                                  )
+                                                    (\t.\u. q k m (\v. o) (\v. v (\w. w r t) u))
+                                                    (\t.\u. u)
+                                              )
+                                              f
+                                              (\r.\s. r)
+                                        )
+                                        (
+                                          o
+                                            (
+                                              \q.
+                                                n
+                                                  (
+                                                    o
+                                                      (
+                                                        \r.
+                                                          n
+                                                            (
+                                                              o
+                                                                (\s. p r (\t. n (p s (\u. p u (k t))) (k r s)))
+                                                            )
+                                                            (p r (\s. k r q))
+                                                      )
+                                                  )
+                                                  (i k m p (\r. r (\s.\t.\u. u) q))
+                                            )
+                                            (\q.\r. q)
+                                            (
+                                              g
+                                                (
+                                                  \q.\r.\s.
+                                                    r
+                                                      (\t.\u. a (\v.\w. w (\x. t x (\y.\z. y) (v x)) u) s)
+                                                      q
+                                                      r
+                                                      s
+                                                )
+                                                (\q.\r.\s.\t. t)
+                                            )
+                                        )
+                                        (\q.\r. r)
+                                        (\q.\r. q (\s.\t. t))
+                                )
+                                  (
+                                    \m.\n.\o.
+                                      o
+                                        (
+                                          \p.\q.\r.
+                                            (\s. s m (s n)) (\s. s (\t.\u. u) p q r) (\s.\t. t)
+                                        )
+                                        (\p. m (\q.\r. q) (n (\q.\r. q) p))
+                                  )
+                                  (
+                                    \m.\n.
+                                      n
+                                        (\o.\p. o (\q.\r. q m (p q r)))
+                                        (\o.\p.\q. m q (\r.\s. s) o p (\r.\s. r q))
+                                  )
+                                  l
+                                  (\m.\n. n)
+                            )
+                            (\k.\l. k)
+                            (
+                              a
+                                (
+                                  \k.\l.\m.
+                                    (
+                                      \n.
+                                        n
+                                          (
+                                            \o.\p.
+                                              (
+                                                \q.
+                                                  i
+                                                    (\r.\s. r (\t.\u. u) (s q))
+                                                    (\r.\s. r (s (\t.\u. u) q) q)
+                                                    (
+                                                      \r.\s.
+                                                        n (\t.\u. r (\v.\w. w) (t q) (s t u (\v.\w. w)) u) q
+                                                    )
+                                                    (\r. r (\s. n q (\t.\u. u)) o)
+                                              )
+                                                (\q.\r. q)
+                                                p
+                                                m
+                                          )
+                                    )
+                                      (
+                                        \n.\o.
+                                          l
+                                            (
+                                              \p.\q.
+                                                p
+                                                  (\r.\s. q (\t. t r (\u.\v. v)) (q (\t. t r (\u.\v. u)) s))
+                                            )
+                                            (\p. p (\q.\r.\s. s))
+                                            (\p.\q.\r. n (\s. s r p) (q (\s.\t. s r)))
+                                            (\p. o)
+                                            (\p.\q. q)
+                                      )
+                                      (k (l (\n.\o. n (n o))) (\n.\o. n m))
+                                )
+                                (\k.\l. l)
+                                j
+                            )
+                            j
+                      )
+                      (\i.\j. i c)
+                  )
+            )
+            (\d.\e. e)
+            (\d.\e. e)
+            b
+            c
+      )
+)
+  (\b.\c. b (b c))
+  (\b.\c. c)

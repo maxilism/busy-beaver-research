@@ -1,0 +1,112 @@
+-- con-combnf-nf-v3.lam  (1113 bits, 406 AST nodes)
+-- Title  : Con(CombNF) - Universal 3-Primitive 6-Axiom Combinatory NF Partial-Model Search
+-- SHA-256: a992e289a36682d0dfe9a1033b49aef5ebd9bfa928a57aab4868f5f009d6baf2
+-- Syntax : Strict Tromp pinned-AIT single-binder lambda calculus (0 hidden beta-steps -> .blc)
+-- Credits: Stratified combinatory logic by M. R. Holmes (1991); CombNF / CombNF + AxCount by R. Gutin;
+--          consistency proofs by M. R. Holmes & S. Wilshaw (2024); BLC conventions by John Tromp.
+--
+-- Strength    : Equiconsistent with NF, Mac, TSTI, and strict CoC (Holmes-Wilshaw 2024).
+-- Semantics   : Closed pure BLC term normalizing to exact I = \z. z iff the theory proves Bot.
+-- Equivalence : Pure-beta (eta=False, [M, C2]-opaque) to con-combnf-nf-v3.textbook.lam.
+
+let a = \a.\b. a (a b) in
+(\b. b b)
+  (
+    \b.\c.\d.
+      (
+        \e.
+          let f = e (e (\f.\g. d (\h.\i. f i (h (\j.\k. j i))) (\h. g) (\h.\i. i))) in
+          f
+            (
+              \g.
+                f
+                  (
+                    \h.
+                      (
+                        \i.\j.
+                          let k = g in
+                          (
+                            \l.\m.
+                              (
+                                \n.\o.\p.\q.
+                                  p
+                                    m
+                                    i
+                                    q
+                                    (
+                                      j
+                                        (
+                                          \r.
+                                            j
+                                              (
+                                                \s.
+                                                  p
+                                                    (k (o r r) s)
+                                                    r
+                                                    (
+                                                      p
+                                                        (k (k q r) s)
+                                                        (p (k r s) s n l)
+                                                        (
+                                                          (
+                                                            \t.
+                                                              (\u. p (t r u) (t s u))
+                                                                (o r s)
+                                                                (p r s)
+                                                                (\u.\v. u)
+                                                                (
+                                                                  j
+                                                                    (
+                                                                      \u.
+                                                                        p
+                                                                          (t (t (t n r) s) u)
+                                                                          (t (t r (o u u)) (t s u))
+                                                                    )
+                                                                )
+                                                          )
+                                                            k
+                                                            q
+                                                        )
+                                                        q
+                                                    )
+                                                    q
+                                              )
+                                        )
+                                    )
+                              )
+                                (k m l)
+                                h
+                                (
+                                  let n =
+                                    \n.\o.\p.
+                                      o
+                                        (\q. p (\r. n n q r) (\r.\s. s))
+                                        (p (\q.\r.\s. s) (\q.\r. q))
+                                  in
+                                  n n
+                                )
+                                (\n.\o. o)
+                          )
+                            (k i (\l.\m. m))
+                            (k (\l.\m. m) i)
+                      )
+                        (g (\i.\j. j) (\i.\j. j))
+                        (
+                          \i.
+                            c
+                              (\j.\k.\l. j (\m.\n. k m (j (\o.\p. k (g m o) (k (h m o) p)) n)) l)
+                              (\j. j (\k.\l. l))
+                              (\j.\k. i j k (\l.\m. m))
+                              (\j.\k. j)
+                        )
+                        (\i.\j. i)
+                  )
+            )
+      )
+        (\e. d (\f.\g.\h. e (\i. f (\j. g (\k. k j i))) h) (\f. f (\g.\h. h)))
+        (\e.\f. f)
+        (b b (\e.\f. e (c e f)) (d a))
+        (\e. e)
+  )
+  (\b.\c. c)
+  (a a a a a)
