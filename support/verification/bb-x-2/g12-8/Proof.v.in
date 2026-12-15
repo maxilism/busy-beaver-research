@@ -1,0 +1,2175 @@
+(* maxilism | CC BY 4.0 *)
+@@ BusyCoq/LibTactics.v 9f47da45d2296c3694777d6e67c11bc25ce1c0df0501fbb3f3adec632c431181
+@@ BusyCoq/Helper.v 641c223d68c2a7aafbf1d906298c46e4a7a89fd867e781c78af66ffce529e98f
+@@ BusyCoq/TM.v 71dbd2271eaf728fddf590665845ea0798d6ae0a8143a35ee12ce8346505b4e6
+@@ BusyCoq/Compute.v e788d956382a6e9a96d082dc6cd59820eca9362938d95359f6e396f6350ecb70
+@@ BusyCoq/Flip.v 8f2bc8ba34b43edf423766b4b8fac2e0006cdba41dc97f9ad022218734ec98f4
+@@ BusyCoq/Permute.v 412256e38eac136af7a322f8acd8fbefb0644f57ce598e5015c39aff3d48b44c
+@@ BusyCoq/Individual.v 4c1a1b2abbe1d73396a71f103fbb1bcf9a5aa9d3f617a505dd276a06d0ef06c4
+@@ BB7/BB72.v 43fcff3f3de0ef847968bc8e550326fa6002c1520e0634fae6fb6fa3983919e4
+(** Eight states and two symbols in the BusyCoq interface. *)
+@use BB7/BB72.v 2 6
+Inductive state := A | B | C | D | E | F | G | H8.
+@use BB7/BB72.v 8 31
+  Definition all_qs := [A; B; C; D; E; F; G; H8].
+@use BB7/BB72.v 33 45
+@@ BB7/Individual72.v dfd28b0f4077ca2d5b7720509038607c76070ea96309a28f37f892e1ca50aaab
+@@ BB7/Defs.v d2c485ea8077ccbb21d4343304212ca769d92b2f5232e2cb4635eef4c5e1b06a
+@use BB7/Defs.v 13 16
+@use BB7/Defs.v 40 55
+@@ BB7/Uniq.v 07992df62e3dd7d155d7550c63eae026fb46a9bb907c244b36acb986bc9b4243
+@@ G12/GData.v 1be6652ce21f7818b286d2bcbd4f13675dfc592c463e0a20538575b971e4794b
+@@ G12/GSteps.v a6ea8d44e11481808e7c618941ec971d939a2b9c156364be9704d90f970e9e2e
+@use G12/GSteps.v 1 5
+Inductive gstate := gA | gB | gC | gD | gE | gF | gG | gH.
+@use G12/GSteps.v 7 33
+  | gB,true  => put l r true  false gH
+@use G12/GSteps.v 35 36
+  | gH,true  => None
+  | gH,false | gD,false => put l r true  false gA
+@use G12/GSteps.v 38 120
+@@ G12/GMachine.v 6465bcfbd341fcc52da44153d137f1b06c6d2ad1c0130c15ec183ea1313becc2
+@use G12/GMachine.v 3 10
+  | B,S0 => Some (S0,L,C) | B,S1 => Some (S1,L,H8)
+@use G12/GMachine.v 12 12
+  | H8,S1 => None
+  | H8,S0 | D,S0 => Some (S1,L,A) | D,S1 => Some (S0,R,F)
+@use G12/GMachine.v 14 23
+  | gA=>A | gB=>B | gC=>C | gD=>D | gE=>E | gF=>F | gG=>G | gH=>H8
+@use G12/GMachine.v 25 129
+@@ G12/GTurn.v 62400eb9d31c8f9a1cc8689021bf871742ef7200b801791a53578575838e6c82
+@@ G12/GValid.v 920ef38cdc4781ae3d98644ba902cd1ab98e03fcfaa10414b2db7549568c921e
+@@ G12/GAdmissible.v 06a043edb4a353de33c7c1056803d00418f4b6c8e45be117a058df8052b06edd
+@@ G12/GPass.v a413a4be873e9109c844c7cd0e1c7dda83edf99492e631ec0cb09564b110fcf0
+@@ G12/GExpand.v e67c571f529503a3b7ddf71d20c8c7b7a9843af5d0fee73b1abbfe547049a97a
+@@ G12/GEval.v cb63b86bca3d2f2395ac04fd10710b20e4e78a35567477d63ccb1156f152dd14
+@@ G12/GPath.v 9e053ce0db739ae4fb34d3345135184440824b999bd18447dd8bed17d345e6eb
+@@ G12/GBlank.v b1065a19e0d3d49b2f43960ec1b558b39e6d952918cdd48e1442f0b9f026ffb5
+@@ G12/GEntry.v 4329549265221c5a8f4108947a65fc49daf1d135b083ec75aef755c649a4ae8e
+@@ G12/GTerminal.v 383b413b56d59a267489ea61e7b458c31f13d470087378e9f95537e34ec7c1da
+@@ G12/GNorm.v 318c00b419d704e850e90fc1c7dec0db304cfab33406783e9632daf9697018c3
+@use G12/GNorm.v 1 10
+  match q with A=>0 | B=>1 | C=>2 | D=>3 | E=>4 | F=>5 | G=>6 | H8=>7 end.
+@use G12/GNorm.v 12 16
+  | "G"%char => Some (Some G) | "H"%char => Some (Some H8)
+  | "Z"%char => Some None
+@use G12/GNorm.v 18 40
+@use G12/GNorm.v 51 51
+  match q with A=>E | B=>F | C=>G | D=>D | E=>A | F=>C | G=>B | H8=>H8 end.
+Definition partial :=
+  "1RB1RG_1RC0LB_1LD1LB_1RE0LC_---0RF_0RG1RH_1RA1RF_1RE---"%string.
+Definition splitTM := parse partial.
+Lemma split_perm : Perm (flip gm) splitTM renameE.
+@use G12/GNorm.v 54 61
+    Eblank ==> c -> exists n, c0 -[splitTM]->> n / normalized c.
+@use G12/GNorm.v 63 64
+  exact (perm_multistep _ _ _ split_perm n E tape0 q (flip_tape t)
+@use G12/GNorm.v 66 72
+@@ G12/GTimes.v e822889d79758d9867f3f3501693c4380474245ec5731a3ad9bd11ff04d8362f
+@@ G12/GChampion.v 4706352b59e9c1e71d093e37baf0277edc52dc6a16d2efef02aac9f7ea430751
+@use G12/GChampion.v 1 33
+@@ G12/GEndpoint.v 3d70f1cb41748130df3d93403f522993c629460ddd8509c91100fa4695382254
+@use G12/GEndpoint.v 1 79
+@@ G12/GWordAPI.v cd836c1d752fca07037f76ed6ec9393d6a743307ee1779530465996539efa8d3
+@@ G12/GCounter.v dbede71450457e867407f6081e8d4eb5d3fff6436091fb1966805f4e65c0bb2d
+@@ G12/GTrail.v 6d97ff424f34422c4ed873c569178f1b2ad30a577151ffd25148f9adf70c329d
+@@ G12/GScan.v 3026c539f887942fa03c4aa428125766b9bc08f6170ba22a751855f2ee440965
+@@ G12/GRegular.v b20170940f7de7334b8bf0042326f8981c0831815b9d20c506d72f70d8591429
+@@ G12/GMod.v 485043fca958ffce105353e75301490e252edb5a5bdd041b3f318695310cbe64
+@use G12/GMod.v 1 2
+Definition Mz := 1055502527702368257644164519982700551855578133830758938324238336000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000%Z.
+Definition Qz := 31738531325689933628840522810742815166982221466206214647583463641455564957364178249755932002653213150204126423959769152829212696168618887479696232132852737901128100805395483003450885266966358515751138946083813708796668955860475431973355150296672275523043458107996263450984689542615857093418672032055296%Z.
+Lemma Mz_factors : Mz = (2^424 * 5^240 * 3^16)%Z.
+Proof. vm_compute. reflexivity. Qed.
+
+Lemma modulus_actual : Mz = (2^424 * 3^16 * 5^240)%Z.
+Proof. vm_compute. reflexivity. Qed.
+Lemma reduced : (0 < Qz < Mz)%Z.
+Proof. split; vm_compute; reflexivity. Qed.
+Print Assumptions modulus_actual.
+Print Assumptions reduced.
+@@ G12/GPower.v 6cc2639b31f369d0437384f0d49c28b00695f6f5d7189a55fdad9e7ffefd8cc3
+(** A period for powers of two modulo 2^512 * 15^i. We work with a
+@use G12/GPower.v 2 53
+Lemma power_lift_ge : forall i x y, 512<=y -> y<=x ->
+@use G12/GPower.v 55 55
+    (2^512 * level15 (S i) | 2^x - 2^y).
+@use G12/GPower.v 57 62
+  assert (Y0 : 2^y=2^512*2^(y-512)).
+  { rewrite <-Z.pow_add_r by lia. replace (512+(y-512)) with y by lia. reflexivity. }
+  exists (2^(y-512)*a).
+@use G12/GPower.v 66 69
+Theorem power_lift : forall i x y, 512<=x -> 512<=y ->
+@use G12/GPower.v 55 55
+    (2^512 * level15 (S i) | 2^x - 2^y).
+@use G12/GPower.v 73 100
+@@ G12/Factors.v
+(** Reduce the 1513-bit fixed point computation to two smaller modular powers.
+    The prime power period proof is elementary and uses no primality test. *)
+From G12 Require Export GPower.
+Set Default Goal Selector "!".
+Open Scope Z_scope.
+
+Lemma lift_factor : forall p d a, 0<=p -> (p | d) -> (d | a-1) -> (p*d | a^p-1).
+Proof.
+  intros p d a P [u H] [k J].
+  destruct (power_linear (k*d) (Z.to_nat p)) as [b I].
+  rewrite Z2Nat.id in I by exact P.
+  replace a with (1+k*d) by lia. rewrite I.
+  exists (k+k*k*u*b). rewrite H. ring.
+Qed.
+
+Lemma factor_period : forall p, 0<p -> (p | 15) ->
+   forall i:nat, (p^Z.of_nat (S i) | 2^(4*p^Z.of_nat i)-1).
+Proof.
+  intros p P D i. induction i as [|i I].
+  - rewrite Nat2Z.inj_0, Z.pow_0_r, Nat2Z.inj_succ, Nat2Z.inj_0.
+    change (p^1 | 15). rewrite Z.pow_1_r. exact D.
+  - rewrite (Nat2Z.inj_succ (S i)), Z.pow_succ_r by lia.
+    replace (4*p^Z.of_nat (S i)) with (4*p^Z.of_nat i*p)
+      by (rewrite Nat2Z.inj_succ, Z.pow_succ_r by lia; ring).
+    rewrite Z.pow_mul_r by (pose proof (Z.pow_pos_nonneg p (Z.of_nat i) P ltac:(lia));lia).
+    apply lift_factor; [lia| |exact I].
+    rewrite Nat2Z.inj_succ,Z.pow_succ_r by lia.
+    exists (p^Z.of_nat i). ring.
+Qed.
+
+Lemma power_congruent : forall p i x b k (r:positive),
+    0<p -> (p|15) -> 0<=k ->
+    x=Z.pos r + 4*p^Z.of_nat i*k ->
+    pow2mod (p^Z.of_nat (S i)) r = b mod (p^Z.of_nat (S i)) ->
+    (p^Z.of_nat (S i) | 2^x-b).
+Proof.
+  intros p i x b k r P D K X E.
+  pose proof (factor_period p P D i) as T.
+  pose proof (power_mod_one _ k _ K T) as [u U].
+  assert (M: p^Z.of_nat (S i)<>0) by (apply Z.pow_nonzero;lia).
+  rewrite pow2mod_ok in E by exact M.
+  set (m:=p^Z.of_nat (S i)) in *.
+  rewrite !Z.mod_eq in E by exact M.
+  assert (L: 0<=4*p^Z.of_nat i).
+  { pose proof (Z.pow_pos_nonneg p (Z.of_nat i) P ltac:(lia)). lia. }
+  assert (V: 2^(Z.pos r)-b=(2^(Z.pos r)/m-b/m)*m) by nia.
+  rewrite X,Z.pow_add_r,Z.pow_mul_r by nia.
+  exists (2^(Z.pos r)*u+(2^(Z.pos r)/m-b/m)).
+  replace (2^(Z.pos r)*(2^(4*p^Z.of_nat i))^k-b)
+    with (2^(Z.pos r)*((2^(4*p^Z.of_nat i))^k-1)+(2^(Z.pos r)-b)) by ring.
+  rewrite V,U. ring.
+Qed.
+
+Lemma crt_pair : forall a b v r s,
+   r*a+s*b=1 -> (a|v) -> (b|v) -> (a*b|v).
+Proof.
+  intros a b v r s H [i U] [j V].
+  exists (r*j+s*i).
+  replace ((r*j+s*i)*(a*b)) with (r*a*(j*b)+s*b*(i*a)) by ring.
+  rewrite <-U,<-V. rewrite <-Z.mul_add_distr_r,H. ring.
+Qed.
+
+Lemma two_part : forall x y t, 512<=x -> y=t*2^512 -> (2^512|2^x-y).
+Proof.
+  intros x y t X Y. exists (2^(x-512)-t). rewrite Y.
+  replace (2^x) with (2^(x-512)*2^512).
+  - ring.
+  - rewrite <-Z.pow_add_r by lia. replace (x-512+512) with x by lia. reflexivity.
+Qed.
+@@ G12/GFixed.v 873e71f170e987219f3561164ee9298e6dc411309d8b5c12b05841776bd511dd
+@use G12/GFixed.v 1 2
+From G12 Require Export Factors.
+@use G12/GFixed.v 4 6
+Definition wideMod := 2^512 * level15 256.
+Definition qWide := 84207658817947517991004539998133171076646809487446586255823203811992547676896105072932292684485224478410719720307992302641321041225900421456208622690919664122403167302906638035274828914773440181071748605822205825767641455564957364178249755932002653213150204126423959769152829212696168618887479696232132852737901128100805395483003450885266966358515751138946083813708796668955860475431973355150296672275523043458107996263450984689542615857093418672032055296.
+Definition fixedPos := 3368306352717900719640181599925326843065872379497863450232928152479701907075844202917291707379408979136428788812319692105652841649036016858248344907636786564896126692116265521410993156590937607242869944232888233030705658222598294567129990237280106128526008165056958390766113168507846744755499187849285314109516045124032215819320138035410678654340630045557843352548351866758234419017278934206011866891020921738324319850538039387581704634283736746881282211832%positive.
+@use G12/GFixed.v 10 11
+@use G12/GFixed.v 22 22
+Lemma fixed_large : 512<=fixedArg.
+@use G12/GFixed.v 14 14
+Lemma wide_factor : wideMod = Mz*(2^88*3^240*5^16).
+@use G12/GFixed.v 22 22
+Lemma wide_gap : qWide = Qz+Mz*79779684660018630046298671676789291336796398658124460286149951273188042549740066298507157979150364710515788188612106976464059631011611284804236638152114.
+@use G12/GFixed.v 22 22
+@use G12/GFixed.v 19 20
+@use G12/GFixed.v 6 6
+Lemma fixed_3 : (3^Z.of_nat 256 | 2^fixedArg-qWide).
+@use G12/GFixed.v 24 24
+  apply (power_congruent 3 255 fixedArg qWide 18173209767737685463870307428179093920944718981281975120199232905173915893711807969711350902287823954827672995020700468831727737883306463378042151786182962605617882175881936523134608543157170191638570926330925718732748715766344631089007693777883839843785511083908764090446637136296606100341097164397947246516834638017724658918411845260 120583290028299809233993812906313419078825595088205167667201699717267412432462306510254850636071413356319922537529282904552%positive).
+  - lia.
+  - exists 5. reflexivity.
+  - discriminate.
+  - vm_compute. reflexivity.
+  - vm_compute. reflexivity.
+@use G12/GFixed.v 26 26
+Lemma fixed_5 : (5^Z.of_nat 256 | 2^fixedArg-qWide).
+@use G12/GFixed.v 24 24
+  apply (power_congruent 5 255 fixedArg qWide 48752903721566275083724612824903459466732621554588722500832440068272217811163570830497887285291726621690598086814458109102518283454009827939271161447696112794992217161839058859962772889823119879480487237535768495223851972871728546837238038900628211818902932999887358014400704737 31168867978675968426127061317942761151833984802133469673783781020014991142124043519711933570428869430189117937606910727484747526885884257370323617207257086395328000586602961899332%positive).
+  - lia.
+  - exists 3. reflexivity.
+  - discriminate.
+  - vm_compute. reflexivity.
+  - vm_compute. reflexivity.
+@use G12/GFixed.v 61 62
+@use G12/GFixed.v 27 28
+  replace wideMod with (2^512 * (3^Z.of_nat 256 * 5^Z.of_nat 256)) by (vm_compute;reflexivity).
+  apply (crt_pair _ _ _ (4341383298663584454817692960827331149817572332721886003580675258432660248589503174203266047434618664466252568835450035115978694746143353876004337360451007033392867300742113155859341004257255740385863452208025081924636349846688430166877917405644319814456988146975900876558775862380079526165846060900056) (-4848680782734565561394675017087095230196952692722782441839199163407550219460414984230509923749690540079169817084691520003452529449943468442791736463290367)).
+  - vm_compute. reflexivity.
+  - apply (two_part fixedArg qWide 6280494116409082283847624628082674179131874090184267370018809384078966144411041230298664815654121098509163896738240900636673553225764062352159087327311109953334669053887519280340302803444231097310246932059529762989813795302524868532829702942073278165661180697377176509947394698301237240913828893762201); [apply fixed_large|vm_compute;reflexivity].
+  - apply (crt_pair _ _ _ (38155503512245397590196559778259098078514864622282491872152862133597982869071771475911434489091076544611513094292067523801339727299501208781250139979530757281891628521208602506) (-61415400348794366415493369093030937210149146027235840250491231024685373217163568977992939662522988826370994376697318281)); [vm_compute;reflexivity|exact fixed_3|exact fixed_5].
+@use G12/GFixed.v 31 38
+Lemma stepZ_large : forall x, 4<=x -> 512<=stepZ x.
+@use G12/GFixed.v 24 24
+  intros x H. unfold stepZ. pose proof (Z.pow_le_mono_r 2 4 x ltac:(lia) H). lia.
+@use G12/GFixed.v 42 45
+Lemma stepZ_lift : forall i x, (S i<=256)%nat -> 512<=x ->
+@use G12/GFixed.v 47 62
+Lemma stepZ_tower : forall i x, (i<=256)%nat -> 512<=x -> (4 | x-fixedArg) ->
+    512<=Nat.iter i stepZ x /\ (4*level15 i | Nat.iter i stepZ x-fixedArg).
+@use G12/GFixed.v 65 74
+    (wideMod | 2^(Nat.iter 258 stepZ x)-qWide).
+@use G12/GFixed.v 76 80
+  pose proof (stepZ_tower 255 _ ltac:(lia) H3 (stepZ_four _)) as [J K].
+  pose proof (power_lift 255 _ _ J fixed_large K) as D.
+@use G12/GFixed.v 83 83
+  replace (258%nat) with (255+3)%nat by reflexivity. rewrite Nat.iter_add.
+@use G12/GFixed.v 85 90
+  intros y [k K]. exists (k*(2^88*3^240*5^16)+79779684660018630046298671676789291336796398658124460286149951273188042549740066298507157979150364710515788188612106976464059631011611284804236638152114).
+@use G12/GFixed.v 92 93
+Theorem fixed_258 : forall x, 0<=x ->
+    exists t, 2^(Nat.iter 258 stepZ x)=Qz+Mz*t.
+@use G12/GFixed.v 96 98
+@use G12/GFixed.v 6 6
+Print Assumptions fixed_258.
+@@ G12/GTwo.v adda35642f9351db0e9166c1dbf5b537fc7f34b2c2225550b04aaf7d81b1dcf9
+@use G12/GTwo.v 1 60
+Lemma two_large : forall w, ginput w -> 632<=second (evalR 2 w 12).
+@use G12/GTwo.v 11 11
+  intros w H. pose proof (good_hd _ (good_tl _ (proj2 H))) as [_ K].
+@use G12/GTwo.v 64 65
+  rewrite Nat.iter_succ. pose proof (pulse_iters k (hd 4 (tl (tl w))) ltac:(lia)).
+  assert (L : 4<=Nat.iter k pulse (hd 4 (tl (tl w)))) by lia.
+  pose proof (Nat.pow_le_mono_r 2 4 (Nat.iter k pulse (hd 4 (tl (tl w)))) ltac:(lia) L) as P.
+  change (16 <= 2^(Nat.iter k pulse (hd 4 (tl (tl w))))) in P.
+  unfold pulse at 1. lia.
+@use G12/GTwo.v 68 88
+    630<=hd 0 (Nat.iter n (f 2) (evalR 2 w 12)).
+@use G12/GTwo.v 90 94
+  assert (H : 632<=second (Nat.iter n (f 2) (evalR 2 w 12))).
+@use G12/GTwo.v 96 100
+Lemma second_nested : forall w, ginput w -> 516<=hd 0 w ->
+    exists x, 2<=x /\ second (f 2 w) = pulse (Nat.iter 258 pulse x).
+@use G12/GTwo.v 103 106
+  exists (Nat.iter (k-258) pulse (hd 4 (tl (tl w)))).
+@use G12/GTwo.v 108 108
+  - pose proof (pulse_iters (k-258) _ K). lia.
+@use G12/GTwo.v 110 111
+    replace (258+(k-258)) with k by lia. reflexivity.
+@use G12/GTwo.v 16 16
+@@ G12/GResidue.v 58fd9fe8bad7883e699a2cdb509d6668d704af8d51efa2390abd95b9a530ede4
+@use G12/GResidue.v 1 20
+Lemma pulse258 : forall x, exists t:Z,
+    (Z.of_nat (pulse (Nat.iter 258 pulse x))=40*(Qz+Mz*t)-8)%Z.
+@use G12/GResidue.v 8 8
+  intros x. destruct (fixed_258 (Z.of_nat x) ltac:(lia)) as [t H].
+@use G12/GResidue.v 25 33
+Lemma residue_depth_two : forall w, ginput w -> 516<=hd 0 w ->
+@use G12/GResidue.v 35 37
+  rewrite J. destruct (pulse258 x) as [t H]. exists t. lia.
+@use G12/GResidue.v 39 48
+Lemma prior_high : forall w, ginput w -> 516<=hd 0 (prior 2 w).
+@use G12/GResidue.v 50 92
+    hd 0 (f 2 (f 2 (f 2 (evalR 2 w 12)))) = pulse (Nat.iter 258 pulse x)-2.
+@use G12/GResidue.v 94 97
+  change (630<=hd 0 (f 2 (evalR 2 w 12))) in T.
+@use G12/GResidue.v 99 104
+    commonA = pulse (Nat.iter 258 pulse x)-2.
+@use G12/GResidue.v 106 108
+Lemma pulse258_min : forall x, 2<=x -> 2<=pulse (Nat.iter 258 pulse x).
+@use G12/GResidue.v 8 8
+  intros x X. pose proof (pulse_iters 258 x X).
+  destruct (pulse_grow (Nat.iter 258 pulse x) ltac:(lia)). lia.
+@use G12/GResidue.v 113 115
+  destruct common_nest as [x [X K]]. destruct (pulse258 x) as [t H].
+  exists t. rewrite K,Nat2Z.inj_sub by (apply pulse258_min,X). lia.
+@use G12/GResidue.v 118 130
+  pose proof (pulse_iters 258 x X). lia.
+@use G12/GResidue.v 132 135
+@use G12/GResidue.v 6 6
+(** Exposed first entry after the next positive call. The new call
+    may have a different positive index. *)
+Theorem previous_second : forall j v,
+    3<=j -> valid v -> length v=j+1 ->
+    exists t:Z, (Z.of_nat (second (f j v)-2) =
+      40*(Qz+Mz*t)-2*Z.of_nat j-6)%Z.
+@use G12/GResidue.v 8 8
+  intros j v J T L. destruct (second_residue j v J T L) as [t H].
+  pose proof (second_min j _ ltac:(lia) T) as D.
+  unfold second in *. exists t. rewrite Nat2Z.inj_sub by lia. lia.
+@use G12/GResidue.v 18 19
+Theorem next_head : forall j k v, 3<=j -> 0<k -> valid v -> length v=j+1 ->
+    exists t:Z, (Z.of_nat (hd 0%nat (f k (f j v))) =
+      40*(Qz+Mz*t)-2*Z.of_nat j-6)%Z.
+@use G12/GResidue.v 8 8
+  intros j k v J K T L. rewrite f_head by (try rewrite f_length;lia).
+  apply previous_second;assumption.
+@use G12/GResidue.v 12 12
+Print Assumptions previous_second.
+Print Assumptions next_head.
+@use G12/GResidue.v 6 6
+(** Later padding can be ignored when reading the carried second
+    entry as the first exponent of a call at a different level. *)
+Lemma second_pad : forall v w, 2<=length v -> second (v++w) = second v.
+@use G12/GResidue.v 8 8
+  intros [|a [|b v]] w H; [cbn in H;lia|cbn in H;lia|reflexivity].
+@use G12/GResidue.v 12 12
+Theorem padded_head : forall j k v w, 3<=j -> 0<k -> valid v -> length v=j+1 ->
+    exists t:Z, (Z.of_nat (hd 0%nat (f k (f j v++w))) =
+      40*(Qz+Mz*t)-2*Z.of_nat j-6)%Z.
+@use G12/GResidue.v 8 8
+  intros j k v w J K T L.
+  rewrite f_head; [|exact K|rewrite length_app,f_length;lia].
+  rewrite second_pad by (rewrite f_length;lia).
+  apply previous_second;assumption.
+@use G12/GResidue.v 12 12
+Print Assumptions padded_head.
+Check common_residue.
+Check second_residue.
+Check padded_head.
+Print Mz.
+Print Qz.
+@@ GCert/Lower.v a9859c454227222fbcb15410f6bc63182538da1c73296489ae0d2876a07f0d20
+@@ GCert/Range.v 8916c73bf072b67d398d057a847b4678e113cc50247f764cbf60ca9557751845
+@@ GCert/Cap.v 55cd3d8e91c847c612b5d3f8e0f556b9290bda3875448d2da332b0f5c7658c0f
+@@ G12/GSeed.v d24a282c5ef8df1a72234bc8a77fa4d014a1670cbfc11913d96184ad92b593d7
+@@ GCert/Fgh.v 14857bdfe8d74b419fa7a633a7df208d53907df0ab2044ce020baaf03f45daaf
+@@ GCert/Budget.v 934a314b467e78eed4ba0c5e769097d83f5241dc894e6be81c73b15f9360145f
+@@ GCert/Frame.v 67e5d07118923f3134505cb491510f2772864834174a4cf23b40132cd3fb1aba
+@@ GCert/Surge.v ff214ee02e002be48fa43f6517b9f0f1a3a26641bccb2457b04f39929ae668c1
+@@ GCert/Origin.v 96ddbc80fefbfa8872889506d7f4b2a75bc6be152cf302fec8e55d34340cde84
+@@ GCert/Linear.v 397cb19d73eca08403993881391ee0cad751e54d2005b77fdc8a48753d5529e5
+@@ GCert/Dominance.v 26648334664aa99c945e6349f9bfa64049e6aa7223f84aec0fdefe1785d55dee
+@@ GCert/Magnitude.v 5f4e059410d624589981b7b67ed982ef264f1041af68351c49edf38bc699afcd
+@@ GCert/Trail.v 814727f823b551d90a8c08a9809ddaef358091023dd7782db2b6687f7e3d3a68
+@@ GCert/Reset.v 63f5df956dcb7d27fce34a86472e2a302bae8ff75e01e98cf29d803bade69a43
+@@ GCert/Groups.v 9d04dcdbddd788c3f1d9c97406c21c99dcc004ee75d1384e0b4644c2af5aa253
+@@ GCert/Wallet.v db97ddf6970362698bc0c1810c871fd6f05283a32efabd8345af8dbd20c9a9b1
+@@ G12/GWordOp.v 31d393d7221c2ff30b1c1b744d15f39d5dfe370af0d2a8011adf7cb2b8cfded0
+@@ G12/GAlign.v 92fd023cc8c5dcdf9c477d2cf03ae388f15e36b526cc40c55d9ee0416fa76976
+@@ G12/GSlide.v 586e431518588680f071cfb50c64bb15295eaa77c5d8e9630afd58efabc9ee9a
+@@ G12/GWords.v 4be720c058d555021506c6a99c0122b9a97547bfd47dabe0cd21c0f6b57b243d
+@@ G12/GPlan.v 67a0d0e106f976509eb96b415598b0dc6b5a9ad5460d7759ab992cc1d7f7834f
+@@ GCert/Engine.v f7d3f151e05e5ca61b8c058060fb98064db518c5167f89afa5c99a6b41cd7810
+@@ GCert/Table.v 3da8c65b5912cfe5dd6a93cc00702deb311b9b000f7d636f07792ebd88c32b8e
+@@ GCert/Fold.v 0d9648e6fa7cf829ddc670050ec1c105b63f1ed9deaa22bed464df474f16865c
+@@ GCert/Regular.v ce1d528c3b37b2ca604fd53438f13060a0dcf01b578267b7dc5c0d9b819a6d50
+@@ GCert/Renew.v 5587819c17b6d4bb1fdc87b5883ef945539c14bdc012cf012205d6eeb624244d
+@@ GCert/Accelerate.v 2810e4ed5da7bff6aa3706ae0c94d2935b5a7bcf7bcf83a6658e5a8cc0db80df
+@@ GCert/MarkCalc.v 26fb4084045e2649a410a711ac7d1f8922b111ee6ffd59e9ef8d5fa0c63d1ad4
+@@ GCert/Sync.v de0f6c0f37eb24ccc06e4b4192d618c6d7b249fd7079f45ccd94c7a3e364c3aa
+@@ GCert/Driver.v a6fbf2175da01f6c5b9dfd5eabf314e1bac0c86add8e22d97232d91ab6478b4e
+@@ GCert/Ordinary.v a8e9fe2994201e1115477b2e3a7d50f1e8e70e793eae56046ce32d6e01a4096f
+@@ G12/GRouteData.v 68bcb6f3e4b1beab26d55a7ac86fac0168aff31419aa2315eb21998fe8ab8dd2
+@@ G12/GRouteWords.v 06da5304bf5fa60f0cf5bfd46c4d8a55fda4734ea21a8ab2ceac593921c0a561
+@@ G12/GRoute.v bd315859f4ee83b75f6a0fdfd2261c4423aa25a72d9bdea36388e840fcce4581
+@@ GCert/Verify.v 20a9288160afbbafb583a08644cc3fc23bcd5280e10c828786703fbc213b2003
+@@ GCert/Result.v b1d9c28565e9c87d9ba6484395aaa12e4fa2af6af5fb5dbe6a5c8af8bf34642d
+@@ GCert/FinalCall.v ef6934c77f87199dc06864f7b665de28b8627413a2348e20ae9bbc3eae65f276
+@use GCert/FinalCall.v 1 13
+Definition margins (n:nat) m :=
+ match m with
+ | [a;b;c] => leq n (lit 20) a && leq n (lit 31) b && leq n (lit 21) c
+ | _ => false
+@use GCert/FinalCall.v 13 15
+ | Some (x,m) => wins x m && deep x && parity (regH x) false && margins (size x) m
+@use GCert/FinalCall.v 17 36
+Definition terminal_deep b := exists a d k h t,
+ live (terminal 13 (2*a+1) (2*d+1) k) h false t /\
+ 0<h /\ Nat.even h=true /\ 64*b+64 <= hd 0 t /\ target 29 < vlevel false t /\
+ 20<=a /\ 31<=d /\ 21<=k.
+@use GCert/FinalCall.v 39 40
+ wins x m && deep x && parity (regH x) false && margins (size x) m=true -> terminal_deep (target 30).
+@use GCert/FinalCall.v 42 45
+ destruct B as [[[[[[[Z P] L] N] T] D] Y] Q].
+@use GCert/FinalCall.v 47 51
+ pose proof (parity_nat _ _ _ _ Y (height M)) as HH.
+ pose proof (less_ok _ _ _ T l (funds W) (count_vars W)) as I.
+ rewrite scale_ok,(tally M) in I.
+ pose proof (record_best W) as J. rewrite N in J.
+ destruct m as [|a [|b [|c [|d t]]]];cbn [length] in L;try discriminate.
+ cbn [margins] in Q. repeat rewrite andb_true_iff in Q. destruct Q as [[A B] C].
+ pose proof (leq_ok _ _ _ A l (funds W) (count_vars W)) as LA.
+ pose proof (leq_ok _ _ _ B l (funds W) (count_vars W)) as LB.
+ pose proof (leq_ok _ _ _ C l (funds W) (count_vars W)) as LC.
+ rewrite lit_ok in LA,LB,LC.
+ unfold running,vals in R. cbn [map] in R. rewrite finish_view in R.
+ exists (Z.to_nat (number l a)),(Z.to_nat (number l b)),(Z.to_nat (number l c)),h,v.
+ split;[exact R|]. split;[lia|].
+ split;[unfold Nat.odd in HH;destruct (Nat.even h);[reflexivity|discriminate]|].
+ repeat split;lia.
+@use GCert/FinalCall.v 57 69
+@@ G12/Prehalt.v
+(** The common first E0, in literal orientation and with the G12 clock. *)
+From Coq Require Import String Ascii.
+From G12 Require Export GEndpoint.
+From GCert Require Export FinalCall.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque GSeed.seed omega Nat.iter target.
+
+Definition disabled (c:config) :=
+  match c with (q,(_,s,_)) => (q=E /\ s=S0) \/ (q=H8 /\ s=S1) end.
+
+Lemma split_slots : forall c, halted splitTM c <-> disabled c.
+Proof.
+  intros [[] [[l []] r]]; cbn [halted disabled]; split; intros H;
+    try reflexivity; try discriminate; intuition discriminate.
+Qed.
+
+(** Keep all the defined transitions. Both disabled slots are arbitrary. *)
+Definition extends (tm:TM) :=
+  forall q s w d q', splitTM (q,s)=Some (w,d,q') -> tm (q,s)=Some (w,d,q').
+Definition family (w:Sym) (d:dir) (p:Q) : TM := fun '(q,s) =>
+  match q,s with
+  | E,S0 => Some (w,d,p)
+  | _,_ => splitTM (q,s)
+  end.
+Lemma family_extends : forall w d p, extends (family w d p).
+Proof. intros w d p [] [] x y z H; try discriminate; exact H. Qed.
+
+Lemma transfer : forall tm, extends tm -> forall n c t,
+  c -[splitTM]->> n / t -> c -[tm]->> n / t.
+Proof.
+  intros tm X n c t R0. induction R0 as [c|n c f t J R0 I].
+  - constructor.
+  - eapply multistep_S; [|exact I].
+    destruct J; [apply step_left|apply step_right]; apply X; assumption.
+Qed.
+
+Lemma first_cut : forall n c, c0 -[splitTM]->> n / c ->
+   forall tm, extends tm -> c0 -[tm]->> n / c /\
+     forall m d, m<n -> c0 -[tm]->> m / d -> ~ disabled d.
+Proof.
+  intros n c R0 tm X. split; [exact (transfer tm X _ _ _ R0)|].
+  intros m d H J K.
+  destruct (rewind_split' m (n-m) _ _ _ _ R0 ltac:(lia)) as [f [P _]].
+  pose proof (multistep_deterministic _ _ _ _ _ (transfer tm X _ _ _ P) J) as U.
+  subst f. exact (exceeds_halt _ _ _ _ _ (ex_intro _ d (conj P (proj2 (split_slots d) K))) H R0).
+Qed.
+
+(** Projection to the original table. H1 is unused, so we only
+    require preservation of defined transitions in this direction. *)
+Definition merge (q:Q) := match q with H8 => D | _ => q end.
+Definition project (c:config) := (merge (fst c), snd c).
+Lemma merge_slot : forall q b w d p, splitTM (q,b)=Some (w,d,p) ->
+    championTM (merge q,b)=Some (w,d,merge p).
+Proof. intros [] [] w d p H; try discriminate; inversion H; reflexivity. Qed.
+
+Lemma project_run : forall n c t, c -[splitTM]->> n / t ->
+  project c -[championTM]->> n / project t.
+Proof.
+  intros n c t R0. induction R0 as [c|n c f t J R0 I].
+  - constructor.
+  - eapply multistep_S; [|exact I].
+    destruct J; [apply step_left|apply step_right]; apply merge_slot; assumption.
+Qed.
+
+Lemma count_original : forall n l r N, c0 -[splitTM]->> n / (E,(l,S0,r)) ->
+    ones (E,(l,S0,r)) N ->
+    run_Z champion (S n) (S N) /\ N+2<=n.
+Proof.
+  intros n l r N R0 W.
+  assert (R1 : c0 -[championTM]->> n / (E,(l,S0,r))) by
+    exact (project_run n _ _ R0).
+  split.
+  - exists (move_right (l,S1,r)). split.
+    + rewrite Nat.iter_succ,(steps_tick _ _ _ _ R1). reflexivity.
+    + exact (ones_state _ A _ _ (write_right_ones _ _ _ _ W)).
+  - exact (time_gap _ _ _ R1 eq_refl W).
+Qed.
+
+Definition cutConfig u v k h t : config :=
+  (E,(pr (finalRight u v k h t) blank,S0,pl blank (finalLeft 13))).
+Definition at_cut n c :=
+  c0 -[splitTM]->> n / c /\
+  forall tm, extends tm -> c0 -[tm]->> n / c /\
+      forall m d, m<n -> c0 -[tm]->> m / d -> ~ disabled d.
+Definition original_clock n N :=
+  run_Z champion (S n) (S N) /\
+  (forall time score, run_Z champion time score -> time=S n /\ score=S N) /\
+  N+2<=n.
+@@ G12/Returns.v
+(** Verify the 0LC turn and the exact cost of the sweep. *)
+From Coq Require Import String Ascii.
+From G12 Require Export Prehalt.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque GSeed.seed omega Nat.iter target.
+
+(** A cursor points into the left stack on L and the right stack on R.
+    An exhausted left stack leads into the untouched arbitrary tail.
+    On the right we can draw as many blank cells as needed. *)
+Record window := Win { stateW : Q; dirW : dir; lhs : list Sym; rhs : list Sym }.
+Definition viewW (out:side) (c:window) : config :=
+  let '(Win q d l r) := c in
+  match d with
+  | L => (l *> out) <{{q}} (r *> blank)
+  | R => (l *> out) {{q}}> (r *> blank)
+  end.
+Definition emit (tm:TM) q b l r :=
+  match tm (q,b) with
+  | Some (x,L,p) => Some (Win p L l (x::r))
+  | Some (x,R,p) => Some (Win p R (x::l) r)
+  | None => None
+  end.
+Definition advanceW (tm:TM) (c:window) :=
+  let '(Win q d l r) := c in
+  match d,l,r with
+  | L,[],_ => None
+  | L,b::t,_ => emit tm q b t r
+  | R,_,[] => emit tm q S0 l []
+  | R,_,b::t => emit tm q b l t
+  end.
+Fixpoint walkW (tm:TM) (j:nat) c :=
+  match j with
+  | 0 => Some c
+  | S k => match advanceW tm c with None => None | Some f => walkW tm k f end
+  end.
+
+Lemma emit_ok : forall tm q b l r c out, emit tm q b l r=Some c ->
+  (q,(l *> out,b,r *> blank)) -[tm]-> viewW out c.
+Proof.
+  intros tm q b l r c out T. unfold emit in T.
+  destruct (tm (q,b)) as [[[x []] p]|] eqn:E0;try discriminate;
+    injection T as <-; [apply step_left|apply step_right]; exact E0.
+Qed.
+Lemma advanceW_ok : forall tm c d out, advanceW tm c=Some d ->
+  viewW out c -[tm]-> viewW out d.
+Proof.
+  intros tm [q [] l r] d out T.
+  - destruct l as [|b l];[discriminate|]. exact (emit_ok _ _ _ _ _ _ out T).
+  - destruct r as [|b r]; exact (emit_ok _ _ _ _ _ _ out T).
+Qed.
+Lemma walkW_ok : forall tm j c d out, walkW tm j c=Some d ->
+  viewW out c -[tm]->> j / viewW out d.
+Proof.
+  intros tm j. induction j as [|j I];intros c d out T.
+  - injection T as <-. constructor.
+  - cbn [walkW] in T. destruct (advanceW tm c) as [m|] eqn:Q0;[|discriminate].
+    eapply multistep_S;[exact (advanceW_ok _ _ _ out Q0)|apply I,T].
+Qed.
+Definition startW := Win E L (S0::map tb haltR) (rev (map tb (finalLeft 13))).
+Definition endW m := Win C L [] (rev (map tb m)).
+Fixpoint binary (s:string) : bits :=
+  match s with
+  | EmptyString => []
+  | String a t => Ascii.eqb a "1"%char :: binary t
+  end.
+Definition prefix (s:string) : bits := rep P 12 ++ binary s.
+
+Inductive recorded : Sym -> dir -> Q -> nat -> bits -> Prop :=
+| turn0LC : recorded S0 L C 12 (prefix "10110100001101010").
+
+Lemma checked_windows : forall w d p j m, recorded w d p j m ->
+  walkW (family w d p) j startW=Some (endW m).
+Proof. intros w d p j m K. destruct K; vm_compute; reflexivity. Qed.
+
+Lemma checked_window_run : forall w d p j m, recorded w d p j m ->
+  forall u v k h t, cutConfig u v k h t -[family w d p]->> j /
+    normalized (pl blank m {{F}}> pr (fullImage u v k h t) (pr Jb blank)).
+Proof.
+  intros w d p j m K u v k h t. unfold cutConfig,finalRight.
+  rewrite !pr_cat, (pr_list _ haltR), !pl_list.
+  exact (walkW_ok _ _ _ _ _ (checked_windows _ _ _ _ _ K)).
+Qed.
+
+Lemma normalize_segment : forall n c d, c -[gm]->> n / d ->
+  normalized c -[splitTM]->> n / normalized d.
+Proof.
+  intros n [q t] [p r] J.
+  exact (perm_multistep _ _ _ split_perm n q (flip_tape t) p (flip_tape r)
+            (flip_multistep gm n _ _ J)).
+Qed.
+
+(** Counted versions of GMachine's fixed strips and GPass's even pass. *)
+Definition goN (a b:bits) (n:nat) := forall l r,
+  l {{F}}> pr a r -[gm]->> n / pl l b {{F}}> r.
+Lemma goN_cat : forall a b c d n j, goN a b n -> goN c d j ->
+  goN (a++c) (b++d) (n+j).
+Proof.
+  intros a b c d n j P0 Q0 l r. rewrite pr_cat,pl_cat.
+  eapply multistep_trans;[apply P0|apply Q0].
+Qed.
+Lemma goN_rep : forall a b n, goN a b n -> forall k,
+  goN (rep a k) (rep b k) (k*n).
+Proof.
+  intros a b n X0 k. induction k;[intros l r;constructor|apply goN_cat;assumption].
+Qed.
+Ltac literal_steps := repeat (eapply multistep_S;[prove_step|]); constructor.
+Lemma goN_BP : goN (midBits BP) P 7.
+Proof. intros l r. literal_steps. Qed.
+Lemma goN_XX : goN (X++X) (X++X) 8.
+Proof. intros l r. literal_steps. Qed.
+Lemma goN_XV : goN (X++Vb) (W++xr 2) 18.
+Proof. intros l r. literal_steps. Qed.
+Lemma goN_100 : goN (X++[false]) Zb 7.
+Proof. intros l r. literal_steps. Qed.
+
+Lemma goN_Xs : forall n, Nat.even n=true -> goN (xr n) (xr n) (4*n).
+Proof.
+  intros n E0. apply Nat.even_spec in E0. destruct E0 as [k ->].
+  induction k as [|k I].
+  - intros l r; constructor.
+  - replace (2*S k) with (2+2*k) by lia.
+    replace (4*(2+2*k)) with (8+4*(2*k)) by lia.
+    rewrite rep_plus. apply goN_cat;[exact goN_XX|exact I].
+Qed.
+
+Lemma goN_odd : forall i, Nat.odd i=true ->
+   goN (zImage i) (xr i ++ Zb) (4*i+3).
+Proof.
+  intros i O0. destruct (odd_minus _ O0) as [H E0]. unfold zImage.
+  replace (4*i+3) with (4*(i-1)+7) by lia.
+  replace (xr i) with (xr (i-1)++X) by (rewrite <-rep_last;f_equal;lia).
+  rewrite <-app_assoc. apply goN_cat;[apply goN_Xs,E0|exact goN_BP].
+Qed.
+
+Lemma goN_even : forall a, good 2 a ->
+   goN (xr (a-1) ++ Vb) (xr (a-2) ++ W ++ xr 2) (4*a+10).
+Proof.
+  intros a K. replace (a-1) with (a-2+1) by (destruct K;lia).
+  replace (4*a+10) with (4*(a-2)+18) by (destruct K;lia).
+  rewrite rep_plus,<-app_assoc. apply goN_cat.
+  - apply goN_Xs,even_minus,K.
+  - exact goN_XV.
+Qed.
+
+Lemma goN_tail : forall a l, good 2 a ->
+  l {{F}}> pr (xr (a-1)) (pr Jb blank) -[gm]->> (4*a+6) /
+  pl l (xr (a-2) ++ W) {{F}}> blank.
+Proof.
+  intros a l K. replace (a-1) with (a-2+1) by (destruct K;lia).
+  replace (4*a+6) with (4*(a-2)+(7+7)) by (destruct K;lia).
+  rewrite rep_plus,pr_cat,pl_cat.
+  eapply multistep_trans;[apply goN_Xs,even_minus,K|].
+@use G12/GPass.v 128 129
+  rewrite T. exact (goN_cat _ _ _ _ _ _ goN_100 goN_100 _ _).
+Qed.
+
+Definition body_time (t:list nat) := 4*counterSum t + 10*length t - 4.
+Lemma goN_body : forall t, Forall (good 2) t -> t<>[] -> forall l,
+   pl l (xr 2) {{F}}> pr (swept false t) (pr Jb blank) -[gm]->> (body_time t) /
+   pl l (body true t) {{F}}> blank.
+Proof.
+  intros t V. induction V as [|a t K V I]; intros N l;[contradiction|].
+  destruct t as [|b t].
+  - replace (body_time [a]) with (4*a+6) by
+      (unfold body_time,counterSum;cbn [fold_right length];lia).
+    cbn [swept endV negb body]. rewrite app_nil_r,pl_cat.
+    replace (xr a) with (xr 2++xr (a-2)) by (rewrite <-rep_plus;f_equal;destruct K;lia).
+    rewrite pl_cat,<- (pl_cat (xr (a-2)) W).
+    exact (goN_tail _ _ K).
+  - replace (body_time (a::b::t)) with ((4*a+10)+body_time (b::t)) by
+      (unfold body_time,counterSum;cbn [fold_right length];lia).
+    rewrite swept_cons by discriminate. rewrite body_cons by discriminate.
+    rewrite (app_assoc (xr (a-1))),pr_cat.
+    eapply multistep_trans;[apply goN_even,K|].
+    rewrite !pl_cat,pl_xr. replace (2+(a-2)) with a by (destruct K;lia).
+    apply I. discriminate.
+Qed.
+
+Definition middle u v k := (xr u ++ Zb) ++ (xr v ++ Zb) ++ rep P k.
+Definition returnDD m u v k h t :=
+  normalized (DD (pl blank (m ++ middle u v k)) (h-2) true t).
+Definition sweep_time u v k h t :=
+  4*(u+v+h+counterSum t) + 7*k + 10*length t + 12.
+
+Theorem counted_sweep : forall m u v k h t,
+  Nat.odd u=true -> Nat.odd v=true -> good 2 h -> valid t ->
+  pl blank m {{F}}> pr (fullImage u v k h t) (pr Jb blank) -[gm]->> (sweep_time u v k h t) /
+  DD (pl blank (m ++ middle u v k)) (h-2) true t.
+Proof.
+  intros m u v k h t U V H T. destruct (valid_ready false _ T) as [W0 N].
+  assert (K:t<>[]) by (intro J;discriminate (N J)).
+  replace (sweep_time u v k h t) with
+    ((4*u+3)+((4*v+3)+(k*7+((4*h+10)+body_time t)))) by
+    (destruct t;[contradiction|unfold sweep_time,body_time;cbn [length];lia]).
+  unfold fullImage,dImage,middle,DD,dword. rewrite !pr_cat,<- (pr_cat (xr (h-1)) Vb).
+  eapply multistep_trans; [apply goN_odd,U|].
+  eapply multistep_trans; [apply goN_odd,V|].
+  eapply multistep_trans; [apply goN_rep,goN_BP|].
+  eapply multistep_trans; [apply goN_even,H|].
+  rewrite !pl_cat. apply goN_body;assumption.
+Qed.
+
+Lemma return_segment : forall w d p j m, recorded w d p j m ->
+  forall u v k h t, Nat.odd u=true -> Nat.odd v=true -> good 2 h -> valid t ->
+  cutConfig u v k h t -[family w d p]->> (j + sweep_time u v k h t) /
+       returnDD m u v k h t.
+Proof.
+  intros w d p j m K u v k h t U V H T.
+  eapply multistep_trans;[apply checked_window_run,K|].
+  apply transfer; [apply family_extends|].
+  apply normalize_segment,counted_sweep;assumption.
+Qed.
+@@ G12/Restart0LC.v
+(** The 0LC machine at its first return to DD, in literal orientation. *)
+From Coq Require Import String Ascii.
+From G12 Require Export Returns.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque GSeed.seed omega Nat.iter target.
+
+Definition restart0LC :=
+  "1RB1RG_1RC0LB_1LD1LB_1RE0LC_0LC0RF_0RG1RH_1RA1RF_1RE1RZ"%string.
+Definition m0LC := prefix "10110100001101010".
+Lemma parse0LC : Perm (family S0 L C) (parse restart0LC) (fun q => q).
+Proof.
+  split.
+  - intros [] [] H;try discriminate;reflexivity.
+  - intros [] [] x y z H;exact H.
+Qed.
+@@ G12/StartData.v
+(** One driver output and one valuation witness both the checked G12 cut
+    and the actual 0LC restart. No exposure is allocated by this sweep. *)
+From Coq Require Import String Ascii.
+From G12 Require Export Restart0LC.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque GSeed.seed GSeed.tower omega Nat.iter target drive
+  commonA commonV first_word final_word plans start_table.
+
+Definition restart_table (x:table) :=
+  Table (purse x) (offset (indexJ x) 1) (offset (regH x) (-2)) true
+        (high x) (epoch x) (peeks x).
+
+Definition restart_word :=
+  literals m0LC ++ [mark XX 0] ++ literals P ++ [mark XX 1] ++
+  literals P ++ [mark XZ 2].
+
+(** The coefficient gcd measures which divisors can pass an exact
+    coefficient-wise division on an unchanged expression. The constant
+    term is deliberately separate. *)
+Definition coeff_gcd (f:lin) := fold_right Z.gcd 0%Z (coef f).
+Definition profile (x:table) (m:list lin) :=
+  (size x, epoch x, ticks (purse x),
+   match peeks x with twin _ => true | _ => false end,
+   map coeff_gcd (regH x :: indexJ x :: m)).
+Definition observed :=
+  (58,133,29,true,
+   [ (2^352*3^16*5^210)%Z; (2^349*3^14*5^210)%Z; (2^346*3^15*5^211)%Z;
+     (61*2^346*3^15*5^211)%Z; (2^351*3^16*5^210)%Z ]).
+
+Theorem start_data0LC :
+  exists (x:table) (m:list lin) (l:list Z) (hist:history) (level budget0:nat)
+         (a b k h:nat) (t:list nat) (n:nat),
+    let u := 2*a+1 in let v := 2*b+1 in
+    let N := preScore 13 u v k h t in
+    drive machine plans start_table [] = Some (x,m) /\
+    profile x m=observed /\ length m=3 /\ spaced l /\ length l=size x /\
+    safe (vals l m) /\ vals l m=[Z.of_nat a;Z.of_nat b;Z.of_nat k] /\
+    running final_word (vals l m) (State h false t) /\
+    models x l h false t hist level budget0 /\ honest x l (State h false t) /\
+    20<=a /\ 31<=b /\ 21<=k /\ good 2 h /\ valid t /\
+    target 29 < vlevel false t /\ 64*target 30+64 <= hd 0 t /\
+    at_cut n (cutConfig u v k h t) /\ original_clock n N /\ ones (cutConfig u v k h t) N /\
+    models (restart_table x) l (h-2) true t hist level budget0 /\
+    honest (restart_table x) l (State (h-2) true t) /\
+    view restart_word (vals l m) = m0LC ++ middle u v k /\
+    c0 -[parse restart0LC]->> (n+(12+sweep_time u v k h t)) /
+      normalized (DD (pl blank (view restart_word (vals l m))) (h-2) true t).
+Proof.
+  (** Retain drive_ok's witnesses instead of closing them into terminal_deep. *)
+  assert (Check0 :
+    match drive machine plans start_table [] with
+    | Some (x,m) => profile x m
+    | None => (0,0,0,false,[])
+    end = observed) by (vm_compute;reflexivity).
+  pose proof last_checked as C0. unfold last_success in C0.
+  destruct (drive machine plans start_table []) as [[x m]|] eqn:Run;[|discriminate].
+  destruct honest_start as [l0 M0].
+  assert (S0':running first_word (vals l0 []) (State commonA false commonV)).
+  { change (live (view first_word []) commonA false commonV).
+    rewrite start_view. exact live_start. }
+  destruct (drive_ok machine honest sound_machine plans first_word final_word
+    start_table [] x m l0 _ route_checked M0 (Forall_nil _) S0' Run)
+    as [l [[h z t] [[hist [level [budget0 M]]] [Safe R0]]]].
+  change (models x l h z t hist level budget0) in M.
+  unfold wins in C0. repeat rewrite andb_true_iff in C0.
+  destruct C0 as [[[[[[[Z0 P0] Len] Ticks] Less] D0] Even] Q0].
+  apply Nat.eqb_eq in Len,Ticks. rewrite (flag_ok M) in Z0.
+  destruct z;[discriminate|].
+  pose proof (wallet_ok M) as W0.
+  pose proof (funds W0) as Sp.
+  pose proof (count_vars W0) as Size.
+  pose proof (lpos_ok _ _ P0 l Sp Size) as Hpos. rewrite (height M) in Hpos.
+  pose proof (deep_ok _ _ _ _ _ _ _ _ M Ticks D0) as Head.
+  pose proof (parity_nat _ _ _ _ Even (height M)) as Par.
+  assert (H:good 2 h).
+  { unfold Nat.odd in Par. assert (E0:Nat.even h=true) by
+      (destruct (Nat.even h);[reflexivity|discriminate]).
+    split;[exact E0|]. apply Nat.even_spec in E0. destruct E0;lia. }
+  pose proof (less_ok _ _ _ Less l Sp Size) as High. rewrite scale_ok,(tally M) in High.
+  pose proof (record_best W0) as Best. rewrite Ticks in Best.
+  assert (Level:target 29 < vlevel false t) by lia.
+  pose proof (fvalid (fringe M)) as T.
+
+  (** Each marker keeps its exact interpretation in this same environment. *)
+  destruct m as [|p [|q [|r [|s m]]]];cbn [length] in Len;try discriminate Len.
+  cbn [margins] in Q0. repeat rewrite andb_true_iff in Q0.
+  destruct Q0 as [[L1 L2] L3].
+  pose proof (leq_ok _ _ _ L1 l Sp Size) as A0.
+  pose proof (leq_ok _ _ _ L2 l Sp Size) as B0.
+  pose proof (leq_ok _ _ _ L3 l Sp Size) as K0.
+  rewrite lit_ok in A0,B0,K0.
+  set (a:=Z.to_nat (number l p)). set (b:=Z.to_nat (number l q)).
+  set (k:=Z.to_nat (number l r)).
+  assert (Vals:vals l [p;q;r]=[Z.of_nat a;Z.of_nat b;Z.of_nat k]).
+  { unfold vals,a,b,k. cbn [map]. rewrite !Z2Nat.id by lia. reflexivity. }
+  assert (A1:20<=a) by (unfold a;lia).
+  assert (B1:31<=b) by (unfold b;lia).
+  assert (K1:21<=k) by (unfold k;lia).
+  pose proof R0 as Path. unfold running in Path.
+  rewrite Vals,finish_view,!Nat2Z.id in Path.
+  change (live (terminal 13 (2*a+1) (2*b+1) k) h false t) in Path.
+  assert (View:view restart_word (vals l [p;q;r]) =
+      m0LC ++ middle (2*a+1) (2*b+1) k).
+  { rewrite Vals. unfold view,restart_word,literals.
+    rewrite !w_render_cat,!w_render_literal,!render_marker,!twice_X.
+    cbn [nth]. rewrite !Nat2Z.id. unfold middle. rewrite !w_rep_add.
+    repeat rewrite <-app_assoc. reflexivity. }
+
+  (** Same frame and latest entries. Changing the flag raises vlevel by one. *)
+  assert (Next:models (restart_table x) l (h-2) true t hist level budget0).
+  { constructor.
+    - exact W0.
+    - cbn [restart_table regH]. rewrite offset_ok,(height M). destruct H;lia.
+    - reflexivity.
+    - cbn [restart_table indexJ]. rewrite offset_ok,(tally M).
+      unfold vlevel in *. lia.
+    - exact (latest_level M).
+    - exact (fringe M).
+    - exact (entries M). }
+  assert (Before:honest x l (State h false t)) by (exists hist,level,budget0;exact M).
+  assert (After:honest (restart_table x) l (State (h-2) true t)) by
+    (exists hist,level,budget0;exact Next).
+
+  (** Reconstruct the cut and first sweep from Path, never selecting a
+      separate existential time, table or counter vector. *)
+  assert (U:0<2*a+1) by lia. assert (V:0<2*b+1) by lia.
+  assert (HP:0<h) by lia.
+  destruct (normalize_run _ (sweep_to_halt _ _ _ _ _ _ Path U V HP)) as [n Cut].
+  pose proof (normalize_ones _ _ (exact_preScore 13 _ _ k _ _ T U V HP)) as Marks.
+  destruct (count_original _ _ _ _ Cut Marks) as [Orig Gap].
+  assert (Clock:original_clock n (preScore 13 (2*a+1) (2*b+1) k h t)).
+  { split;[exact Orig|]. split;[|exact Gap]. intros i j J.
+    exact (run_Z_unique _ _ _ _ _ J Orig). }
+  assert (First:at_cut n (cutConfig (2*a+1) (2*b+1) k h t)) by
+    (split;[exact Cut|exact (first_cut _ _ Cut)]).
+  assert (OU:Nat.odd (2*a+1)=true) by (apply Nat.odd_spec;exists a;lia).
+  assert (OV:Nat.odd (2*b+1)=true) by (apply Nat.odd_spec;exists b;lia).
+  pose proof (return_segment _ _ _ _ _ turn0LC _ _ k _ _ OU OV H T) as Tail.
+  pose proof (proj1 (proj2 First _ (family_extends S0 L C))) as Pre.
+  pose proof (multistep_trans _ _ _ _ _ _ Pre Tail) as Full.
+  exists x,[p;q;r],l,hist,level,budget0. exists a,b,k,h,t,n. cbv zeta.
+  split;[reflexivity|]. split;[exact Check0|]. split;[reflexivity|].
+  split;[exact Sp|]. split;[exact Size|].
+  split;[exact Safe|]. split;[exact Vals|]. split;[exact R0|].
+  split;[exact M|]. split;[exact Before|].
+  split;[exact A1|]. split;[exact B1|]. split;[exact K1|].
+  split;[exact H|]. split;[exact T|].
+  split;[exact Level|]. split;[exact Head|].
+  split;[exact First|]. split;[exact Clock|]. split;[exact Marks|].
+  split;[exact Next|]. split;[exact After|]. split;[exact View|].
+  rewrite View. exact (perm_multistep _ _ _ parse0LC _ A tape0 _ _ Full).
+Qed.
+@@ G12/Words0LC.v
+(** 0LC after the common prehalt. All old physical crossings stay valid.
+    The extra case executes only where the original cursor had stopped.
+    The word combinators below are generated from the G12 checker. *)
+From G12 Require Export GPlan GCounter GTurn.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+
+Definition gm8 : TM := fun '(q,b) =>
+  match q,b with A,S0 => Some (S0,R,F) | _,_ => gm (q,b) end.
+
+Lemma lift8 : forall c d, c ==> d -> c -[gm8]->* d.
+Proof.
+  assert (K:forall q b y e p,gm (q,b)=Some (y,e,p) ->
+    gm8 (q,b)=Some (y,e,p)) by
+    (intros [] [] y e p H;try discriminate;exact H).
+  intros c d H. induction H as [c|c d e T _ I].
+  - constructor.
+  - eapply evstep_step;[|exact I].
+    destruct T;[apply step_left|apply step_right];apply K;assumption.
+Qed.
+
+Definition extra8 c :=
+  match c with
+  | Cursor l (rbit false::r) true gA => put l r false true gF
+  | Cursor (bit false::l) r false gA => put l r false true gF
+  | Cursor [] r false gA => put [] r false true gF
+  | _ => None
+  end.
+Definition cross8 c := match cross c with Some d => Some d | None => extra8 c end.
+Lemma extra_ok8 : forall v out c d, extra8 c=Some d ->
+    readCursor v out c -[gm8]->* readCursor v out d.
+Proof.
+  intros v out [l r pend q] d H.
+  destruct pend, q, l as [|[[]|k i] l], r as [|[[]|k' i'] r];
+    try discriminate H; injection H as <-;
+    apply evstep_one; apply step_right; reflexivity.
+Qed.
+
+Lemma cross_ok8 : forall v out c d, cross8 c=Some d ->
+    readCursor v out c -[gm8]->* readCursor v out d.
+Proof.
+  intros v out c d. unfold cross8. destruct (cross c) eqn:E.
+  - intros H. injection H as <-. apply lift8,cross_ok,E.
+  - apply extra_ok8.
+Qed.
+
+@use G12/GSteps.v 81 86 seek=seek8
+    | None => match cross8 c with Some d => seek8 k d | None => None end
+    end
+  end.
+Definition sweep8 src := seek8 sweepBound (Cursor (rev' src) [] false gB).
+Definition Turn8 a b := forall out,
+    pl blank a <{{B}} out -[gm8]->* pl blank b {{F}}> out.
+
+Lemma seek_ok8 : forall fuel v out c dst, seek8 fuel c=Some dst ->
+    readCursor v out c -[gm8]->* pl blank (render v dst) {{F}}> out.
+@use G12/GTurn.v 84 90 seek=seek8 cross=cross8 cross_ok=cross_ok8
+Lemma sweep_ok8 : forall v src dst, sweep8 src = Some dst ->
+    Turn8 (render v src) (render v dst).
+Proof.
+  intros v src dst H out.
+  pose proof (seek_ok8 sweepBound v out (Cursor (rev' src) [] false gB) dst H) as J.
+@use G12/GTurn.v 96 98
+@use G12/GWordAPI.v 12 22 strip_step=strip_step8 ss_ev=ss_ev8 Turn=Turn8 ss_pos=ss_pos8 ss_zero=ss_zero8 ss_fold=ss_fold8 plays=plays8 pl_nil=pl_nil8 pl_cons=pl_cons8
+@use G12/GWordOp.v 63 107 apply_op=apply_op8 sweep=sweep8 walkOps=walkOps8 apply_op_ok=apply_op_ok8 strip_step=strip_step8 sweep_ok=sweep_ok8 ss_zero=ss_zero8 ss_fold=ss_fold8 walkOps_ok=walkOps_ok8 plays=plays8 pl_cons=pl_cons8
+
+@use G12/GWords.v 22 42 check_word=check_word8 walkOps=walkOps8 word_once=word_once8 plays=plays8 walkOps_ok=walkOps_ok8
+@use G12/GWords.v 65 88 repeat_adjusted=repeat_adjusted8 plays=plays8 word_many=word_many8 check_word=check_word8 walkOps=walkOps8 walkOps_ok=walkOps_ok8
+
+@use G12/GPlan.v 18 24 left_ok=left_ok8 check_word=check_word8 route=route8 route_nil=route_nil8 route_cons=route_cons8
+@use G12/GRoute.v 8 31 checkRoute=checkRoute8 left_ok=left_ok8 checkRoute_ok=checkRoute_ok8 route=route8 route_cons=route_cons8 route_app=route_app8
+@@ G12/Cuts.v
+(** The two sides of each external turn run on the adapted partial machine.
+    This separates the caller-supplied turn, which may use the new E0 edge.
+    Proofs factor GPass, GExpand and GEval in the pinned G12 development. *)
+From G12 Require Export GEval.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+
+Definition approach l h z v : config :=
+  l <{{B}} pr (xr (h-1) ++ Vb) (pr (swept z v) (pr Jb blank)).
+
+Theorem to_turn : forall l h z v, 0<h -> valid v ->
+    DD l h z v ==> approach l h z v.
+Proof.
+  intros l h z v H V. unfold DD,dword,approach.
+  rewrite app_assoc,pl_cat.
+  eapply evstep_trans; [apply bounce|].
+  eapply evstep_trans; [apply back_body,(valid_ready z _ V)|].
+  apply back_block,H.
+Qed.
+
+Theorem fold_cut : forall l z a t, t<>[] ->
+    DD l 0 z (a::t) = DD (pl l W) a z t.
+Proof.
+  intros. rewrite DD_cons by (intros J;contradiction). reflexivity.
+Qed.
+
+Theorem after_even : forall m x h z v, good 2 h -> valid v ->
+    prepared (pl m (xr x)) h z v ==>
+    DD m (h-2+x) (negb z) (incV z v).
+Proof.
+  intros m x h z v H V. rewrite <- DD_shift.
+  apply even_prepared;[exact H|apply valid_ready,V].
+Qed.
+
+Lemma after_interior : forall m h z a t, Nat.odd h=true ->
+    good 2 a -> readyV z t ->
+    prepared m h z (a::t) ==>
+    DD (pl m (xr (h+1) ++ Y)) (a-1) (negb z) (incV z t).
+Proof.
+  intros m h z a t H K V.
+@use G12/GPass.v 182 190
+
+Theorem after_zero : forall m h a t, Nat.odd h=true -> valid (a::t) ->
+    prepared m h true (a::t) ==>
+    DD (pl m Y) (a-1) false (Nat.iter (h+1) (f (length t)) (t++[4])).
+Proof.
+  intros m h a t H [A V].
+  eapply evstep_trans.
+  - apply after_interior; [exact H|exact A|].
+    split; [exact (good_forall 2 4 _ ltac:(lia) V)|intros _;reflexivity].
+@use G12/GEval.v 114 119
+
+(** All outer positive calls on this route have level at least three.
+    The argument requires only j>0. *)
+Lemma after_expand : forall j m h v, Nat.odd h=true ->
+    valid v -> length v=S j+1 ->
+    prepared m h false v ==> TT m h (S j) v 12.
+Proof.
+  intros j m h v H V L.
+  destruct v as [|a [|b t]]; try (cbn [length] in L;lia).
+  destruct V as [A Ht]. inversion Ht as [|x w G U]; subst.
+  pose proof (good_weaken 2 4 b ltac:(lia) G) as K.
+  eapply evstep_trans.
+  - apply after_interior; [exact H|exact A|].
+    split; [exact (good_forall 2 4 _ ltac:(lia) Ht)|discriminate].
+  - eapply evstep_trans.
+    + eapply (odd_interior _ _ _ true b t).
+      * apply odd_of_even,A.
+      * exact K.
+      * split; [exact (good_forall 2 4 _ ltac:(lia) U)|intros _;reflexivity].
+      * apply turn_Xs.
+    + cbn [incV negb].
+      replace (a-1+1) with a by (destruct A;lia).
+      rewrite !pl_cat,pl_one_X,<- (pl_cat (xr (S a)) Y).
+      eapply evstep_trans.
+      * apply (expand_positive j); [apply odd_of_even,K|apply valid_pad,U| |apply turn_SX].
+        rewrite length_app. cbn [length] in L |- *. lia.
+      * assert (P0 : pairEnd j (t++[4])=12).
+        { destruct j;[|reflexivity]. destruct t;[reflexivity|cbn [length] in L;lia]. }
+        rewrite P0. unfold TT. rewrite pairs_pad.
+        cbn [pairsBody pairEnd hd tl]. rewrite !pl_cat,pl_one_X.
+        replace (S (b-1)) with b by (destruct K;lia). constructor.
+Qed.
+
+Theorem after_positive : forall j m x h v, 0<j -> Nat.odd h=true ->
+    valid v -> length v=j+1 ->
+    prepared (pl m (xr x)) h false v ==> DD m (h-1+x) false (f j v).
+Proof.
+  intros [|j] m x h v J H V L;[lia|]. rewrite <- DD_shift.
+  eapply evstep_trans;[apply (after_expand j);assumption|].
+  apply (eval_all (S j));[apply odd_minus,H|apply valid_input,V|apply good12].
+Qed.
+@@ G12/Dip.v
+(** One stretch of nine operations lowers the level by one.
+    Four calls at level m+1 are followed on their tails, where each call is
+    a run of calls at level m. Everything stays in one epoch at level m. *)
+From GCert Require Export Verify.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque Mz Qz separation gap.
+
+Lemma tail_call : forall m v, 1<=m -> 2<=length v ->
+  tl (f (S m) v) = Nat.iter (hd 0 v+2) (f m) (tl (tl v)).
+Proof.
+  intros m v M L. rewrite fpos by lia. rewrite evalR_succ. cbn [tl].
+  rewrite <-(fpos m) by exact M.
+  destruct v as [|a v]; [cbn in L;lia|]. cbn [hd].
+  replace (a+2) with (S (a+1)) by lia. rewrite itr. reflexivity.
+Qed.
+
+Definition adds (H K:history) e := sub H K /\ forall i x, K i x -> H i x \/ i=e.
+Lemma adds_refl : forall H e, adds H H e.
+Proof. intros. split; [apply sub_refl|auto]. Qed.
+Lemma adds_trans : forall H K L e, adds H K e -> adds K L e -> adds H L e.
+Proof.
+  intros H K L e [A B] [C D]. split; [eapply sub_trans;eassumption|].
+  intros i x X. destruct (D i x X) as [Y|Y]; [apply B;exact Y|auto].
+Qed.
+Lemma adds_record : forall H e a, adds H (record_tail H e a) e.
+Proof. intros. split; [apply sub_record|]. intros i x [X|[X _]];auto. Qed.
+Lemma many_adds : forall H k r e d v q, frame H k r e d v -> 1<=d -> 1<=q ->
+  exists K, adds H K e /\ frame K k (r+2*q) e 3 (Nat.iter q (f k) v).
+Proof.
+  intros H k r e d v q A D L. induction L.
+  - replace (r+2*1) with (r+2) by lia.
+    eexists. split; [apply adds_record|]. exact (frame_f _ _ _ _ d _ A D).
+  - destruct IHL as [K [C B]]. eexists.
+    split; [eapply adds_trans;[exact C|apply adds_record]|].
+    rewrite its. replace (r+2*S m) with (r+2*m+2) by lia.
+    exact (frame_f _ _ _ _ _ _ B ltac:(lia)).
+Qed.
+
+(** One call at level m+1, seen on the tail. *)
+Lemma tail_frame : forall H m r e v, 4<=m ->
+  2<=length v -> frame H m r e 2 (tl v) ->
+  exists K s, adds H K e /\ r<=s /\ frame K m s e 3 (tl (f (S m) v)).
+Proof.
+  intros H m r e v M L T. destruct v as [|a [|b v]]; try (cbn in L;lia).
+  cbn [tl] in T. pose proof (frame_pop _ _ _ _ 1 _ _ T) as B.
+  rewrite tail_call by (try lia;exact L). cbn [tl hd].
+  destruct (many_adds _ _ _ _ _ _ (a+2) B ltac:(lia) ltac:(lia)) as [K [C D]].
+  exists K,(r+2*(a+2)). split; [exact C|]. split; [lia|exact D].
+Qed.
+
+Definition with_head (H:history) (e a:nat) : history :=
+  fun i x => H i x \/ (i=e /\ x=a).
+Lemma budget_head : forall H j s e a, budget H j s e ->
+  (forall i x, H i x -> i<e -> gap x<=a) -> a<=top j s ->
+  budget (with_head H e a) j s e.
+Proof.
+  intros H j s e a B G U. constructor.
+  - exact (blevel B).
+  - exact (bsize B).
+  - intros i x k y X Y T. destruct X as [X|[-> _]].
+    + destruct Y as [Y|[-> ->]]; [exact (border B i x k y X Y T)|exact (G i x X T)].
+    + destruct Y as [Y|[-> _]]; [pose proof (brank B Y);lia|lia].
+  - intros i x [X|[-> _]]; [exact (brank B X)|lia].
+  - intros i x [X|[_ ->]]; [exact (btop B X)|exact U].
+  - intros i x [X|[-> _]] T; [exact (bgap B X T)|lia].
+Qed.
+Lemma frame_head : forall H j s e d v a, frame H j s e d v ->
+  (forall i x, H i x -> i<e -> gap x<=a) -> a<=top j s ->
+  frame (with_head H e a) j s e d v.
+Proof.
+  intros H j s e d v a [B L U V] G T.
+  constructor; [apply budget_head;assumption|exact L|exact U|exact V].
+Qed.
+Lemma sub_head : forall H e a, sub H (with_head H e a).
+Proof. intros H e a i x X. left. exact X. Qed.
+
+(** The second entry after a call is large and coded at that level. *)
+Lemma call_second : forall j r d v, 4<=j -> 1<=d -> valid v -> front d r v ->
+  length v=j+1 -> let b:=second (f j v) in
+  big j (margin r)+2<=b /\ large b j /\ large (b-2) j /\
+  coded b j 4 /\ coded (b-2) j 6.
+Proof.
+  intros j r d v J D V F L b.
+  pose proof (f_second _ _ _ v J D V F) as B. fold b in B.
+  pose proof (big_inc j ltac:(lia) 2 (margin r) ltac:(lia)
+    ltac:(pose proof (margin_lb r);lia)).
+  pose proof (big_head j ltac:(lia)).
+  assert (C : coded b j 4) by (apply f_coded;[lia|exact V|exact L]).
+  split; [exact B|]. split; [split;lia|]. split; [split;lia|].
+  split; [exact C|]. apply (dec_coded b j 4); [exact C|lia].
+Qed.
+
+Definition dip := [op1 1;op1 1;op1 1;op1 0;ow;ov 3]++reset.
+Lemma below_hd : forall n v, below n v -> hd 0 v<=n.
+Proof. intros n [|a v] B; [cbn;lia|]. inversion B;assumption. Qed.
+
+Theorem dip_run : forall H m r e v, 4<=m ->
+  frame H m r e 3 v -> length v=m+2 ->
+  exists K s x a w,
+    sub H K /\ raised K e (S m) 6 x /\ raised K e (S m) 4 a /\
+    frame K m s e 3 w /\ two K e m m w /\ length w=m+1 /\
+    follows dip (State 1 false v) (State (a-2) false w).
+Proof.
+  intros H m r e v M A L.
+  set (F0 := f (S m)).
+  set (v1 := F0 v). set (v2 := F0 v1). set (v3 := F0 v2). set (v4 := F0 v3).
+  assert (L1 : length v1=m+2) by (unfold v1,F0;rewrite f_length;lia).
+  assert (L2 : length v2=m+2) by (unfold v2,F0;rewrite f_length;lia).
+  assert (L3 : length v3=m+2) by (unfold v3,F0;rewrite f_length;lia).
+  assert (L4 : length v4=m+2) by (unfold v4,F0;rewrite f_length;lia).
+  (* whole vectors: validity and lower bounds at level m+1 *)
+  pose proof (fvalid A) as V0. pose proof (flower A) as D0.
+  assert (V1 : valid v1) by (apply f_valid;exact V0).
+  assert (V2 : valid v2) by (apply f_valid;exact V1).
+  assert (V3 : valid v3) by (apply f_valid;exact V2).
+  assert (D1 : front 3 (r+2) v1) by (apply front_f with 3;[lia|lia|exact V0|exact D0]).
+  assert (D2 : front 3 (r+2+2) v2) by (apply front_f with 3;[lia|lia|exact V1|exact D1]).
+  assert (D3 : front 3 (r+2+2+2) v3) by (apply front_f with 3;[lia|lia|exact V2|exact D2]).
+  destruct (call_second (S m) _ 3 v2 ltac:(lia) ltac:(lia) V2 D2 ltac:(lia))
+    as [X1 [_ [X2 [_ X3]]]].
+  destruct (call_second (S m) _ 3 v3 ltac:(lia) ltac:(lia) V3 D3 ltac:(lia))
+    as [A1 [A2 [_ [A3 _]]]].
+  fold F0 in X1,X2,X3,A1,A2,A3. fold v3 in X1,X2,X3. fold v4 in A1,A2,A3.
+  (* tails at level m *)
+  assert (T0 : frame H m r e 2 (tl v)).
+  { destruct v as [|a v]; [cbn in L;lia|]. exact (frame_pop _ _ _ _ 2 _ _ A). }
+  destruct (tail_frame _ _ _ _ v M ltac:(lia) T0) as [K1 [s1 [B1 [R1 T1]]]].
+  fold F0 in T1. fold v1 in T1.
+  destruct (tail_frame _ _ _ _ v1 M ltac:(lia) (frame_trim _ _ _ _ _ 2 _ T1 ltac:(lia)))
+    as [K2 [s2 [B2 [R2 T2]]]]. fold F0 in T2. fold v2 in T2.
+  destruct (tail_frame _ _ _ _ v2 M ltac:(lia) (frame_trim _ _ _ _ _ 2 _ T2 ltac:(lia)))
+    as [K3 [s3 [B3 [R3 T3]]]]. fold F0 in T3. fold v3 in T3.
+  destruct (tail_frame _ _ _ _ v3 M ltac:(lia) (frame_trim _ _ _ _ _ 2 _ T3 ltac:(lia)))
+    as [K4 [s4 [B4 [R4 T4]]]]. fold F0 in T4. fold v4 in T4.
+  pose proof (adds_trans _ _ _ _ B1 (adds_trans _ _ _ _ B2
+    (adds_trans _ _ _ _ B3 B4))) as [S4 N4].
+  (* the two exposed values *)
+  set (a := second v4). set (x := second v3-2).
+  assert (Hx : hd 0 v4=x) by (unfold v4,F0,x;apply carries;lia).
+  assert (Low : forall i y, K4 i y -> i<e -> gap y<=big (S m) (margin (r+2+2))).
+  { intros i y Y I0. destruct (N4 i y Y) as [Z0|Z0]; [|lia].
+    eapply Nat.le_trans; [exact (bgap (fbudget A) Z0 I0)|]. apply up_floor;lia. }
+  assert (Gx : forall i y, K4 i y -> i<e -> gap y<=x).
+  { intros i y Y I0. pose proof (Low i y Y I0). unfold x. lia. }
+  assert (Ga : forall i y, K4 i y -> i<e -> gap y<=a).
+  { intros i y Y I0. pose proof (Low i y Y I0) as Z0.
+    pose proof (up_floor (S m) (S m) (r+2+2) (r+2+2+2) ltac:(lia) ltac:(lia) ltac:(lia)).
+    unfold a. lia. }
+  pose proof (bsize (fbudget T3)) as P3. pose proof (bsize (fbudget T4)) as P4.
+  assert (Ux : x<=top m s4).
+  { pose proof (below_hd _ _ (fupper T3)) as Z0. change (hd 0 (tl v3)) with (second v3) in Z0.
+    pose proof (top_up m m s3 s4 ltac:(lia) ltac:(lia) R4). unfold x. lia. }
+  assert (Ua : a<=top m s4).
+  { exact (below_hd _ _ (fupper T4)). }
+  pose proof (frame_head _ _ _ _ _ _ x T4 Gx Ux) as Y1.
+  assert (Ga1 : forall i y, with_head K4 e x i y -> i<e -> gap y<=a).
+  { intros i y [Y|[-> _]] I0; [exact (Ga i y Y I0)|lia]. }
+  pose proof (frame_head _ _ _ _ _ _ a Y1 Ga1 Ua) as Y2.
+  set (K5 := with_head (with_head K4 e x) e a) in *.
+  assert (S5 : sub H K5).
+  { eapply sub_trans; [exact S4|]. eapply sub_trans; apply sub_head. }
+  assert (Rx : raised K5 e (S m) 6 x).
+  { constructor; [left;right;auto|lia|exact X2|exact X3]. }
+  assert (Ra : raised K5 e (S m) 4 a).
+  { constructor; [right;auto|lia|exact A2|exact A3]. }
+  (* the final reset *)
+  assert (Split4 : v4 = x::a::tl (tl v4)).
+  { rewrite <-Hx. unfold a,second. destruct v4 as [|p [|q t]];
+      try (cbn in L4;lia). reflexivity. }
+  remember (tl (tl v4)) as w0 eqn:Ew.
+  assert (Lw : length w0=m).
+  { rewrite Split4 in L4. cbn [length] in L4. lia. }
+  assert (Vx : good 2 x).
+  { pose proof (f_valid (S m) v3 V3) as Z0. fold F0 in Z0. fold v4 in Z0.
+    rewrite Split4 in Z0. exact (proj1 Z0). }
+  destruct Vx as [Ex Lx].
+  assert (Y3 : frame K5 m s4 e 3 (a::w0)).
+  { rewrite Split4 in Y2. exact Y2. }
+  assert (O1 : Nat.odd (x+1)=true).
+  { rewrite Nat.add_1_r,Nat.odd_succ. exact Ex. }
+  destruct (reset_frame _ _ _ _ 2 (x+1) _ _ Y3 ltac:(lia) Lw O1)
+    as [K6 [S6 [B6 [U6 R6]]]].
+  exists K6,(s4+2*(x+1+1)+4),x,a,(resetF m (x+1) w0).
+  split; [eapply sub_trans;eassumption|].
+  split; [exact (raised_sub _ _ _ _ _ _ S6 Rx)|].
+  split; [exact (raised_sub _ _ _ _ _ _ S6 Ra)|].
+  split; [exact B6|]. split; [exact U6|]. split; [apply reset_length|].
+  unfold dip. cbn [app].
+  assert (J : forall u, length u=m+2 -> vlevel false u=S m)
+    by (intros u E;unfold vlevel;lia).
+  eapply fol_cons; [apply ps_pos;reflexivity|]. rewrite (J _ L). fold F0. fold v1.
+  eapply fol_cons; [apply ps_pos;reflexivity|]. rewrite (J _ L1). fold F0. fold v2.
+  eapply fol_cons; [apply ps_pos;reflexivity|]. rewrite (J _ L2). fold F0. fold v3.
+  eapply fol_cons; [apply ps_pos;reflexivity|]. rewrite (J _ L3). fold F0. fold v4.
+  rewrite Split4. cbn [Nat.sub Nat.add].
+  eapply fol_cons; [apply ps_fold;discriminate|].
+  eapply fol_cons; [apply ps_even;[lia|exact Ex]|].
+  replace (x-2+3) with (x+1) by lia. exact R6.
+Qed.
+
+(** The engine step. *)
+Definition dipped (x:table) (m:list lin) :=
+  let p:=offset (indexJ x) (-1) in let e:=new_epoch x p in
+  if negb (tailZ x) && agrees (regH x) (lit 1) && (hot (purse x) <? e) &&
+     leq (size x) (high x) p && leq (size x) (lit 4) p then
+    match peeks x with
+    | single => None
+    | _ =>
+      renew (raised_wallet (purse x) e (indexJ x) 6) (map lift m)
+        e (lift (indexJ x)) 4 e (lift p) (lift p)
+    end
+  else None.
+
+Theorem dipped_ok : forall x m y n l b, honest x l b -> dipped x m=Some (y,n) ->
+  exists t s, honest y t s /\ vals t n=vals l m /\ follows dip b s.
+Proof.
+  intros x m y n l [h z v] [H [k [r M]]] E0.
+  change (models x l h z v H k r) in M. unfold dipped in E0.
+  set (p:=offset (indexJ x) (-1)) in *. set (e:=new_epoch x p) in *.
+  destruct (_ && _) eqn:D; [|discriminate].
+  repeat rewrite andb_true_iff in D. destruct D as [[[[Z O] T] P] Q].
+  rewrite (flag_ok M) in Z. destruct z; [discriminate|].
+  pose proof (agrees_ok _ _ O l) as Hh. rewrite (height M),lit_ok in Hh.
+  assert (h=1) by lia. subst h. apply Nat.ltb_lt in T.
+  pose proof (funds (wallet_ok M)) as SP. pose proof (count_vars (wallet_ok M)) as CV.
+  pose proof (min_level _ _ _ _ _ _ _ _ M) as ML.
+  assert (J : number l p=Z.of_nat (vlevel false v-1)).
+  { unfold p. rewrite offset_ok,(tally M). lia. }
+  pose proof (leq_ok _ _ _ Q l SP CV) as G4. rewrite lit_ok,J in G4.
+  set (j:=vlevel false v-1) in *.
+  assert (Lv : length v=j+2) by (unfold j,vlevel in *;lia).
+  pose proof (prepare_frame _ _ _ _ _ _ _ _ _ _ M J P) as A. fold e in A.
+  assert (A3 : frame H j r e 3 v).
+  { destruct (peeks x); [exact A|exact A|discriminate]. }
+  assert (J4 : 4<=j) by lia.
+  destruct (dip_run _ _ _ _ _ J4 A3 Lv)
+    as [K [s [c [a [w [S0' [Rc [Ra [B [U [Lw R]]]]]]]]]]].
+  assert (Jx : number l (indexJ x)=Z.of_nat (S j)).
+  { rewrite (tally M). f_equal. unfold j,vlevel in *. lia. }
+  destruct (put_above _ _ _ _ _ _ _ _ (funded_sub _ _ _ _ S0' (wallet_ok M))
+    (border (fbudget B)) Jx Rc T) as [u [W _]].
+  assert (E1 : renew (raised_wallet (purse x) e (indexJ x) 6) (map lift m)
+      e (lift (indexJ x)) 4 e (lift p) (lift p) = Some (y,n)).
+  { destruct (peeks x); [exact E0|exact E0|discriminate]. }
+  destruct (renew_ok _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ W
+    (eq_trans (lift_ok _ _ _) Jx) Ra (eq_trans (lift_ok _ _ _) J) Lw
+    (eq_trans (lift_ok _ _ _) J) B U E1) as [t [X Y]].
+  exists t,(State (a-2) false w). split; [exact X|]. split; [|exact R].
+  rewrite Y. apply all_lift.
+Qed.
+@@ G12/Terminal0LC.v
+(** Verify the final F110 guard on both tables. *)
+From Coq Require Import String Ascii.
+From G12 Require Export Restart0LC.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+
+Definition altBB8 :=
+  "1RB1RG_1RC0LB_1LD1LB_1RE0RH_0LC0RF_0RG1RD_1RA1RF_1RZ1LE"%string.
+Definition F110 (l r:side) : config := (F,(l,S1,S1 >> S0 >> r)).
+Definition old_end (l r:side) : tape := (S1 >> S1 >> l,S0,r).
+Definition alt_end (l r:side) : tape := move_right (S0 >> S1 >> l,S1,r).
+
+(** Here F scans the first of 110 in the usual, literal orientation. *)
+Theorem F110_guard : forall l r,
+  Nat.iter 2 (tick restart0LC) (active (F110 l r))=Some (None,old_end l r) /\
+  Nat.iter 3 (tick altBB8) (active (F110 l r))=Some (None,alt_end l r).
+Proof. intros;split;reflexivity. Qed.
+Lemma F110_scores : forall l r:list Sym,
+  let L0 := l *> blank in let R0 := r *> blank in
+  let N := count1 l + 2 + count1 r in
+  ones (F110 L0 R0) N /\
+  ones (A,old_end L0 R0) N /\ ones (A,alt_end L0 R0) N.
+Proof.
+  intros l r; cbv zeta. split.
+  - exists F,l,(S1::S0::r),S1. split;[reflexivity|cbn [count1 sym_val];lia].
+  - split.
+    + exists A,(S1::S1::l),r,S0. split;[reflexivity|cbn [count1 sym_val];lia].
+    + replace (count1 l+2+count1 r) with (count1 (S0::S1::l)+sym_val S1+count1 r)
+      by (cbn [count1 sym_val];lia).
+      exact (shift_r_ones A (S0::S1::l) r S1).
+Qed.
+
+(** The reported terminal word, in G12's reflected coordinates. *)
+Definition exit_word a b c d :=
+  rep P a ++ X ++ binary "11101" ++ xr (2*b) ++ Zb ++ xr 6 ++
+  rep P c ++ X ++ xr (2*d) ++ Zb.
+Definition exit_tail b c d :=
+  (xr (2*b-1) ++ P) ++ xr 6 ++ rep P c ++ (xr (2*d) ++ P).
+Definition exit_image b c d :=
+  (xr (2*b-1) ++ midBits BP) ++ xr 6 ++ rep (midBits BP) c ++
+  (xr (2*d) ++ midBits BP).
+Definition exit_head a := rep P a ++ X ++ binary "11101".
+Lemma exit_factor : forall a b c d, 0<b ->
+  exit_word a b c d = exit_head a ++ exit_tail b c d.
+Proof.
+  intros a b c d H.
+  assert (B0:xr (2*b-1)++P = xr (2*b)++Zb).
+  { unfold P. rewrite app_assoc,<-rep_last.
+    replace (S (2*b-1)) with (2*b) by lia. reflexivity. }
+  assert (D0:xr (2*d)++P=X++xr (2*d)++Zb).
+  { unfold P. rewrite app_assoc,<-rep_last. reflexivity. }
+  unfold exit_word,exit_head,exit_tail. rewrite B0,D0,!app_assoc. reflexivity.
+Qed.
+Lemma retreat_exit : forall b c d, bw (exit_tail b c d) (exit_image b c d).
+Proof.
+  intros b c d. unfold exit_tail,exit_image.
+  apply back_cat;[apply back_cat;[apply back_Xs|exact back_P]|].
+  apply back_cat;[apply back_Xs|]. apply back_cat;[apply back_rep,back_P|].
+  apply back_cat;[apply back_Xs|exact back_P].
+Qed.
+
+Definition final_suffix b c d h t := exit_image b c d ++ dImage h t ++ Jb.
+Definition at_window a b c d h t :=
+  pl blank (exit_head a) <{{B}} pr (final_suffix b c d h t) blank.
+Lemma DD_to_window : forall a b c d h t, 0<b -> 0<h -> valid t ->
+  DD (pl blank (exit_word a b c d)) h false t ==> at_window a b c d h t.
+Proof.
+  intros a b c d h t B0 H T.
+  unfold DD,dword,at_window,final_suffix,dImage.
+  rewrite exit_factor by exact B0. rewrite (app_assoc (xr h)),!pl_cat,!pr_cat.
+  eapply evstep_trans;[apply bounce|].
+  eapply evstep_trans;[apply back_body,(valid_ready false _ T)|].
+  rewrite <- (pr_cat (xr (h-1)) Vb), <- (pl_cat (xr h) W).
+  eapply evstep_trans;[apply back_block,H|]. apply retreat_exit.
+Qed.
+
+Definition guard_left b c d h t := binary "011" ++ final_suffix b c d h t.
+Definition guard_right a := rep P a ++ [true].
+Definition last_guard a b c d h t :=
+  F110 (pr (guard_left b c d h t) blank) (pl blank (guard_right a)).
+Definition marked_tape a b c d h t :=
+  old_end (pr (guard_left b c d h t) blank) (pl blank (guard_right a)).
+Definition exit_marks a b c d h t :=
+  bitScore (guard_left b c d h t) + 2 + bitScore (guard_right a).
+Lemma three_to_guard : forall a b c d h t,
+  normalized (at_window a b c d h t) -[parse restart0LC]->> 3 / last_guard a b c d h t.
+Proof.
+  intros a b c d h t. unfold at_window,exit_head,last_guard,guard_left,guard_right.
+  rewrite !pl_cat,pr_cat. literal_steps.
+Qed.
+Lemma exit_marked : forall a b c d h t,
+  ones (A,marked_tape a b c d h t) (exit_marks a b c d h t) /\
+  h-1 <= exit_marks a b c d h t.
+Proof.
+  intros a b c d h t. split.
+  - unfold marked_tape,exit_marks. rewrite pr_list,pl_list.
+    pose proof (proj1 (proj2 (F110_scores (map tb (guard_left b c d h t))
+                            (rev (map tb (guard_right a)))))) as J.
+    rewrite count1_rev in J. exact J.
+  - unfold exit_marks,guard_left,final_suffix,dImage.
+    rewrite !bitScore_cat,bitScore_rep. change (bitScore X) with 1. lia.
+Qed.
+
+(** All steps from this DD until just before F110 are ordinary working
+    steps. The prepared suffix dImage h t ++ Jb remains present at Z. *)
+Theorem terminal0LC : forall n a b c d h t,
+  0<b -> 0<h -> valid t ->
+  c0 -[parse restart0LC]->> n / normalized (DD (pl blank (exit_word a b c d)) h false t) ->
+  exists k,
+    c0 -[parse restart0LC]->> (n+k) / last_guard a b c d h t /\
+    Nat.iter (n+k+2) (tick restart0LC) (active c0) = Some (None,marked_tape a b c d h t) /\
+    ones (A,marked_tape a b c d h t) (exit_marks a b c d h t) /\
+    h-1 <= exit_marks a b c d h t /\
+    run_Z restart0LC (n+k+2) (exit_marks a b c d h t).
+Proof.
+  intros n a b c d h t B0 H T R0.
+  destruct (with_counter (DD_to_window a b c d h t B0 H T)) as [j W0].
+  assert (X0 : extends (parse restart0LC)) by
+    (intros [] [] x y z K;try discriminate;exact K).
+  pose proof (transfer _ X0 _ _ _ (normalize_segment j _ _ W0)) as Q0.
+  pose proof (multistep_trans _ _ _ _ _ _ Q0 (three_to_guard a b c d h t)) as U.
+  pose proof (multistep_trans _ _ _ _ _ _ R0 U) as Y0.
+  exists (j+3). split;[exact Y0|].
+  assert (C0:Nat.iter (n+(j+3)+2) (tick restart0LC) (active c0) =
+             Some (None,marked_tape a b c d h t)).
+  { rewrite (Nat.add_comm (n+(j+3)) 2),Nat.iter_add,(steps_tick _ _ _ _ Y0).
+    exact (proj1 (F110_guard _ _)). }
+  destruct (exit_marked a b c d h t) as [M L0].
+  split;[exact C0|]. split;[exact M|]. split;[exact L0|].
+  exists (marked_tape a b c d h t). split;assumption.
+Qed.
+@@ G12/TransferBB8.v
+(** Each read of one in D adds two steps. The exit adds one more. *)
+From Coq Require Import String Ascii.
+From G12 Require Export Terminal0LC.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+
+Notation old := restart0LC.
+Notation new := altBB8.
+Definition oldN n := Nat.iter n (tick old).
+Definition newN n := Nat.iter n (tick new).
+
+(** Count reads of one in state D on the reference machine. *)
+Definition atD1 (c:extended_config) : nat :=
+  match c with Some (Some D,(_,S1,_)) => 1 | _ => 0 end.
+Fixpoint visits (n:nat) (c:extended_config) : nat :=
+  match n with 0 => 0 | S m => atD1 c + visits m (tick old c) end.
+
+(** Block boundaries. D and H only occur inside a block. *)
+Definition cut (c:extended_config) : Prop :=
+  match c with
+  | Some (Some D,_) | Some (Some H8,_) | Some (None,_) | None => False
+  | _ => True
+  end.
+
+Lemma oldN_add : forall k j c, oldN (k+j) c = oldN j (oldN k c).
+Proof. intros. unfold oldN. rewrite Nat.add_comm,Nat.iter_add. reflexivity. Qed.
+Lemma newN_add : forall k j c, newN (k+j) c = newN j (newN k c).
+Proof. intros. unfold newN. rewrite Nat.add_comm,Nat.iter_add. reflexivity. Qed.
+Lemma visits_add : forall k j c,
+  visits (k+j) c = visits k c + visits j (oldN k c).
+Proof.
+  induction k as [|k I]; intros j c; [reflexivity|].
+  cbn [Nat.add visits]. rewrite I. unfold oldN. rewrite Nat.iter_succ_r. lia.
+Qed.
+Lemma stuck : forall j t, cut (oldN j (Some (None,t))) -> False.
+Proof.
+  intros [|j] t H; [exact H|]. unfold oldN in H. rewrite Nat.iter_succ_r in H.
+  cbn [tick] in H. rewrite tick_stopped in H. exact H.
+Qed.
+
+(** A block takes one or two old moves. *)
+Lemma piece : forall c, cut c -> exists k,
+  (k=1 \/ (k=2 /\ ~ cut (oldN 1 c))) /\
+  ((exists t, oldN k c = Some (None,t)) \/
+   (cut (oldN k c) /\ newN (k+2*visits k c) c = oldN k c)).
+Proof.
+  intros [[[q|] [[l s] r]]|] H; try contradiction.
+  destruct q; try contradiction; destruct s;
+  try (exists 1; split; [left;reflexivity|right;split;[exact Logic.I|reflexivity]]).
+  - exists 2. split; [right;split;[reflexivity|intro J;exact J]|].
+    destruct l as [[] l]; right; (split;[exact Logic.I|reflexivity]).
+  - exists 2. split; [right;split;[reflexivity|intro J;exact J]|].
+    destruct r as [[] r].
+    + right. split;[exact Logic.I|reflexivity].
+    + left. eexists. reflexivity.
+Qed.
+
+Theorem align : forall n c, cut c -> cut (oldN n c) ->
+  newN (n+2*visits n c) c = oldN n c.
+Proof.
+  induction n as [n I] using (well_founded_induction lt_wf). intros c A0 B0.
+  destruct n as [|n]; [reflexivity|].
+  destruct (piece c A0) as [k [K J]].
+  assert (L0 : k <= S n /\ 0 < k).
+  { destruct K as [->|[-> M]]; [lia|]. destruct n as [|n]; [contradiction|lia]. }
+  destruct L0 as [L0 K0].
+  replace (S n) with (k+(S n-k)) in * by lia. remember (S n-k) as j eqn:Ej.
+  rewrite oldN_add in *. destruct J as [[t J]|[C0 J]].
+  - rewrite J in B0. destruct (stuck _ _ B0).
+  - rewrite visits_add.
+    replace (k+j+2*(visits k c+visits j (oldN k c))) with
+      ((k+2*visits k c)+(j+2*visits j (oldN k c))) by lia.
+    rewrite newN_add,J. apply I; [lia|exact C0|exact B0].
+Qed.
+
+(** A read of one in D needs a preceding read of zero in C, so the time is below twice
+    the old one. *)
+Definition inD (c:extended_config) : nat :=
+  match c with Some (Some D,_) => 1 | _ => 0 end.
+Lemma half : forall n c, 2*visits n c <= n + inD c.
+Proof.
+  induction n as [|n I]; intros c; [cbn [visits];lia|].
+  cbn [visits]. specialize (I (tick old c)).
+  destruct c as [[[q|] [[l s] r]]|].
+  - destruct q,s; cbn [atD1 inD] in *;
+    match type of I with _ <= _ + ?d =>
+      let v := eval vm_compute in d in change d with v in I end; lia.
+  - cbn [atD1 inD tick] in *. lia.
+  - cbn [atD1 inD tick] in *. lia.
+Qed.
+
+Lemma visits_mono : forall m n c, m<=n -> visits m c <= visits n c.
+Proof. intros m n c H. replace n with (m+(n-m)) by lia. rewrite visits_add. lia. Qed.
+
+(** The first 2,021 old moves are run in the kernel. *)
+Definition alive (c:extended_config) : bool :=
+  match c with Some (Some _,_) => true | _ => false end.
+Lemma opening : visits 2019 (active c0) = 224 /\ alive (oldN 2021 (active c0)) = true.
+Proof. split; vm_compute; reflexivity. Qed.
+
+Lemma late : forall n t, oldN n (active c0) = Some (None,t) -> 2021 < n.
+Proof.
+  intros n t H. destruct (Nat.le_gt_cases n 2021) as [K|K]; [|exact K].
+  pose proof (proj2 opening) as J. replace 2021 with (n+(2021-n)) in J by lia.
+  rewrite oldN_add,H in J. destruct (2021-n) as [|j]; [discriminate|].
+  unfold oldN in J. rewrite Nat.iter_succ_r in J. cbn [tick] in J.
+  rewrite tick_stopped in J. discriminate.
+Qed.
+
+(** The transfer. No assumption on finite support is needed for the clocks. *)
+Theorem transferBB8 : forall n l r,
+  oldN n (active c0) = active (F110 l r) ->
+  let N := visits n (active c0) in
+  oldN (n+2) (active c0) = Some (None,old_end l r) /\
+  newN (n+2+2*N+1) (active c0) = Some (None,alt_end l r) /\
+  224 <= N /\ 2*N <= n.
+Proof.
+  intros n l r H N.
+  assert (Q0 : oldN (n+2) (active c0) = Some (None,old_end l r)).
+  { rewrite oldN_add,H. exact (proj1 (F110_guard l r)). }
+  split; [exact Q0|]. split; [|split].
+  - replace (n+2+2*N+1) with (n+2*N+3) by lia. rewrite newN_add.
+    unfold N. rewrite align; [|exact Logic.I|rewrite H;exact Logic.I].
+    rewrite H. exact (proj2 (F110_guard l r)).
+  - pose proof (late _ _ Q0) as K. rewrite <-(proj1 opening).
+    apply visits_mono. lia.
+  - pose proof (half n (active c0)) as K. assert (E0 : inD (active c0)=0) by reflexivity.
+    rewrite E0 in K. unfold N. lia.
+Qed.
+
+(** Scores agree for every finite tape. *)
+Theorem scoresBB8 : forall n (l r:list Sym),
+  oldN n (active c0) = active (F110 (l *> blank) (r *> blank)) ->
+  let N := visits n (active c0) in let M := count1 l+2+count1 r in
+  run_Z old (n+2) M /\ run_Z new (n+2+2*N+1) M /\ 224<=N /\ 2*N<=n.
+Proof.
+  intros n l r H N M. destruct (transferBB8 _ _ _ H) as [U [V K]].
+  destruct (F110_scores l r) as [_ [X0 Y0]].
+  split; [eexists;split;[exact U|exact X0]|].
+  split; [eexists;split;[exact V|exact Y0]|exact K].
+Qed.
+@@ G12/Height0LC.v
+(** Height and mark bounds for the 0LC exit, from any honest table with
+    enough wallet ticks. The route that produces the table is a premise. *)
+From Coq Require Import String Ascii.
+From G12 Require Export TransferBB8.
+From G12 Require GSeed.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque GSeed.seed GSeed.tower omega Nat.iter target.
+
+Lemma deep_any : forall x l h z v H k r,
+  models x l h z v H k r -> deep x=true ->
+  64 * target (S (ticks (purse x))) + 64 <= hd 0 v.
+Proof.
+  intros x l h z v H k r M D. unfold deep in D.
+  destruct (front_code (high x) (peeks x)) as [[p d]|] eqn:E;[|discriminate].
+  destruct (depicts_open _ _ _ _ _ _ _ _ _ (entries M) (latest_level M) E) as [j [J R]].
+  pose proof (wallet_ok M) as W. pose proof (record_best W) as B.
+  pose proof (less_ok _ _ _ D l (funds W) (count_vars W)) as L.
+  rewrite scale_ok,offset_ok,J in L. pose proof (target_pos (ticks (purse x))).
+  assert (A:target (ticks (purse x))+2<=j) by lia.
+  eapply Nat.le_trans;[exact (target_step j _ A)|]. apply (proj2 (major R));lia.
+Qed.
+
+Local Transparent GSeed.seed.
+Lemma seed172 : 172 <= GSeed.seed.
+Proof.
+  pose proof (Nat.pow_le_mono_r 2 8 (GSeed.tower 3) ltac:(lia)
+    ltac:(rewrite GSeed.tower3;lia)) as K.
+  rewrite <-(GSeed.tower_s 3) in K. change (256 <= GSeed.tower 4) in K.
+  pose proof (GSeed.tower_inc 4). pose proof (GSeed.tower_lb (GSeed.tower 5)).
+  unfold GSeed.seed. lia.
+Qed.
+Local Opaque GSeed.seed.
+Local Transparent target.
+Lemma target_iter : forall i, target i = Nat.iter i omega GSeed.seed.
+Proof. reflexivity. Qed.
+Local Opaque target.
+
+Lemma target_up : forall i j, i<=j -> target i <= target j.
+Proof.
+  intros i j H. pose proof (target_pos i) as P0.
+  remember (j-i) as k eqn:Ek. assert (Ej : j=k+i) by lia. subst j.
+  rewrite (target_iter (k+i)),Nat.iter_add,<-(target_iter i). clear Ek H.
+  pose proof (it_up _ omega_steep k (target i) ltac:(lia)) as Q0. lia.
+Qed.
+
+(** The untouched first block of the vector already carries the score. *)
+Lemma first_block : forall a b c d h t, t<>[] ->
+  hd 0 t - 1 <= exit_marks a b c d h t.
+Proof.
+  intros a b c d h [|x t] H; [contradiction|].
+  unfold exit_marks,guard_left,final_suffix,dImage. rewrite !bitScore_cat.
+  assert (K : x-1 <= bitScore (swept false (x::t))).
+  { cbn [swept]. destruct (endV false t);rewrite ?bitScore_cat,bitScore_rep;
+      change (bitScore X) with 1;lia. }
+  cbn [hd]. lia.
+Qed.
+
+Lemma marks_in_time : forall n l r N,
+  c0 -[parse old]->> n / F110 l r -> ones (F110 l r) N -> N <= n.
+Proof.
+  intros n l r N R0 O0.
+  assert (Z0 : ones c0 0) by (exists A,([]:list Sym),([]:list Sym),S0; split;reflexivity).
+  destruct (steps_ones _ _ _ _ _ R0 Z0) as [m [M K]].
+  rewrite (ones_unique _ _ _ O0 M). lia.
+Qed.
+
+Theorem finish0LC : forall n a b c d h t x l i,
+  0<b -> 0<h -> valid t ->
+  c0 -[parse old]->> n / normalized (DD (pl blank (exit_word a b c d)) h false t) ->
+  honest x l (State h false t) -> deep x=true -> i <= ticks (purse x) ->
+  exists T N M,
+    run_Z old T M /\ run_Z new (T+2*N+1) M /\
+    224<=N /\ 2*N+2<=T /\ 64*target (S i) < M /\ M < T.
+Proof.
+  intros n a b c d h t x l i B0 H0 V0 R0 [H [k [r X0]]] D I0. cbn [remH flag vec] in X0.
+  pose proof (deep_any _ _ _ _ _ _ _ _ X0 D) as G.
+  pose proof (target_up (S i) (S (ticks (purse x))) ltac:(lia)) as U0.
+  assert (E0 : t<>[]) by (intro E;subst t;contradiction).
+  pose proof (first_block a b c d h t E0) as F0.
+  destruct (terminal0LC n a b c d h t B0 H0 V0 R0) as [k0 [U [_ [O0 [_ Z0]]]]].
+  pose proof (steps_tick _ _ _ _ U) as J. unfold last_guard in J,U.
+  rewrite pr_list,pl_list in J.
+  destruct (scoresBB8 (n+k0) _ _ J) as [P0 [Q0 [K M0]]].
+  destruct (run_Z_unique _ _ _ _ _ P0 Z0) as [_ E1].
+  assert (T0 : exit_marks a b c d h t <= n+k0).
+  { apply (marks_in_time _ _ _ _ U). rewrite pr_list,pl_list,<-E1. apply F110_scores. }
+  rewrite E1 in *.
+  exists (n+k0+2),(visits (n+k0) (active c0)),(exit_marks a b c d h t).
+  split;[exact P0|]. split;[exact Q0|]. lia.
+Qed.
+@@ G12/Driver0LC.v
+(** The 0LC run after its first E0. The tape and counter checks
+    below supply the premises of large_if in the final theorem. *)
+From Coq Require Import String Ascii.
+From G12 Require Export StartData Words0LC Cuts Dip Height0LC.
+From G12 Require GSeed.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque GSeed.seed GSeed.tower omega Nat.iter target.
+
+(** * Macro steps on the extended partial machine *)
+Notation "c ==>8 d" := (c -[gm8]->* d) (at level 40).
+
+Lemma turn8 : forall a b h z v, Turn8 a b ->
+  approach (pl blank a) h z v ==>8 prepared (pl blank b) h z v.
+Proof. intros a b h z v T. unfold approach,prepared. apply T. Qed.
+Lemma through8 : forall a b h z v d, 0<h -> valid v -> Turn8 a b ->
+  prepared (pl blank b) h z v ==> d -> DD (pl blank a) h z v ==>8 d.
+Proof.
+  intros a b h z v d H V T R.
+  eapply evstep_trans; [apply lift8,to_turn;assumption|].
+  eapply evstep_trans; [apply turn8;exact T|apply lift8;exact R].
+Qed.
+
+(** The level-zero call, which Cuts leaves out. *)
+Lemma last_zero : forall m h a, Nat.odd h=true -> good 2 a ->
+  prepared m h false [a] ==> DD (pl m (xr (h+1) ++ Y)) (a-1) true [].
+Proof.
+  intros m h a H K.
+@use G12/GPass.v 196 203
+Lemma after_positive0 : forall m h v, Nat.odd h=true -> valid v -> length v=0+1 ->
+  prepared m h false v ==> DD m (h-1) false (f 0 v).
+Proof.
+  intros m h v H V L. destruct v as [|a [|b t]]; try (cbn [length] in L;lia).
+  pose proof (proj1 V) as K.
+  eapply evstep_trans; [apply last_zero;[exact H|exact K]|].
+@use G12/GExpand.v 80 83
+  apply evstep_trans with (TT m h 0 [a] (2*a+4)).
+  - unfold TT. cbn [pairsBody].
+    replace (2*a+4) with (2*S a+2) by lia.
+    rewrite (pl_cat (xr h)),(pl_cat Y), (pl_cat Y).
+    apply slide_Xs. reflexivity.
+  - destruct (odd_minus _ H) as [D0 _].
+    unfold f,emptyF. cbn [hd].
+    replace (2*a+6) with (2*a+4+2) by lia.
+    apply eval_empty; [exact D0|apply Nat.even_spec; exists (a+2);lia].
+Qed.
+Lemma after_call : forall m x h v, Nat.odd h=true -> valid v ->
+  prepared (pl m (xr x)) h false v ==> DD m (h-1+x) false (f (vlevel false v) v).
+Proof.
+  intros m x h v H V. assert (L : length v=vlevel false v+1).
+  { unfold vlevel. destruct v; [contradiction|cbn [length];lia]. }
+  destruct (vlevel false v) as [|j].
+  - rewrite <- DD_shift. apply after_positive0; assumption.
+  - apply after_positive; [lia|exact H|exact V|exact L].
+Qed.
+
+(** * Reachability from a fixed configuration *)
+Section From.
+Variable base : config.
+Definition held8 (w:bits) (r:regs) :=
+  valid (vec r) /\ base ==>8 DD (pl blank w) (remH r) (flag r) (vec r).
+Definition running8 (w:list token) (ms:list Z) (r:regs) := held8 (view w ms) r.
+
+Lemma sync_one8 : forall i a b r s,
+  strip_step8 i a b -> pulse_step i r s -> held8 a r -> held8 b s.
+Proof.
+  intros i a b r s P K [V R]. destruct P as [x l m T|x l m T|l m T|l];
+    inversion K; subst; cbn [remH flag vec] in V,R; split; cbn [remH flag vec].
+  - destruct z; [apply valid_pad_any,V|exact V].
+  - assert (G : good 2 h).
+    { split; [assumption|]. match goal with E:Nat.even h=true |- _ =>
+        apply Nat.even_spec in E;destruct E;lia end. }
+    eapply evstep_trans; [exact R|].
+    eapply through8; [assumption|exact V|exact T|].
+    rewrite pl_cat. exact (after_even _ x h z v G V).
+  - apply f_valid,V.
+  - eapply evstep_trans; [exact R|].
+    assert (O : Nat.odd h=true) by assumption.
+    eapply through8; [|exact V|exact T|].
+    + destruct h; [discriminate O|lia].
+    + rewrite pl_cat. exact (after_call _ x h v O V).
+  - apply (iter_invariant valid); [apply f_valid|apply valid_pad,V].
+  - eapply evstep_trans; [exact R|].
+    assert (O : Nat.odd h=true) by assumption.
+    eapply through8; [|exact V|exact T|].
+    + destruct h; [discriminate O|lia].
+    + rewrite pl_cat. exact (G12.Cuts.after_zero _ h a v O V).
+  - destruct V as [A F]. destruct v as [|x v]; [contradiction|].
+    inversion F as [|b t J G]; subst.
+    split; [exact (good_weaken 2 4 _ ltac:(lia) J)|exact G].
+  - match goal with N : _ <> [] |- _ =>
+      pose proof (fold_cut (pl blank l) z a _ N) as F0 end.
+    rewrite pl_cat. rewrite <- F0. exact R.
+Qed.
+
+Lemma sync_script8 : forall p a b r s,
+  plays8 p a b -> follows p r s -> held8 a r -> held8 b s.
+@use GCert/Sync.v 22 27 sync_one=sync_one8
+Lemma sync_times8 : forall p q a b r s,
+  times (plays8 p) q a b -> times (follows p) q r s -> held8 a r -> held8 b s.
+@use GCert/Sync.v 32 37 sync_script=sync_script8
+
+(** * Words and counters together. Same argument as GCert.Driver. *)
+Section Verified.
+Context {A:Type} (E:engine A) (ok:A->list Z->regs->Prop) (cert:sound E ok).
+Lemma advance_plan_ok8 : forall a w w' x m y n l r,
+  left_ok8 w a w'=true -> ok x l r -> safe (vals l m) ->
+  running8 w (vals l m) r -> advance_plan E a x m=Some (y,n) ->
+  exists t s, ok y t s /\ safe (vals t n) /\ running8 w' (vals t n) s.
+@use GCert/Driver.v 76 79 left_ok=left_ok8
+  - destruct (loop_count (nvar E x) (headH E x) m d) as [u|] eqn:U; [|discriminate].
+@use GCert/Driver.v 82 90
+    destruct (close_marks_ok _ _ cert _ _ _ _ _ _ _ B J) as [Y0 [N G]].
+    rewrite M in G. exists t,s. split; [exact Y0|]. split; [exact N|].
+@use GCert/Driver.v 93 95 sync_times=sync_times8 word_many=word_many8
+    destruct (close_marks_ok _ _ cert _ _ _ _ _ _ _ B J) as [Y0 [N G]].
+    rewrite M in G. exists t,s. split; [exact Y0|]. split; [exact N|].
+    exact (sync_script8 _ _ _ _ _ (word_once8 _ _ _ _ _ _ P G K N) Z0 R).
+Qed.
+Theorem drive_ok8 : forall ps w w' x m y n l r, route8 w ps w' ->
+  ok x l r -> safe (vals l m) -> running8 w (vals l m) r ->
+  drive E ps x m=Some (y,n) ->
+  exists t s, ok y t s /\ safe (vals t n) /\ running8 w' (vals t n) s.
+@use GCert/Driver.v 105 110
+    destruct (advance_plan_ok8 _ _ _ _ _ _ _ _ _ F H K R B) as [l' [r' [J [L T]]]].
+    exact (I _ _ _ _ _ _ J L T D).
+Qed.
+End Verified.
+End From.
+
+(** * The G12 counter engine with the level dip added *)
+Definition dip_tail (p:list op) : option (list op) :=
+  match p with
+  | op1 1::op1 1::op1 1::op1 0::ow::ov 3::oz::op1 1::op1 0::t => Some t
+  | _ => None
+  end.
+Fixpoint span8 (p:list op) : list op*list op :=
+  match dip_tail p with
+  | Some _ => ([],p)
+  | None =>
+    match p with
+    | (ov _ as a)::t | (op1 _ as a)::t => let '(u,w):=span8 t in (a::u,w)
+    | _ => ([],p)
+    end
+  end.
+Inductive part8 := dip_part | plain (a:part).
+Definition instructions8 a :=
+  match a with dip_part => dip | plain b => instructions b end.
+Definition do_part8 a x m :=
+  match a with dip_part => dipped x m | plain b => do_part b x m end.
+Definition next_part8 p x :=
+  match dip_tail p with
+  | Some t => (dip_part,t)
+  | None =>
+    match p with
+    | ow::_ | oz::_ => let '(a,t):=next_part p x in (plain a,t)
+    | _ => let '(u,w):=span8 p in (plain (straight u),w)
+    end
+  end.
+Lemma do_part_ok8 : forall a x m y n l b, honest x l b -> do_part8 a x m=Some(y,n) ->
+  exists t s, honest y t s /\ vals t n=vals l m /\ follows (instructions8 a) b s.
+Proof.
+  intros [|a] x m y n l b M R.
+  - exact (dipped_ok _ _ _ _ _ _ M R).
+  - exact (do_part_ok _ _ _ _ _ _ _ M R).
+Qed.
+Fixpoint replay8 (fuel:nat) (p:list op) (x:table) (m:list lin) :
+    option (table*list lin) :=
+  match p with
+  | [] => Some(x,m)
+  | _ =>
+    match fuel with
+    | 0 => None
+    | S f0 =>
+      let '(a,t):=next_part8 p x in
+      if same_ops p (instructions8 a++t) then
+        match do_part8 a x m with
+        | None => None
+        | Some(y,n) => replay8 f0 t y n
+        end
+      else None
+    end
+  end.
+Lemma replay_ok8 : forall fuel p x m y n l b,
+  honest x l b -> replay8 fuel p x m=Some (y,n) ->
+  exists t s, honest y t s /\ vals t n=vals l m /\ follows p b s.
+Proof.
+  induction fuel as [|fuel I]; intros [|i p] x m y n l b M R; cbn [replay8] in R;
+    try discriminate.
+  1,2: injection R as <- <-; exists l,b; split; [exact M|split;[reflexivity|constructor]].
+  destruct (next_part8 _ _) as [c t] eqn:G.
+  destruct (same_ops _ _) eqn:E0; [|discriminate].
+  destruct (do_part8 _ _ _) as [[u v]|] eqn:D; [|discriminate].
+  destruct (do_part_ok8 _ _ _ _ _ _ _ M D) as [l0 [b0 [U [V P0]]]].
+  destruct (I t _ _ _ _ _ _ U R) as [g [s [J [K T]]]].
+  exists g,s. split; [exact J|]. split; [congruence|].
+  rewrite (same_ops_ok _ _ E0). exact (follows_cat _ _ _ _ _ P0 T).
+Qed.
+Definition ordinary8 p := replay8 (length p) p.
+Definition machine8 := Engine table size regH ordinary8 accelerate.
+Theorem sound_machine8 : sound machine8 honest.
+Proof.
+  constructor; [exact honest_info| |exact accelerate_ok].
+  intros p x m y n l b M R. exact (replay_ok8 (length p) p x m y n l b M R).
+Qed.
+
+(** * The exit *)
+Local Opaque drive commonA commonV first_word final_word plans start_table.
+Definition exit_tokens : list token :=
+  [mark XZ 0] ++ literals (X ++ binary "11101") ++ [mark XX 1] ++
+  literals (Zb ++ xr 6) ++ [mark XZ 2] ++ literals X ++ [mark XX 3] ++ literals Zb.
+Lemma exit_view : forall a b c d:Z, view exit_tokens [a;b;c;d] =
+  exit_word (Z.to_nat a) (Z.to_nat b) (Z.to_nat c) (Z.to_nat d).
+Proof.
+  intros a b c d. unfold view,exit_tokens,literals.
+  rewrite !w_render_cat,!w_render_literal,!render_marker,!twice_X.
+  cbn [nth]. unfold exit_word. repeat rewrite <-app_assoc. reflexivity.
+Qed.
+
+Definition wins8 (x:table) (m:list lin) :=
+  negb (tailZ x) && lpos (size x) (regH x) && deep x && (171 <=? ticks (purse x)) &&
+  match m with [_;b;_;_] => lpos (size x) b | _ => false end.
+Definition counters8 (ps:list plan) :=
+  match drive machine plans start_table [] with
+  | Some (x,m) =>
+    match drive machine8 ps (restart_table x) m with
+    | Some (y,n) => wins8 y n
+    | None => false
+    end
+  | None => false
+  end.
+
+Lemma gm8_perm : Perm (flip gm8) (parse old) renameE.
+@use G12/GNorm.v 54 58
+Lemma normalize8 : forall c d, c ==>8 d ->
+  exists n, normalized c -[parse old]->> n / normalized d.
+Proof.
+  intros [q t] [p r] H. destruct (with_counter H) as [n J]. exists n.
+  exact (perm_multistep _ _ _ gm8_perm n q (flip_tape t) p (flip_tape r)
+    (flip_multistep gm8 n _ _ J)).
+Qed.
+
+(** Two finite checks on the same plans give the whole result. *)
+Theorem large_if : forall ps via,
+  checkRoute8 restart_word ps via exit_tokens=true -> counters8 ps=true ->
+  exists T N M,
+    run_Z old T M /\ run_Z new (T+2*N+1) M /\ 224<=N /\ 2*N+2<=T /\ 64*target 172 < M /\ M < T.
+Proof.
+  intros ps via W C.
+  destruct start_data0LC as [x [m [l [hist [level [budget0
+    [a [b [k [h [t [n Z0]]]]]]]]]]]]. cbv zeta in Z0.
+  destruct Z0 as [Run [_ [_ [_ [_ [Safe [_ [_ [_ [_ [_ [_ [_ [_ [V [_ [_
+    [_ [_ [_ [_ [Start [_ Pre]]]]]]]]]]]]]]]]]]]]]]].
+  unfold counters8 in C. rewrite Run in C. clear Run.
+  destruct (drive machine8 ps (restart_table x) m) as [[y q]|] eqn:D; [|discriminate].
+  assert (Eb : exists base, base=DD (pl blank (view restart_word (vals l m))) (h-2) true t)
+    by (eexists;reflexivity).
+  destruct Eb as [base Eb]. rewrite <- Eb in Pre.
+  assert (R : running8 base restart_word (vals l m) (State (h-2) true t)).
+  { split; [exact V|]. cbn [remH flag vec]. rewrite <- Eb. constructor. }
+  destruct (drive_ok8 base machine8 honest sound_machine8 ps restart_word exit_tokens
+    (restart_table x) m y q l _ (checkRoute_ok8 _ _ _ _ W) Start Safe R D)
+    as [l1 [[h1 z1 v1] [M1 [_ [V1 R1]]]]].
+  cbn [remH flag vec] in V1,R1.
+  unfold wins8 in C. repeat rewrite andb_true_iff in C.
+  destruct C as [[[[Z1 H1] D1] K1] B1].
+  destruct q as [|qa [|qb [|qc [|qd [|qe q]]]]]; try discriminate B1.
+  pose proof M1 as [H2 [k2 [r2 M2]]]. cbn [remH flag vec] in M2.
+  pose proof (funds (wallet_ok M2)) as Sp. pose proof (count_vars (wallet_ok M2)) as Si.
+  rewrite (flag_ok M2) in Z1. destruct z1; [discriminate|].
+  pose proof (lpos_ok _ _ H1 l1 Sp Si) as Hh. rewrite (height M2) in Hh.
+  pose proof (lpos_ok _ _ B1 l1 Sp Si) as Hb.
+  apply Nat.leb_le in K1.
+  destruct (normalize8 _ _ R1) as [j J].
+  pose proof (multistep_trans _ _ _ _ _ _ Pre J) as Full.
+  cbn [vals map] in Full. rewrite exit_view in Full.
+  eapply (finish0LC _ _ _ _ _ h1 v1 y l1 171); [| |exact V1|exact Full|exact M1|exact D1|exact K1];
+    lia.
+Qed.
+@route
+@@ G12/WordsCheck0.v
+From G12 Require Export Plans8 WordHints8.
+Lemma seg8_0 : checkRoute8 restart_word ps8_0 via8_0 at8_1=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_1 : checkRoute8 at8_1 ps8_1 via8_1 at8_2=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_2 : checkRoute8 at8_2 ps8_2 via8_2 at8_3=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_3 : checkRoute8 at8_3 ps8_3 via8_3 at8_4=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_4 : checkRoute8 at8_4 ps8_4 via8_4 at8_5=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_5 : checkRoute8 at8_5 ps8_5 via8_5 at8_6=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_6 : checkRoute8 at8_6 ps8_6 via8_6 at8_7=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_7 : checkRoute8 at8_7 ps8_7 via8_7 at8_8=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_8 : checkRoute8 at8_8 ps8_8 via8_8 at8_9=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_9 : checkRoute8 at8_9 ps8_9 via8_9 at8_10=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_10 : checkRoute8 at8_10 ps8_10 via8_10 at8_11=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_11 : checkRoute8 at8_11 ps8_11 via8_11 at8_12=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_12 : checkRoute8 at8_12 ps8_12 via8_12 at8_13=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_13 : checkRoute8 at8_13 ps8_13 via8_13 at8_14=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_14 : checkRoute8 at8_14 ps8_14 via8_14 at8_15=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_15 : checkRoute8 at8_15 ps8_15 via8_15 at8_16=true.
+Proof. Time vm_compute. reflexivity. Qed.
+@@ G12/WordsCheck1.v
+From G12 Require Export Plans8 WordHints8.
+Lemma seg8_16 : checkRoute8 at8_16 ps8_16 via8_16 at8_17=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_17 : checkRoute8 at8_17 ps8_17 via8_17 at8_18=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_18 : checkRoute8 at8_18 ps8_18 via8_18 at8_19=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_19 : checkRoute8 at8_19 ps8_19 via8_19 at8_20=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_20 : checkRoute8 at8_20 ps8_20 via8_20 at8_21=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_21 : checkRoute8 at8_21 ps8_21 via8_21 at8_22=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_22 : checkRoute8 at8_22 ps8_22 via8_22 at8_23=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_23 : checkRoute8 at8_23 ps8_23 via8_23 at8_24=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_24 : checkRoute8 at8_24 ps8_24 via8_24 at8_25=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_25 : checkRoute8 at8_25 ps8_25 via8_25 at8_26=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_26 : checkRoute8 at8_26 ps8_26 via8_26 at8_27=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_27 : checkRoute8 at8_27 ps8_27 via8_27 at8_28=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_28 : checkRoute8 at8_28 ps8_28 via8_28 at8_29=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_29 : checkRoute8 at8_29 ps8_29 via8_29 at8_30=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_30 : checkRoute8 at8_30 ps8_30 via8_30 at8_31=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_31 : checkRoute8 at8_31 ps8_31 via8_31 at8_32=true.
+Proof. Time vm_compute. reflexivity. Qed.
+@@ G12/WordsCheck2.v
+From G12 Require Export Plans8 WordHints8.
+Lemma seg8_32 : checkRoute8 at8_32 ps8_32 via8_32 at8_33=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_33 : checkRoute8 at8_33 ps8_33 via8_33 at8_34=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_34 : checkRoute8 at8_34 ps8_34 via8_34 at8_35=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_35 : checkRoute8 at8_35 ps8_35 via8_35 at8_36=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_36 : checkRoute8 at8_36 ps8_36 via8_36 at8_37=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_37 : checkRoute8 at8_37 ps8_37 via8_37 at8_38=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_38 : checkRoute8 at8_38 ps8_38 via8_38 at8_39=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_39 : checkRoute8 at8_39 ps8_39 via8_39 at8_40=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_40 : checkRoute8 at8_40 ps8_40 via8_40 at8_41=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_41 : checkRoute8 at8_41 ps8_41 via8_41 at8_42=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_42 : checkRoute8 at8_42 ps8_42 via8_42 at8_43=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_43 : checkRoute8 at8_43 ps8_43 via8_43 at8_44=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_44 : checkRoute8 at8_44 ps8_44 via8_44 at8_45=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_45 : checkRoute8 at8_45 ps8_45 via8_45 at8_46=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_46 : checkRoute8 at8_46 ps8_46 via8_46 at8_47=true.
+Proof. Time vm_compute. reflexivity. Qed.
+Lemma seg8_47 : checkRoute8 at8_47 ps8_47 via8_47 exit_tokens=true.
+Proof. Time vm_compute. reflexivity. Qed.
+@@ G12/TapeCheck8.v
+From G12 Require Export WordsCheck0 WordsCheck1 WordsCheck2.
+Lemma check_append8 : forall a p via b q along c,
+ checkRoute8 a p via b = true ->
+ checkRoute8 b q along c = true ->
+ checkRoute8 a (p++q) (via++along) c = true.
+Proof.
+ intros a p. revert a. induction p as [|x p I]; intros a [|v vs] b q along c H J;
+   try discriminate.
+ - cbn [checkRoute8] in H. apply sameWord_ok in H. subst. exact J.
+ - cbn [checkRoute8] in H. cbn [app checkRoute8].
+   destruct (left_ok8 a x v); [exact (I v vs b q along c H J)|discriminate].
+Qed.
+Theorem tape_check : checkRoute8 restart_word allPlans8 allVia8 exit_tokens = true.
+Proof.
+ unfold allPlans8, allVia8.
+ eapply check_append8; [exact seg8_0|].
+ eapply check_append8; [exact seg8_1|].
+ eapply check_append8; [exact seg8_2|].
+ eapply check_append8; [exact seg8_3|].
+ eapply check_append8; [exact seg8_4|].
+ eapply check_append8; [exact seg8_5|].
+ eapply check_append8; [exact seg8_6|].
+ eapply check_append8; [exact seg8_7|].
+ eapply check_append8; [exact seg8_8|].
+ eapply check_append8; [exact seg8_9|].
+ eapply check_append8; [exact seg8_10|].
+ eapply check_append8; [exact seg8_11|].
+ eapply check_append8; [exact seg8_12|].
+ eapply check_append8; [exact seg8_13|].
+ eapply check_append8; [exact seg8_14|].
+ eapply check_append8; [exact seg8_15|].
+ eapply check_append8; [exact seg8_16|].
+ eapply check_append8; [exact seg8_17|].
+ eapply check_append8; [exact seg8_18|].
+ eapply check_append8; [exact seg8_19|].
+ eapply check_append8; [exact seg8_20|].
+ eapply check_append8; [exact seg8_21|].
+ eapply check_append8; [exact seg8_22|].
+ eapply check_append8; [exact seg8_23|].
+ eapply check_append8; [exact seg8_24|].
+ eapply check_append8; [exact seg8_25|].
+ eapply check_append8; [exact seg8_26|].
+ eapply check_append8; [exact seg8_27|].
+ eapply check_append8; [exact seg8_28|].
+ eapply check_append8; [exact seg8_29|].
+ eapply check_append8; [exact seg8_30|].
+ eapply check_append8; [exact seg8_31|].
+ eapply check_append8; [exact seg8_32|].
+ eapply check_append8; [exact seg8_33|].
+ eapply check_append8; [exact seg8_34|].
+ eapply check_append8; [exact seg8_35|].
+ eapply check_append8; [exact seg8_36|].
+ eapply check_append8; [exact seg8_37|].
+ eapply check_append8; [exact seg8_38|].
+ eapply check_append8; [exact seg8_39|].
+ eapply check_append8; [exact seg8_40|].
+ eapply check_append8; [exact seg8_41|].
+ eapply check_append8; [exact seg8_42|].
+ eapply check_append8; [exact seg8_43|].
+ eapply check_append8; [exact seg8_44|].
+ eapply check_append8; [exact seg8_45|].
+ eapply check_append8; [exact seg8_46|].
+ exact seg8_47.
+Qed.
+Print Assumptions tape_check.
+@@ G12/CounterCheck8.v
+From G12 Require Export Plans8.
+Theorem counter_check : counters8 allPlans8 = true.
+Proof. Time vm_compute. reflexivity. Qed.
+Print Assumptions counter_check.
+@@ G12/Graham8.v
+(** Graham's sequence. Zero arrows mean multiplication. One arrow
+    is exponentiation, and the first term uses four arrows. *)
+From GCert Require Export Fgh.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+
+Fixpoint three_up (k n : nat) {struct k} : nat :=
+ match k with
+ | O => 3*n
+ | S j => Nat.iter n (three_up j) 1
+ end.
+Definition graham (n : nat) := Nat.iter n (fun k => three_up k 3) 4.
+Lemma up_unit : forall k, three_up k 1 = 3.
+Proof. induction k; [reflexivity|exact IHk]. Qed.
+Lemma up_succ : forall k n, three_up (S k) (S n) = three_up k (three_up (S k) n).
+Proof. reflexivity. Qed.
+Lemma graham_step : forall n, graham (S n) = three_up (graham n) 3.
+Proof. reflexivity. Qed.
+Lemma up_lb : forall k n, 1<=n -> 3<=three_up k n.
+Proof.
+ induction k as [|k I]; intros [|n] H; try lia.
+ - change (3<=3*S n). lia.
+ - clear H. induction n as [|n P].
+   + rewrite up_unit. lia.
+   + rewrite up_succ. apply I. lia.
+Qed.
+Lemma up_fgh : forall k n, 2<=n -> three_up k n <= fin_fgh (S (S k)) n.
+Proof.
+ induction k as [|k I]; intros n H.
+ - change (3*n <= fin_fgh 2 n). rewrite f2_pow.
+   rewrite Nat.mul_comm with (n:=3). apply Nat.mul_le_mono_l.
+   eapply Nat.le_trans;[|exact (Nat.pow_le_mono_r 2 2 n ltac:(lia) H)]. change (3<=4). lia.
+ - rewrite f_iter.
+   assert (J : forall i, 1<=i -> three_up (S k) i <= Nat.iter i (fin_fgh (S (S k))) n).
+   { intros [|i] E;[lia|]. clear E. induction i as [|i U].
+     - rewrite up_unit,its. change (3<=fin_fgh (S (S k)) n).
+       pose proof (steep_f (S (S k)) n H). lia.
+     - rewrite up_succ,its.
+       pose proof (up_lb (S k) (S i) ltac:(lia)).
+       eapply Nat.le_trans;[apply I;lia|]. apply f_mono;[lia|exact U]. }
+   apply J; lia.
+Qed.
+Local Opaque three_up graham fin_fgh omega.
+Theorem graham_below : forall n x, 7<=x -> graham n+3<=Nat.iter n omega x.
+Proof.
+ induction n as [|n I]; intros x H.
+ - change (4+3<=x). exact H.
+ - rewrite graham_step,its. specialize (I x H).
+   set (y:=Nat.iter n omega x) in *.
+   assert (Y:7<=y) by (unfold y;pose proof (it_up _ omega_steep n x ltac:(lia));lia).
+   pose proof (up_fgh (graham n) 3 ltac:(lia)).
+   pose proof (strict_f (S (S (graham n))) 3 y ltac:(lia) ltac:(lia)).
+   pose proof (f_index (S (S (graham n))) y y ltac:(lia) ltac:(lia)) as B.
+   change (fin_fgh (S (S (graham n))) y<=omega y) in B. lia.
+Qed.

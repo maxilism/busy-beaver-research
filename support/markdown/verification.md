@@ -127,6 +127,14 @@ The [proof bundle](../verification/families/two-state-halting-times/proof-bundle
 
 In the proof bundle’s `two-state/` directory, run `python3 marked-replay.py`, `python3 six-edge-prefix.py`, `python3 coverage.py` and `python3 small-corollary.py`. In the independent archive’s `two-state/` directory, run `python3 all-replay.py`. The [paper](../../results/families/two-state-halting-times.pdf) gives the archive digests and explains how the finite checks give bounds for arbitrary input width.
 
+## BB(8)
+
+The [eight-state proof](../verification/bb-x-2/g12-8/) checks a blank-tape halt with more than $G_{172}$ ones, including the final write on `H0`. Use Python 3.10 or later and Coq 8.20.1. The verifier fetches pinned sources, checks their hashes and runs `coqchk` on the result.
+
+```sh
+sh support/verification/bb-x-2/g12-8/verify.sh
+```
+
 <a name="blank-tape-move-counts-bb8bb21"></a>
 
 ## Blank-tape move counts (BB(8) to BB(21))
