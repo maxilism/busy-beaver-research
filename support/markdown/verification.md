@@ -129,6 +129,13 @@ In the proof bundle’s `two-state/` directory, run `python3 marked-replay.py`, 
 
 ## BB(8)
 
+The [eight-state return](../verification/bb-x-2/g12-return/) gives $`T>S>f_{\omega+1}(f_{\omega+1}(38))`$ for the move count and final ones. The first command checks the finite calculations. The second also checks the Coq implication. The [paper induction](../verification/bb-x-2/g12-return/PROOF.md) supplies its middle segment.
+
+```sh
+sh support/verification/bb-x-2/g12-return/verify.sh
+sh support/verification/bb-x-2/g12-return/verify.sh --coq
+```
+
 The [eight-state proof](../verification/bb-x-2/g12-8/) checks a blank-tape halt with more than $G_{172}$ ones, including the final write on `H0`. Use Python 3.10 or later and Coq 8.20.1. The verifier fetches pinned sources, checks their hashes and runs `coqchk` on the result.
 
 ```sh
