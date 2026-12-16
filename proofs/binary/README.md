@@ -4,7 +4,7 @@ maxilism · CC BY 4.0
 
 | States | Paper / Proof | Verification files and instructions |
 |---|---|---|
-| 8 | [An eight-state return in the G12 family](../bb8/g12-return/PROOF.md) | [Machine, Python checks and Coq lemmas](../bb8/g12-return/) |
+| 8 | [An eight-state return in the G12 family](../bb8/g12-return/PROOF.md) | [Machine, Python checks and Rocq proof](../bb8/g12-return/) |
 | 8 | [More than G₁₇₂ ones on blank tape](../bb8/g12-halt/BB8.v) | [Machine table and Coq verifier](../bb8/g12-halt/) |
 | 10 | [Ten-parity](../../papers/binary/ten-parity.pdf) | [Ten-parity verifier](ten-parity/) |
 | 11 | [C4 starting in D](../../papers/binary/c4-start-d.pdf) | [C4 verifier](c4-start-d/) |

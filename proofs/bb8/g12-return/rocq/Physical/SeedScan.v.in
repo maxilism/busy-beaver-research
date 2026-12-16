@@ -1,0 +1,96 @@
+(* maxilism | CC BY 4.0 *)
+(** Soundness of the passive marker and the chain tests. *)
+From Physical Require Export SeedData.
+From G12 Require Import GResidue.
+From GCert Require Import Frame.
+From Branch Require Import Pulses Bound.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque GSeed.seed GSeed.tower omega Nat.iter target drive
+  commonA commonV first_word final_word plans start_table
+  prefixPlans ordinaryPlans exitPlans firstPlans.
+
+Lemma seed_close E (C:sound E honest) a y v p n l s :
+  honest y l s -> close_marks E a (Some (y,v))=Some (p,n) ->
+  safe (vals l n) /\ aligned a (vals l v) (vals l n).
+Proof. intros H F. exact (proj2 (close_marks_ok _ _ C _ _ _ _ _ _ _ H F)). Qed.
+
+Lemma seed_move_ok E (C:sound E honest) a x m w y n z l r :
+  honest x l r -> safe (vals l m) -> seed_move E a x m w=Some (y,n,z) ->
+  exists t s, honest y t s /\ number t z=number l w /\
+    scalar a (vals l m) r (vals t n) s.
+Proof.
+  intros H K J. unfold scalar,seed_move in *.
+  destruct (recur a) as [d|].
+@use G12/Driver0LC.v 134 136
+    destruct (jump E (script a) u x (w::m2)) as [[b [|v vs]]|] eqn:V;try discriminate.
+    destruct (close_marks E _ _) as [[p n']|] eqn:G;[|discriminate].
+    injection J as <- <- <-.
+    destruct (denoted _ _ C _ _ _ H) as [D [L Head]].
+    destruct (loop_count_ok _ _ _ _ _ U _ D L) as [q [Q Value]].
+    pose proof (marks_safe_ok _ _ _ I D L) as T.
+    pose proof (shift_marks_ok _ _ _ _ F _ q Value) as Sh.
+    destruct (jump_ok _ _ C _ _ _ _ _ _ _ _ _ H Q Value V)
+      as (t & s & B & M & Z0).
+    destruct (seed_close _ C _ _ _ _ _ _ _ B G) as [N A].
+    change (number t v::vals t vs=number l w::vals l m2) in M.
+    injection M as W R. rewrite R in A.
+    exists t,s. split;[exact B|]. split;[exact W|]. split;[exact K|]. split;[exact N|].
+    exists q,(vals l m2). split; [exact (quota_ok _ _ _ _ _ _ _ _ U Value Head)|].
+    exact (conj Sh (conj T (conj Z0 A))).
+  - destruct (pass E (script a) x (w::m)) as [[b [|v vs]]|] eqn:V;try discriminate.
+    destruct (close_marks E _ _) as [[p n']|] eqn:G;[|discriminate].
+    injection J as <- <- <-.
+    destruct (pass_ok _ _ C _ _ _ _ _ _ _ H V) as (t & s & B & M & Z0).
+    destruct (seed_close _ C _ _ _ _ _ _ _ B G) as [N A].
+    change (number t v::vals t vs=number l w::vals l m) in M.
+    injection M as W R. rewrite R in A.
+    exists t,s. exact (conj B (conj W (conj K (conj N (conj Z0 A))))).
+Qed.
+
+Definition seed_track c z :=
+  match c with 0=>True | S i=>exists a, chain i a /\ z=Z.of_nat a end.
+Lemma seed_link_ok y l s w c : honest y l s -> seed_track c (number l w) ->
+  seed_link y w c=true -> seed_track (S c) (number l (heat (purse y))).
+Proof.
+  intros (H & k & r & M) Tr T.
+  pose proof (wallet_ok M) as F.
+  destruct (current F) as (a & j & _ & [_ L] & A & J & _).
+  unfold seed_link in T. apply andb_true_iff in T as [B D].
+  pose proof (leq_ok _ _ _ B _ (funds F) (count_vars F)) as U.
+  rewrite lit_ok,J in U. specialize (L ltac:(lia)).
+  exists a. split;[|exact A]. destruct c as [|c].
+  - apply first_raw. eapply Nat.le_trans; [|exact L]. apply big2_raise;lia.
+  - destruct Tr as (b & C & W).
+    pose proof (leq_ok _ _ _ D _ (funds F) (count_vars F)) as Q.
+    unfold seed_limit in Q. rewrite W,offset_ok,scale_ok,J in Q.
+    apply (next_raw c b j a C);lia.
+Qed.
+
+Lemma seed_scan_ok E (C:sound E honest) ps picks i c x m w y n z d l r :
+  honest x l r -> safe (vals l m) -> seed_track c (number l w) ->
+  seed_scan E ps picks i c x m w=Some (y,n,z,d) ->
+  exists t s, honest y t s /\ safe (vals t n) /\ seed_track d (number t z) /\
+    (picks=[] -> number t z=number l w) /\ runPlans ps (vals l m) r (vals t n) s.
+Proof.
+  revert i c x m w l r. induction ps as [|a ps IH];
+    intros i c x m w l r H K Tr J.
+  - injection J as <- <- <- <-. exists l,r.
+    exact (conj H (conj K (conj Tr (conj (fun _=>eq_refl) (rp_nil _ _))))).
+  - cbn [seed_scan] in J.
+    destruct (seed_move _ _ _ _ _) as [[[b v] u]|] eqn:Step;[|discriminate].
+    destruct (seed_move_ok _ C _ _ _ _ _ _ _ _ _ H K Step) as (f & g & Y & B & R).
+    rewrite <-B in Tr.
+    destruct (existsb _ _) eqn:P.
+    + destruct (seed_link _ _ _) eqn:L;[|discriminate].
+      destruct (IH _ _ _ _ _ _ _ Y (proj1 (proj2 R)) (seed_link_ok _ _ _ _ _ Y Tr L) J)
+        as (t & s & V & S0' & W & _ & Run).
+      exists t,s. split;[exact V|]. split;[exact S0'|]. split;[exact W|]. split.
+      * intro E0. rewrite E0 in P. discriminate.
+      * econstructor;eassumption.
+    + destruct (IH _ _ _ _ _ _ _ Y (proj1 (proj2 R)) Tr J)
+        as (t & s & V & S0' & W & D & Run).
+      exists t,s. split;[exact V|]. split;[exact S0'|]. split;[exact W|]. split.
+      * intro E0. rewrite (D E0),B. reflexivity.
+      * econstructor;eassumption.
+Qed.

@@ -1,0 +1,99 @@
+(* maxilism | CC BY 4.0 *)
+(** A passive affine marker follows the actual scalar trace.  At selected
+    plan ends it is exchanged for the current exposed entry.  After
+    the double reset in prefix plan 141 it records the raw power itself. *)
+From Physical Require Export Rows.
+From G12 Require Import GResidue.
+From GCert Require Import Frame.
+From Branch Require Import Pulses Bound.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+
+Definition seed_move (E:engine table) (a:GPlan.plan) x m w :=
+ let out :=
+   match recur a with
+   | None => pass E (script a) x (w::m)
+@use GCert/Driver.v 22 27
+       | Some b => if marks_safe (nvar E x) b then jump E (script a) u x (w::b) else None
+       end
+     end
+   end in
+ match out with
+ | Some (y,z::b) =>
+   match close_marks E (joins a) (Some (y,b)) with
+   | Some (_,n) => Some (y,n,z)
+   | None => None end
+ | _ => None end.
+
+Definition seed_limit p := Linear.offset (scale 8 p) 24.
+Definition seed_link y w count :=
+ let p:=born (purse y) in
+ leq (size y) (lit 7) p &&
+ match count with
+ | O => true
+ | S _ => leq (size y) w (seed_limit p)
+ end.
+
+Fixpoint seed_scan (E:engine table) ps picks i count x m w :=
+ match ps with
+ | [] => Some (x,m,w,count)
+ | a::rest =>
+   match seed_move E a x m w with
+   | None => None
+   | Some (y,n,z) =>
+     if existsb (Nat.eqb i) picks then
+       if seed_link y z count then
+         seed_scan E rest picks (S i) (S count) y n (heat (purse y))
+       else None
+     else seed_scan E rest picks (S i) count y n z
+   end
+ end.
+
+Definition seed_before :=
+ [2;14;30;44;58;78;94;106;122;148;182;196;206;212;226;238;250;270;
+   288;300;312;318;340;354;366;382;416;428;446;462].
+Definition seed_after := [11;35;65;79;83;95;111;135].
+Definition seed_early := firstn 141 prefixPlans.
+Definition seed_plan := nth 141 prefixPlans (GPlan.Plan [] None []).
+Definition seed_late := skipn 142 prefixPlans.
+Definition seed_pre := firstn 84 (script seed_plan).
+Definition seed_post := skipn 91 (script seed_plan).
+Definition seed_rest := GPlan.Plan seed_post None (joins seed_plan)::seed_late.
+
+Definition seed_g12 := seed_scan machine plans seed_before 0 0 start_table [] (lit 0).
+Definition seed_here :=
+ match seed_g12 with
+ | Some (x,m,w,c) =>
+   seed_scan altMach seed_early seed_after 0 c (restart_table x) m w
+ | None => None end.
+
+Definition seed_cut :=
+ match seed_here with
+ | Some (x,m,w,c) =>
+   match pass altMach seed_pre x (w::m) with
+   | Some (y,z::n) =>
+     if (c =? 38) && ready_zero y && leq (size y) z (seed_limit (after_zero y))
+     then Some (y,n) else None
+   | _ => None end
+ | None => None end.
+Definition seed_at :=
+ match seed_cut with
+ | Some (x,m) => pass altMach double_reset x m
+ | None => None end.
+Definition seed_power y :=
+ Linear.offset (ladd (regH y) (scale 2 (indexJ y))) 8.
+Definition seed_done :=
+ match seed_at with
+ | Some (x,m) => seed_scan altMach seed_rest [] 0 0 x m (seed_power x)
+ | None => None end.
+
+Definition seed_eq y q z y' q' :=
+ agrees q q' && agrees (regH y) (regH y') &&
+ agrees (indexJ y) (indexJ y') && agrees (high y) (high y') &&
+ agrees z (delay1RB 39 (Lin (40*Qz) [denom1RB]%Z)) &&
+ (40<=?size y) && less (size y) z (high y) &&
+ agrees (high y) (Linear.offset (lsub (indexJ y) (scale 2 q)) 1).
+Definition seed_test :=
+ match seed_done,launch with
+ | Some (y,[p;q],z,_),Some (y',[p';q']) => seed_eq y q z y' q'
+ | _,_ => false end.

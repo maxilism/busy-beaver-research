@@ -1,0 +1,100 @@
+(* maxilism | CC BY 4.0 *)
+(** Track the exceptional dip. Based on G12.Dip, with the source of the
+    exposed second entry, the sources of the final pair and the growth of
+    the frame budget retained. No rank comparison between siblings. *)
+From G12 Require Import GResidue Dip.
+From GCert Require Import Frame.
+From Branch Require Import Pulses Bound.
+From Physical Require Export Sources.
+From Residue Require Import Digits.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque Mz Qz separation gap f Nat.iter.
+
+Lemma dip_source1RB floor bound m v d r :
+  floor<=m -> 4<=m -> bound<=r -> 1<=d -> valid v -> front d r v ->
+  source1RB floor bound m v.
+Proof.
+  intros P M B D V [L [F _]]. split;[exact M|]. split;[exact P|].
+  split;[exact (valid_input _ V)|]. rewrite head4_same by lia.
+  exact (Nat.le_trans _ _ _ (margin_up _ _ B) F).
+Qed.
+
+Lemma dip_reset1RB floor bound H m r e a v h : floor<=m -> bound<=r ->
+  frame H m r e 3 (a::v) -> twins1RB floor bound m m (resetF m h v).
+Proof.
+  intros F B T.
+  pose proof (frame_push _ _ _ _ _ _ (frame_pop _ _ _ _ _ _ _ T)) as A.
+  destruct (frame_many _ _ _ _ _ _ (h+1) A ltac:(lia) ltac:(lia)) as [I [_ W]].
+  fold (seedF m h v) in W.
+  pose proof (frame_f _ _ _ _ _ _ W ltac:(lia)) as X.
+  pose proof (blevel (fbudget W)) as M.
+  unfold resetF,pairF. split.
+  - exists (seedF m h v). split.
+    + exact (dip_source1RB floor bound m _ 3 (r+2*(h+1)) F M ltac:(lia) ltac:(lia) (fvalid W) (flower W)).
+    + rewrite carries by (rewrite ?f_length;lia). unfold Bound.raw.
+      assert (Z:4<=second (f m (seedF m h v))) by exact (second_min m _ ltac:(lia) (fvalid W)).
+      change (second (f m (seedF m h v))+2*m+4=second (f m (seedF m h v))-2+2*m+6).
+      lia.
+  - exists (f m (seedF m h v)). split;[|reflexivity].
+    exact (dip_source1RB floor bound m _ 3 (r+2*(h+1)+2) F M ltac:(lia) ltac:(lia) (fvalid X) (flower X)).
+Qed.
+
+Lemma dip1RB_run : forall floor bound H m r e v, floor<=m -> bound<=r -> 4<=m ->
+@use G12/Dip.v 99 102
+    bound<=s /\ stamp1RB floor bound (S m) 4 a /\ twins1RB floor bound m m w /\
+    follows dip (State 1 false v) (State (a-2) false w).
+Proof.
+  intros floor bound H m r e v Floor Budget M A L.
+@use G12/Dip.v 106 188
+  split;[lia|]. split.
+  - exists v3. split;[|reflexivity].
+    apply (dip_source1RB _ _ _ _ 3 (r+2+2+2));auto;lia.
+  - split;[exact (dip_reset1RB floor bound _ m s4 _ _ _ (x+1) Floor ltac:(lia) Y3)|].
+@use G12/Dip.v 189 201
+Theorem dip_track1RB : forall floor bound base x m y n l b,
+  tracked1RB floor bound base x l b -> dipped x m=Some (y,n) ->
+  exists t s, tracked1RB floor bound base y t s /\ vals t n=vals l m /\ follows dip b s.
+Proof.
+  intros floor bound base x m y n l [h z v]
+    (_ & (xs & XL & Tags) & (q & Q0 & Q1 & _) & H & k & r & M & Budget) E0.
+@use G12/Dip.v 219 236
+  assert (Floor : floor<=j).
+  { pose proof (leq_ok _ _ _ P l SP CV) as P0. rewrite Q0,J in P0. lia. }
+  destruct (dip1RB_run floor bound _ _ _ _ _ Floor Budget J4 A3 Lv)
+    as (K0 & s & c & a & w & S0' & Rc & Ra & B & U & Lw & LB & Stamp & Twins & R).
+@use G12/Dip.v 239 245
+  unfold renew in E1.
+  destruct (_ && _) eqn:D0;[|discriminate]. injection E1 as <- <-.
+  repeat rewrite andb_true_iff in D0. destruct D0 as [[[[[I V] Y] _] _] _].
+  apply Nat.ltb_lt in I.
+  destruct (put_in_place _ _ _ _ _ _ _ _ _ W (border (fbudget B))
+    (eq_trans (lift_ok _ _ _) Jx) Ra I V Y) as (f0 & C0 & E).
+  set (purse0:=refreshed_wallet (raised_wallet (purse x) e (indexJ x) 6) e (lift (indexJ x)) 4) in *.
+  assert (M0:models (Table purse0 (lift p) (offset (heat purse0) (-2)) false
+    (lift p) e (twin (lift p))) (f0::l) (a-2) false w K0 j s).
+  { constructor.
+    - exact C0.
+    - cbn [regH]. rewrite offset_ok,E. destruct (major Ra). lia.
+    - reflexivity.
+    - cbn [indexJ vlevel]. rewrite lift_ok,J,Lw,Nat.add_sub. reflexivity.
+    - exact (eq_trans (lift_ok _ _ _) J).
+    - exact B.
+    - exists j. split;[exact (eq_trans (lift_ok _ _ _) J)|exact U]. }
+  assert (TG:tag1RB floor bound f0).
+  { destruct Stamp as (v0 & Src & A0). exists (S j),v0. split;[exact Src|].
+    change (raw1RB f0=Z.of_nat (Bound.raw (S j) v0)). rewrite A0.
+    change (number (f0::l) (head_height (lift (indexJ x)) 4)=Z.of_nat a) in E.
+    unfold head_height in E. rewrite offset_ok,ladd_ok,scale_ok,lift_ok,Jx in E.
+    change (40*Qz+(40*Mz*f0+0)+(-2)*Z.of_nat (S j)+ -Z.of_nat 4=Z.of_nat a)%Z in E.
+    unfold raw1RB. rewrite !Nat2Z.inj_add,Nat2Z.inj_mul.
+    rewrite Z.mul_add_distr_l,Z.mul_assoc. lia. }
+  exists (f0::l),(State (a-2) false w). split.
+  - split;[exists K0,j,s;exact M0|]. split.
+    + exists (f0::xs). split;[cbn [app];rewrite <-XL;reflexivity|constructor;assumption].
+    + split.
+      * exists j. split;[exact (eq_trans (lift_ok _ _ _) J)|]. split;[exact Floor|].
+        exists j. exact (conj (eq_trans (lift_ok _ _ _) J) Twins).
+      * exists K0,j,s. exact (conj M0 LB).
+  - split;[apply all_lift|exact R].
+Qed.

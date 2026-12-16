@@ -129,7 +129,7 @@ In the proof bundle’s `two-state/` directory, run `python3 marked-replay.py`, 
 
 ## BB(8)
 
-The [eight-state return](../proofs/bb8/g12-return/) gives $`T>S>f_{\omega+1}(f_{\omega+1}(38))`$ for the move count and final ones. The first command checks the finite calculations. The second also checks the Coq implication. The [paper induction](../proofs/bb8/g12-return/PROOF.md) supplies its middle segment.
+The [eight-state return](../proofs/bb8/g12-return/) halts on a blank tape. Its step count $T$ and final population $S$ satisfy $`T>S>f_{\omega+1}(f_{\omega+1}(38))`$. The first command checks the finite calculations in the [paper proof](../proofs/bb8/g12-return/PROOF.md). The second also checks the induction and a [stronger score bound](../proofs/bb8/g12-return/rocq/Physical/Score.v) in Rocq.
 
 ```sh
 sh proofs/bb8/g12-return/verify.sh

@@ -1,0 +1,46 @@
+(* maxilism | CC BY 4.0 *)
+(** Word and counter synchronization on the 1RB table. Adapted from
+    G12.Words0LC and G12.Driver0LC, using G12.Cuts and the 1RB edge only.
+    The mirror of E0 = 1RB is A0 = 1LG. *)
+From G12 Require Export Cuts GRouteWords.
+From Branch Require Export Tape.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Definition gm1RB : TM := fun '(q,b) =>
+  match q,b with A,S0 => Some (S1,L,G) | _,_ => gm (q,b) end.
+
+@use G12/Words0LC.v 11 23 extra8=extra1RB gm8=gm1RB lift8=lift1RB
+  | Cursor l (rbit false::r) true gA => put l r true false gG
+  | Cursor (bit false::l) r false gA => put l r true false gG
+  | Cursor [] r false gA => put [] r true false gG
+@use G12/Words0LC.v 27 35 cross8=cross1RB extra8=extra1RB extra_ok8=extra_ok1RB gm8=gm1RB
+    apply evstep_one; apply step_left; reflexivity.
+Qed.
+
+@use G12/Words0LC.v 39 179 Turn8=Turn1RB apply_op8=apply_op1RB apply_op_ok8=apply_op_ok1RB check_word8=check_word1RB cross8=cross1RB cross_ok8=cross_ok1RB extra_ok8=extra_ok1RB gm8=gm1RB lift8=lift1RB pl_cons8=pl_cons1RB pl_nil8=pl_nil1RB plays8=plays1RB repeat_adjusted8=repeat_adjusted1RB seek8=seek1RB seek_ok8=seek_ok1RB ss_ev8=ss_ev1RB ss_fold8=ss_fold1RB ss_pos8=ss_pos1RB ss_zero8=ss_zero1RB strip_step8=strip_step1RB sweep8=sweep1RB sweep_ok8=sweep_ok1RB walkOps8=walkOps1RB walkOps_ok8=walkOps_ok1RB word_many8=word_many1RB word_once8=word_once1RB
+
+@use G12/Words0LC.v 180 210 checkRoute8=checkRoute1RB checkRoute_ok8=checkRoute_ok1RB check_word8=check_word1RB left_ok8=left_ok1RB route8=route1RB route_app8=route_app1RB route_cons8=route_cons1RB route_nil8=route_nil1RB
+
+Notation "c ==>1 d" := (c -[gm1RB]->* d) (at level 40).
+
+Lemma turn1RB : forall a b h z v, Turn1RB a b ->
+  approach (pl blank a) h z v ==>1 prepared (pl blank b) h z v.
+Proof. intros a b h z v T. unfold approach,prepared. apply T. Qed.
+Lemma through1RB : forall a b h z v d, 0<h -> valid v -> Turn1RB a b ->
+  prepared (pl blank b) h z v ==> d -> DD (pl blank a) h z v ==>1 d.
+Proof.
+@use G12/Driver0LC.v 19 70 held8=held1RB lift8=lift1RB turn8=turn1RB
+  valid (vec r) /\ base ==>1 DD (pl blank w) (remH r) (flag r) (vec r).
+@use G12/Driver0LC.v 72 122 held8=held1RB plays8=plays1RB running8=running1RB strip_step8=strip_step1RB sync_one8=sync_one1RB sync_script8=sync_script1RB sync_times8=sync_times1RB through8=through1RB
+End From.
+Lemma gm1RB_perm : Perm (flip gm1RB) (parse table1RB) renameE.
+Proof.
+  split.
+@use G12/GNorm.v 50 52
+Lemma normalize1RB : forall c d, c ==>1 d ->
+  exists n, normalized c -[parse table1RB]->> n / normalized d.
+Proof.
+  intros [q t] [p r] H. destruct (with_counter H) as [n J]. exists n.
+  exact (perm_multistep _ _ _ gm1RB_perm n q (flip_tape t) p (flip_tape r)
+    (flip_multistep gm1RB n _ _ J)).
+Qed.

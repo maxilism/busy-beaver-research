@@ -21,7 +21,7 @@ f_\omega(n)=f_n(n),\qquad f_{\omega+1}(n)=f_\omega^n(n).
 
 This proof uses Jeff Ketchersid’s G12 machine and its counter dynamics. In the G12 table `F1` goes to D. Here it goes to H, whose transition on 0 agrees with `D0`. We follow the G12 opening up to the first read of `E0`, where G12 halts. Here `E0` restarts in B. The resulting continuation makes repeated returns to one tape shape. At return number $N$ a remainder changes and the run reaches `H1`.
 
-The Rocq results include the run to the restart, local counter and arithmetic lemmas, the final sweep and a conditional bound. The argument between the restart and the final sweep uses the joined Python check and the inductions below. The hypothesis `middle_segment` of `conditional_bound` specifies this intervening run and its growth. The written proof supplies the hypothesis.
+The [Rocq proof](rocq/Physical/Halt.v) establishes the same theorem. The lemma `middle1RB` supplies the `middle_segment` hypothesis of [`conditional_bound`](Bound.v). It connects the restart to the final sweep by induction over the returns. The [score calculation](rocq/Physical/Score.v) gives a stronger bound.
 
 ## Tape and counter rules
 

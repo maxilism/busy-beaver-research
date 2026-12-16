@@ -1,0 +1,100 @@
+(* maxilism | CC BY 4.0 *)
+(** A scalar semantics common to the old G12 cut and all three 1RB stages.
+    No left word, TM, tape or reachability appears in [runPlans]. *)
+From Physical Require Export Turn.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque GSeed.seed GSeed.tower omega Nat.iter target drive
+  commonA commonV first_word final_word plans start_table.
+
+Definition quota (d:GPlan.recurrence) (m:list Z) (r:regs) (q:nat) :=
+  (0 < stride d)%Z /\
+  nth_error (Z.of_nat (remH r)::m) (which d) =
+    Some (stride d * Z.of_nat q + stop d)%Z.
+Definition scalar (a:GPlan.plan) (m:list Z) (r:regs) (n:list Z) (s:regs) :=
+  safe m /\ safe n /\
+  match recur a with
+  | None => follows (script a) r s /\ aligned (joins a) m n
+  | Some d => exists q b,
+      quota d m r q /\ adjusted q (shifts d) m b /\ safe b /\
+      times (follows (script a)) q r s /\ aligned (joins a) b n
+  end.
+Inductive runPlans : list GPlan.plan -> list Z -> regs -> list Z -> regs -> Prop :=
+| rp_nil : forall m r, runPlans [] m r m r
+| rp_cons : forall a ps m r n s o t,
+    scalar a m r n s -> runPlans ps n s o t -> runPlans (a::ps) m r o t.
+
+Theorem play1RB base w ps v : route1RB w ps v ->
+  forall m r n s, runPlans ps m r n s ->
+  running1RB base w m r -> running1RB base v n s.
+Proof.
+  intros Path. induction Path as [w|w a w' ps v P T IH];
+    intros m r n s D R; inversion D as [|a' ps' m' r' y b n' s' H K];subst.
+  - exact R.
+  - eapply IH;[exact K|]. unfold left_ok1RB in P. destruct H as [M [N U]].
+    destruct (recur a) as [d|].
+    + destruct U as (q & z & _ & Sh & Z0 & F & G).
+      exact (sync_times1RB base _ _ _ _ _ _
+        (word_many1RB _ _ _ _ _ _ _ _ _ P Sh G M Z0 N) F R).
+    + destruct U as [F G].
+      exact (sync_script1RB base _ _ _ _ _ (word_once1RB _ _ _ _ _ _ P G M N) F R).
+Qed.
+
+Theorem playG12 w ps v : route w ps v ->
+  forall m r n s, runPlans ps m r n s -> running w m r -> running v n s.
+Proof.
+  intros Path. induction Path as [w|w a w' ps v P T IH];
+    intros m r n s D R; inversion D as [|a' ps' m' r' y b n' s' H K];subst.
+  - exact R.
+  - eapply IH;[exact K|]. unfold left_ok in P. destruct H as [M [N U]].
+    destruct (recur a) as [d|].
+    + destruct U as (q & z & _ & Sh & Z0 & F & G).
+      exact (sync_times _ _ _ _ _ _ (word_many _ _ _ _ _ _ _ _ _ P Sh G M Z0 N) F R).
+    + destruct U as [F G].
+      exact (sync_script _ _ _ _ _ (word_once _ _ _ _ _ _ P G M N) F R).
+Qed.
+
+Lemma quota_ok n h m d u l q r :
+  loop_count n h m d = Some u -> number l u=Z.of_nat q ->
+  number l h=Z.of_nat (remH r) -> quota d (vals l m) r q.
+Proof.
+  unfold loop_count,quota. intros H U J.
+  destruct (nth_error (h::m) (which d)) as [x|] eqn:F; [|discriminate].
+  destruct (Z.ltb 0 (stride d)) eqn:T;[|discriminate].
+  destruct (exactq (offset x (-stop d)) (stride d)) as [z|] eqn:E;[|discriminate].
+  destruct (leq n (lit 2) z);[|discriminate]. injection H as <-.
+  split; [apply Z.ltb_lt,T|]. rewrite <-J.
+  change (nth_error (map (number l) (h::m)) (which d) = Some (stride d * Z.of_nat q + stop d)%Z).
+  rewrite nth_error_map,F. cbn [option_map].
+  pose proof (exactq_ok _ _ _ E l) as A. rewrite offset_ok,U in A. f_equal. lia.
+Qed.
+
+Section AnyEngine.
+Context {A:Type} (E:engine A) (ok:A->list Z->regs->Prop) (cert:sound E ok).
+Lemma advance_scalar : forall a x m y n l r,
+  ok x l r -> safe (vals l m) -> advance_plan E a x m=Some (y,n) ->
+  exists t s, ok y t s /\ scalar a (vals l m) r (vals t n) s.
+Proof.
+  intros a x m y n l r H K J. unfold scalar,advance_plan in *.
+  destruct (recur a) as [d|].
+@use G12/Driver0LC.v 134 137
+    destruct (denoted _ _ cert _ _ _ H) as [D [L Head]].
+@use G12/Driver0LC.v 139 144
+    rewrite M in G. exists t,s. split; [exact Y0|]. split;[exact K|]. split;[exact N|].
+    exists q,(vals l m2). split; [exact (quota_ok _ _ _ _ _ _ _ _ U C Head)|].
+    exact (conj Sh (conj T (conj Z0 G))).
+@use G12/Driver0LC.v 147 149
+    rewrite M in G. exists t,s. exact (conj Y0 (conj K (conj N (conj Z0 G)))).
+Qed.
+Theorem drive_scalar : forall ps x m y n l r,
+  ok x l r -> safe (vals l m) -> drive E ps x m=Some (y,n) ->
+  exists t s, ok y t s /\ safe (vals t n) /\ runPlans ps (vals l m) r (vals t n) s.
+Proof.
+  intros ps. induction ps as [|a ps IH]; intros x m y n l r H K D.
+  - injection D as <- <-. exists l,r. split; [exact H|]. split; [exact K|constructor].
+  - cbn [drive] in D. destruct (advance_plan E a x m) as [[b v]|] eqn:B;[|discriminate].
+    destruct (advance_scalar _ _ _ _ _ _ _ H K B) as (l' & r' & J & S0').
+    destruct (IH _ _ _ _ _ _ J (proj1 (proj2 S0')) D) as (t & s & U & V & W).
+    exists t,s. split; [exact U|]. split; [exact V|]. econstructor; eassumption.
+Qed.
+End AnyEngine.

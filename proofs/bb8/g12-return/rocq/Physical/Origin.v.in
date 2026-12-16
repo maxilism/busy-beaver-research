@@ -1,0 +1,64 @@
+(* maxilism | CC BY 4.0 *)
+(** Recover the exact G12 scalar computation, not just its size/spacing
+    profile. Extraction adapted from G12.StartData, via drive_scalar. *)
+From Physical Require Export Decode.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Local Opaque GSeed.seed GSeed.tower omega Nat.iter target drive
+  commonA commonV first_word final_word plans start_table.
+Definition markers a b k := [Z.of_nat a; Z.of_nat b; Z.of_nat k].
+Definition initial a b k h t :=
+  runPlans plans [] (State commonA false commonV) (markers a b k) (State h false t) /\
+  20<=a /\ 31<=b /\ 21<=k /\ good 2 h /\ valid t /\
+  target 29 < vlevel false t /\ 64*target 30+64 <= hd 0 t.
+
+Theorem scalar_origin : exists a b k h t, initial a b k h t.
+Proof.
+  pose proof last_checked as C0. unfold last_success in C0.
+  destruct (drive machine plans start_table []) as [[x m]|] eqn:Run;[|discriminate].
+  destruct honest_start as [l0 M0].
+  destruct (drive_scalar machine honest sound_machine plans start_table [] x m l0 _
+    M0 (Forall_nil _) Run) as [l [[h z t] [[hist [level [budget0 M]]] [Safe R0]]]].
+@use G12/StartData.v 65 99
+  rewrite Vals in R0. exists a,b,k,h,t.
+  exact (conj R0 (conj A1 (conj B1 (conj K1 (conj H (conj T (conj Level Head))))))).
+Qed.
+
+Lemma initial_cut a b k h t : initial a b k h t ->
+  exists n, c0 -[splitTM]->> n / cutConfig (2*a+1) (2*b+1) k h t.
+Proof.
+  intros (D & _ & _ & _ & [_ H] & _).
+  assert (S0':running first_word [] (State commonA false commonV)).
+  { change (live (view first_word []) commonA false commonV).
+    rewrite start_view. exact live_start. }
+  pose proof (playG12 _ _ _ route_checked _ _ _ _ D S0') as Y.
+  unfold running,markers in Y. rewrite finish_view,!Nat2Z.id in Y.
+  change (live (terminal 13 (2*a+1) (2*b+1) k) h false t) in Y.
+  exact (normalize_run _ (sweep_to_halt _ _ _ _ _ _ Y ltac:(lia) ltac:(lia) ltac:(lia))).
+Qed.
+Lemma same_cut n m a b k h t x y j g u :
+  c0 -[splitTM]->> n / cutConfig a b k h t ->
+  c0 -[splitTM]->> m / cutConfig x y j g u ->
+  cutConfig a b k h t = cutConfig x y j g u.
+Proof.
+  intros C D. destruct (Nat.lt_trichotomy n m) as [L|[E|L]].
+  - exfalso. refine (exceeds_halt _ _ _ _ _ _ L D).
+    exists (cutConfig a b k h t). split; [exact C|reflexivity].
+  - subst m. exact (multistep_deterministic _ _ _ _ _ C D).
+  - exfalso. refine (exceeds_halt _ _ _ _ _ _ L C).
+    exists (cutConfig x y j g u). split; [exact D|reflexivity].
+Qed.
+
+Definition landing a b k h t :=
+  DD (pl blank (view word1RB (markers a b k))) (h-2) true t.
+Theorem origin_exact a b k h t d : initial a b k h t -> entry1RB d ->
+  d = normalized (landing a b k h t).
+Proof.
+  intros S0' (x & m & l & hist & lev & r & i & j & c & g & u & n & Entry).
+  cbv zeta in Entry.
+  destruct Entry as (_ & _ & _ & _ & _ & _ & Vals & _ & _ & _ & _ & _ & _ & G & U & _ & _ & [D _] & _ & _ & _ & _ & _ & End).
+  destruct (initial_cut _ _ _ _ _ S0') as [s C].
+  destruct S0' as (_ & _ & _ & _ & H & T & _).
+  destruct (cut_inj _ _ _ _ _ _ _ _ _ _ H T G U (same_cut _ _ _ _ _ _ _ _ _ _ _ _ C D))
+    as [E1 [E2 [E3 [E4 E5]]]]. subst i j c g u. rewrite Vals in End. exact End.
+Qed.

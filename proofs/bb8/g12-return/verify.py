@@ -65,16 +65,16 @@ def expand(line, sources):
 
 
 def prepare(work, formal):
-    """Fetch just the route for Python, or the common proof up to StartData."""
+    """Fetch just the route for Python, or the common proof through Driver0LC."""
     files, pins = {ROUTE: []}, {ROUTE: ROUTE_HASH}
     if formal:
         files, pins = {}, {}
         recipe = read_source(PRIOR, RECIPE).split("\n", 1)[1]
         for line in recipe.splitlines(keepends=True):
+            if line == "@route\n":
+                break
             if line.startswith("@@ "):
                 _, name, *pin = line.split()
-                if name == "G12/Words0LC.v":
-                    break
                 if not re.fullmatch(r"(BusyCoq|BB7|G12|GCert)/\w+\.v", name) or name in files:
                     raise ValueError(f"Invalid module {name}")
                 files[name] = []
@@ -82,7 +82,7 @@ def prepare(work, formal):
                     pins[name], = pin
             else:
                 files[name].append(line)
-        if (len(files), len(pins), pins.get(ROUTE)) != (80, 75, ROUTE_HASH):
+        if (len(files), len(pins), pins.get(ROUTE)) != (87, 75, ROUTE_HASH):
             raise ValueError("Unexpected source list")
     print(f"Fetching and checking {len(pins)} pinned source file(s)", flush=True)
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -102,8 +102,11 @@ def main():
     if not __debug__ or sys.version_info < (3, 10):
         raise SystemExit("Use Python 3.10 or later with assertions enabled")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--coq", action="store_true", help="also check the formal lemmas with Coq 8.20.1")
+    parser.add_argument("--coq", action="store_true", help="also check the blank-tape proof with Coq 8.20.1")
+    parser.add_argument("-j", type=int, default=2, metavar="JOBS", help="parallel Coq jobs (default 2)")
     args = parser.parse_args()
+    if args.j < 1:
+        parser.error("JOBS must be positive")
     sys.path.insert(0, str(HERE))
     import joined
     import replay
@@ -121,10 +124,10 @@ def main():
         work = Path(folder)
         route = prepare(work, args.coq)
         joined.run(route)
-        print("Finite checks passed. The induction over all returns is in PROOF.md.", flush=True)
+        print("Finite checks passed.", flush=True)
         if args.coq:
             import kernel
-            kernel.check(work, table)
+            kernel.check(work, table, expand, args.j)
 
 
 if __name__ == "__main__":

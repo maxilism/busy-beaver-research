@@ -1,0 +1,44 @@
+(* maxilism | CC BY 4.0 *)
+(** Guard the persistent valuation suffix of length [nbase].
+    Adapted from GCert.Renew, Accelerate, Ordinary, and Physical.Pattern.
+    The ordinary stage uses no dip and retains the standard parts. *)
+From Physical Require Export Sources.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+
+Module Protected.
+Section Engine.
+Variable nbase:nat.
+
+Definition renew (s:wallet) (m:list lin) i p d e j k :=
+ if nbase <? width s then
+@use GCert/Renew.v 8 10
+ else None
+ else None.
+
+@use GCert/Renew.v 56 64
+
+@use GCert/Renew.v 88 96
+
+@use GCert/Accelerate.v 29 37
+
+@use GCert/Accelerate.v 69 75
+
+@use GCert/Ordinary.v 16 22
+
+@use GCert/Ordinary.v 55 70
+
+Definition ordinary p := replay_parts (length p) p.
+
+Definition machine := Engine table size regH ordinary accelerate.
+
+Definition alt p u x m :=
+  if same_ops p (rotation 0 3 0) then grouped x m u 0 3 0
+  else if same_ops p (concat (repeat (pattern 1 0 2) 5)) then grouped x m (scale 5 u) 1 0 2
+  else if same_ops p (pattern 2 0 1) then grouped x m u 2 0 1
+  else accelerate p u x m.
+
+Definition altMach := Engine table size regH ordinary alt.
+
+End Engine.
+End Protected.

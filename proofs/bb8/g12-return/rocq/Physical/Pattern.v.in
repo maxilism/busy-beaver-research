@@ -1,0 +1,79 @@
+(* maxilism | CC BY 4.0 *)
+(** Additional rotations of grouped resets in the 1RB return. Adapted
+    from GCert.Groups and GCert.Accelerate. The third group can advance;
+    only the fourth group must have no leading advance. *)
+From G12 Require Export Driver0LC.
+Set Default Goal Selector "!".
+Open Scope nat_scope.
+Definition rotation a b c := group a++group 0++group b++group 0++advance c.
+Lemma rotation_run : forall H k r e d v h a b c j,
+@use GCert/Groups.v 67 69
+   follows (rotation a b c) (State h false v) (State (x-2) false w).
+Proof.
+ intros H k r e d v h a b c j F D L G J.
+ destruct (group_run _ _ _ _ _ _ _ a j F D L G J) as [A [s1 [v1 [I1 [F1 [L1 [_ [G1 P1]]]]]]]].
+ destruct (group_run _ _ _ _ _ _ _ 0 _ F1 ltac:(lia) L1 G1 ltac:(lia))
+   as [B [s2 [v2 [I2 [F2 [L2 [_ [G2 P2]]]]]]]].
+ destruct (group_run _ _ _ _ _ _ _ b _ F2 ltac:(lia) L2 G2 ltac:(lia))
+   as [C [s3 [v3 [I3 [F3 [L3 [[X _] [G3 P3]]]]]]]].
+ rewrite Nat.add_0_r in F2,L2.
+@use GCert/Groups.v 78 86
+   unfold rotation.
+@use GCert/Groups.v 88 91
+Lemma rotations : forall a b c q H k r e d v h j,
+@use GCert/Groups.v 93 96
+   times (follows (rotation a b c)) q (State h false v) (State (x-2) false w).
+Proof.
+ intros a b c q. induction q as [|q IH];intros H k r e d v h j Q F D L G J;
+ [lia|].
+ destruct (rotation_run _ _ _ _ _ _ _ a b c j F D L G J) as [A [t [u [y [U [B [N [T [R [G0 P]]]]]]]]]].
+@use GCert/Groups.v 102 116
+Lemma rotated_ok : forall a b c x u m y n l r q, honest x l r ->
+ 1<=q -> number l u=Z.of_nat q -> grouped x m u a b c=Some(y,n) ->
+ exists t s, honest y t s /\ vals t n=vals l m /\ times (follows (rotation a b c)) q r s.
+Proof.
+@use GCert/Accelerate.v 42 55
+ destruct (rotations a b c q _ _ _ _ _ _ _ j Q W (inherited (peeks x)) L G ltac:(lia))
+@use GCert/Accelerate.v 57 64
+Lemma times_cut {X} (R:X->X->Prop) n m a c : times R (n+m) a c ->
+  exists b, times R n a b /\ times R m b c.
+Proof.
+  revert a. induction n as [|n I]; intros a T.
+  - exists a. split;[constructor|exact T].
+  - inversion T as [|? ? b ? U V];subst. destruct (I b V) as (d & J & K).
+    exists d. split;[econstructor;eassumption|exact K].
+Qed.
+Lemma follows_repeat p n r s : times (follows p) n r s ->
+   follows (concat (repeat p n)) r s.
+Proof.
+  intro H. induction H;[constructor|]. eapply follows_cat;eassumption.
+Qed.
+Lemma repeated p n q r s : times (follows p) (q*n) r s ->
+  times (follows (concat (repeat p n))) q r s.
+Proof.
+  revert r. induction q as [|q I];intros r T.
+  - inversion T;subst. constructor.
+  - destruct (times_cut _ n (q*n) _ _ T) as (b & H & J).
+    eapply ti_cons;[apply follows_repeat,H|apply I,J].
+Qed.
+Definition alt p u x m :=
+  if same_ops p (rotation 0 3 0) then grouped x m u 0 3 0
+  else if same_ops p (concat (repeat (pattern 1 0 2) 5)) then grouped x m (scale 5 u) 1 0 2
+  else if same_ops p (pattern 2 0 1) then grouped x m u 2 0 1
+  else accelerate p u x m.
+Definition altMach := Engine table size regH ordinary8 alt.
+Theorem sound_alt : sound altMach honest.
+Proof.
+  constructor;[exact honest_info|exact (pass_ok _ _ sound_machine8)|].
+  intros p u x m y n l r q H Q C Z0. change (alt p u x m=Some(y,n)) in Z0.
+  unfold alt in Z0. destruct (same_ops _ _) eqn:T.
+  - apply same_ops_ok in T. subst p. exact (rotated_ok 0 3 0 x u m y n l r q H ltac:(lia) C Z0).
+  - destruct (same_ops p (concat (repeat (pattern 1 0 2) 5))) eqn:U.
+    + apply same_ops_ok in U. subst p.
+      assert (S:number l (scale 5 u)=Z.of_nat (q*5)) by (rewrite scale_ok,C;lia).
+      destruct (grouped_ok 1 0 2 x (scale 5 u) m y n l r (q*5) H ltac:(lia) S Z0) as (t & s & Y & E & D).
+      exists t,s. exact (conj Y (conj E (repeated _ _ _ _ _ D))).
+    + destruct (same_ops p (pattern 2 0 1)) eqn:V.
+      * apply same_ops_ok in V. subst p. exact (grouped_ok 2 0 1 x u m y n l r q H ltac:(lia) C Z0).
+      * exact (accelerate_ok _ _ _ _ _ _ _ _ _ H Q C Z0).
+Qed.
