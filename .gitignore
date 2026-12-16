@@ -1,13 +1,13 @@
 __pycache__/
 *.pyc
 paper.tex
-/support/verification/bb-3-3/ternary-entry/basin
-/support/verification/bb-3-3/ternary-entry/returns.bin
+/proofs/bb3x3/ternary-entry/basin
+/proofs/bb3x3/ternary-entry/returns.bin
 
 # Release notes ship as PDFs. Previously tracked sources remain tracked.
 *.tex
-!/support/verification/bb-x-2/ten-parity/ten-parity.tex
-!/support/verification/bb-x-2/c4-start-d/c4-start-d.tex
+!/proofs/binary/ten-parity/ten-parity.tex
+!/proofs/binary/c4-start-d/c4-start-d.tex
 *.aux
 *.log
 *.fls
