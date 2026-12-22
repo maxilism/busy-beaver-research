@@ -1,0 +1,183 @@
+-- maxilism | CC BY 4.0
+import FCount
+
+/-! Worlds for the loop-free tree. A world at height h ≥ 1 may return and grow. A saved row of level k restores
+    height k, so only levels ≥ 1 are useful. Adapted from hzyhhzy's Worlds, Names and Meaning. -/
+set_option autoImplicit false
+namespace BBZ.Free
+-- @use Worlds 9 12
+
+structure World (q c : Nat) where
+-- @use Worlds 45 49
+  bound : F ⟨h,A⟩ x < q
+  pos : 2 ≤ x
+  live : 1 ≤ h
+  pub : Public A c
+
+variable {q c h p k d l i j a b : Nat} {A U : Tab}
+-- @use Worlds 56 67
+
+theorem World.less (W : World q c) : W.x < q := Nat.lt_of_le_of_lt (F_ge W.good _) W.bound
+
+-- @use Worlds 93 96
+-- @use Worlds 98 100
+  ⟨e.le,e.map,e.copies,fun _ h => e.fixes (Nat.lt_of_lt_of_le h l)⟩
+-- @use Worlds 102 108
+-- @use Worlds 110 114
+  fun _ => ⟨Nat.le_refl _,.refl _,fun r hr => by rwa [shift_id],fun _ _ => rfl⟩
+-- @use Worlds 116 118
+theorem Incl.of_add (le : W.x ≤ Y.x) (eq : Y.A = W.A++U) : Incl W Y := by
+  intro d
+  refine ⟨le,?_,?_,fun _ _ => rfl⟩
+-- @use Worlds 123 125
+
+-- @use Worlds 158 158
+  W.x ≤ Y.x ∧ Row.mk k W.A id ∈ Y.A ∧ 1 ≤ k
+
+/-- The only growth step. It saves the table and exponentiates the budget. -/
+theorem World.save (W : World q c) (pos : 2 ≤ W.h) :
+-- @use Worlds 165 165
+      Saved W Y Y.h ∧ 2^W.x ≤ Y.x := by
+  rcases W with ⟨h,A,x,legal,good,bound,px,live,pub⟩
+  obtain ⟨k,rfl⟩ : ∃ k, h = k+1 := ⟨h-1,by dsimp only at pos; omega⟩
+  dsimp only at pos
+  have le : x ≤ 2^x := Nat.le_of_lt Nat.lt_two_pow_self
+  let Y : World q c := ⟨k,put k A,2^x,legal.put k,good.inv (low_rel k A),
+    Nat.lt_of_le_of_lt (F_low good (Nat.le_refl _)) bound,Nat.le_trans px le,by omega,
+    pub.add _⟩
+  exact ⟨Y,Incl.of_add (U:=[Row.mk k A id]) le rfl,rfl,rfl,
+    ⟨le,by simp [Y,put],show 1 ≤ k by omega⟩,Nat.le_refl _⟩
+
+theorem World.raise (W : World q c) (pos : 2 ≤ W.h) :
+-- @use Worlds 173 173
+  obtain ⟨Y,a,b,_,_,d⟩ := W.save pos
+  exact ⟨Y,a,b,d⟩
+
+theorem World.descend (W : World q c) (lo : 1 ≤ h) (le : h ≤ W.h) :
+    ∃ Y : World q c, Incl W Y ∧ Y.h = h := by
+-- @use Worlds 149 150
+  | refl => exact ⟨W,.refl _,he⟩
+  | @step k m ih =>
+    have m' : h ≤ k := m
+    obtain ⟨Z,e,d,_⟩ := W.save (by omega)
+    obtain ⟨Y,t,p⟩ := ih Z (by omega)
+    exact ⟨Y,e.trans t,p⟩
+
+theorem World.restore (W Y : World q c) (le : W.x ≤ Y.x) (hk : 1 ≤ k)
+-- @use Worlds 184 186
+-- @use Worlds 188 191
+  have mem := mem_return row pass
+  have bd : F ⟨k,glue W.A Y.A u⟩ Y.x < q := by
+    rcases Y with ⟨h,A,x,legal,good,bound,px,live,pub⟩
+    obtain ⟨t,rfl⟩ : ∃ t, h = t+1 := ⟨h-1,by omega⟩
+    exact Nat.lt_of_le_of_lt (F_ret good mem x) bound
+-- @use Worlds 192 192
+    Y.good.inv (.ret row pass),bd,Y.pos,hk,W.pub.add _⟩
+  refine ⟨Z,u,rfl,Incl.of_add (U:=Y.A.map (Row.shift u)) le rfl,
+    ⟨Nat.le_refl _,ga.moves,?_,?_⟩,fun _ b l => ga.lowInv ⟨b,l⟩⟩
+-- @use Worlds 198 204
+-- @use Worlds 206 208
+  obtain ⟨D,u,hh,inc,out,fix⟩ := W.restore Z (Nat.le_trans sv.1 e.le) sv.2.2 row lt hn
+-- @use Worlds 210 210
+  exact ⟨D,u,hh,inc,out,fun _ j l => fix j (Nat.lt_of_lt_of_le l sh)⟩
+
+/-! ### The first world -/
+/-- The table after j growth steps from the empty root of height n. -/
+def chain (n : Nat) : Nat → Tab
+  | 0 => []
+  | j+1 => put (n-(j+1)) (chain n j)
+
+theorem chain_length (n j) : (chain n j).length = j := by
+  induction j with
+  | zero => rfl
+  | succ j ih => rw [chain,put_length,ih]
+theorem chain_native (n : Nat) : ∀ j p, p < j → Home (chain n j) p ∧ n-j ≤ level (chain n j) p := by
+  intro j
+  induction j with
+  | zero => intro p h; omega
+  | succ j ih =>
+    intro p h
+    rw [chain]
+    by_cases l : p < j
+    · have b : p < (chain n j).length := by rw [chain_length]; exact l
+      obtain ⟨a,d⟩ := ih p l
+      unfold Home level at *
+      rw [cell_put _ b]
+      exact ⟨a,Nat.le_trans (by omega) d⟩
+    · have e : p = (chain n j).length := by rw [chain_length]; omega
+-- @use Worlds 232 234
+
+theorem chain_run (n : Nat) : ∀ j, j ≤ n → ∃ x, 2+j ≤ x ∧ (1 ≤ j → 2*(j+1) ≤ x) ∧
+    Legal (chain n j) ∧ Good ⟨n-j,chain n j⟩ ∧ F ⟨n-j,chain n j⟩ x ≤ B n := by
+  intro j
+  induction j with
+  | zero => exact fun _ => ⟨2,by omega,by omega,.empty,root_good n,Nat.le_refl _⟩
+  | succ j ih =>
+    intro h
+    obtain ⟨x,a,a',b,g,v⟩ := ih (by omega)
+    have e : n-j = (n-(j+1))+1 := by omega
+    rw [e] at g v
+    have big : 2*x ≤ 2^x := by
+      have := (Nat.lt_two_pow_self : x-1 < 2^(x-1))
+      have e : 2^x = 2^(x-1)*2 := by rw [←Nat.pow_succ]; congr 1; omega
+      omega
+    refine ⟨2^x,by omega,by omega,b.put _,g.inv (low_rel _ _),?_⟩
+    exact Nat.le_trans (F_low g (Nat.le_refl _)) v
+
+/-- The threshold is 2c+1, with c at least 1. -/
+theorem initial (n c : Nat) (pos : 1 ≤ c) (hn : 2*c+1 ≤ n) :
+    ∃ W : World (B n + 1) c, W.h = c ∧ n ≤ W.x := by
+  obtain ⟨x,a,a',b,g,v⟩ := chain_run n (n-c) (by omega)
+  have e : n-(n-c) = c := by omega
+  rw [e] at g v
+  refine ⟨⟨c,chain n (n-c),x,b,g,Nat.lt_succ_of_le v,by omega,pos,?_⟩,rfl,?_⟩
+  · intro p hp
+    have t := chain_native n (n-c) p (by omega)
+    rw [e] at t
+    exact ⟨by rw [chain_length]; omega,t⟩
+  · change n ≤ x; have := a' (by omega); omega
+
+/-! ### Names -/
+open FiniteTypes FiniteTypes.Lev
+variable {k t : Lev} {g b : Ctx} {f u : Nat → Nat}
+
+/-- Levels of names. They start at 3 because a restored world must still be
+    able to save twice. -/
+def typeSlot : Lev → Nat
+  | n => 3
+  | pwr k => typeSlot k + 1
+
+theorem typeSlot_pos (k) : 3 ≤ typeSlot k := by
+  induction k with
+  | n => exact Nat.le_refl _
+  | pwr _ ih => exact Nat.le_succ_of_le ih
+
+-- @use Names 21 28
+
+def Nm (q : Nat) (c : Nat) : Lev → Type
+-- @use Names 31 75
+
+abbrev Env (q : Nat) (c : Nat) (g : Ctx) := ∀ ⦃k⦄, V g k → Nm q c k
+
+-- @use Names 79 91
+    Wf W (BBZ.Free.push e v) := by
+-- @use Names 93 96
+
+theorem Wf.carry (he : Wf W e) (x : Ext W Y d f) : Wf Y (BBZ.Free.act f e) :=
+-- @use Names 99 132
+
+-- @use Names 140 143
+  | none => False
+-- @use Names 145 145
+    P.x ≤ W.x ∧ 1 ≤ s ∧ p < P.A.length ∧ Home P.A p ∧ level P.A p = typeSlot (pwr k) ∧
+-- @use Names 147 151
+  · exact m
+-- @use Names 155 155
+    exact ⟨P,s,u ∘ f,z,Nat.le_trans le e.le,keep,hp,hn,sh,e.copies _ row,
+-- @use Names 157 157
+
+/-! ### Meaning -/
+-- @use Meaning 13 108
+    TrueAll (more k Γ) W (BBZ.Free.push e v) := by
+-- @use Meaning 110 114
+end BBZ.Free

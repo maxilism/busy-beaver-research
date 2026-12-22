@@ -22,6 +22,7 @@ For the packages below, run `sh verify.sh` in the linked directory. The fast che
 | [Laver Table Yarn machines](../proofs/families/laver-yarn/) | Source-to-table certificates, legal reads, and literal tape checks for the 88-, 48-, 38- and 149-state machines |
 | [Adaptive 1-Y and ternary BM4](../proofs/families/adaptive-one-y/) | Adaptive packing, fixed-input ternary tables, and the two compositions with the 24-state ULPrSS machine |
 | [Eight-entry 1-Y and the radix card game](../proofs/families/one-y/) | Finite expansion examples and the relation between the card-game bead count and the 1-Y running time |
+| [511-bit lambda term above Loader's number](../proofs/lambda/loader-511/) | Offline checks of the bits, closure, listing and outer iteration. `--contest` compares the C program with the contest page and `--lean` builds the proof |
 | [519-bit lambda term above Loader's number](../proofs/lambda/loader-519/) | Offline checks of the bits, closure, listing and outer iteration. `--contest` compares the C program with the contest page and `--lean` builds the proof |
 | [Nine CoC and ZFC lambda terms](../proofs/lambda/zfc-coc/) | BLC bit lengths, closure, and reduction certificates for the normal-form constructions |
 

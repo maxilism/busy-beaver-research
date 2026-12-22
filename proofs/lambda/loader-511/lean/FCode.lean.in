@@ -1,0 +1,462 @@
+-- maxilism | CC BY 4.0
+import FData
+import FPow
+
+/-! The 511-bit term computes the loop-free rule on labels with the arithmetic `lean3`, for every argument
+    o ≥ 2 of the driver that is a power of 3. Maps are only claimed on powers of 3 (`FnG`), and the lookup needs a
+    gap between labels that powers of 3 provide. Adapted from hzyhhzy's Fold, Lookup, Loops and Driver.
+
+    o is the counter of the current top call, bound by the driver. A row of level k carries the numeral val o k. N only
+    bounds the levels that occur. The level numerals below N are used before the runs at height N are known to be
+    correct. -/
+set_option autoImplicit false
+namespace BBZ.Code
+noncomputable section
+open BBZ.Head BBZ.Free
+
+/-! ### Call closures, by recursion on the height -/
+/-- What `T^h base` satisfies when the driver's variable is the numeral o.
+    No table is mentioned, so tables may contain calls. -/
+def GC (o : Nat) : Nat → Cand
+  | 0 => fun s d => ∃ A : Cand, (∀ e, Has e baseTerm A) ∧ A s d
+  | h+1 => fun s d => ∃ A : Cand, (∀ e, Has e 0 (Num o) → Has e callTerm (GC o h ⇾ A)) ∧ A s d
+
+theorem base_ok (o : Nat) (e : Env) : Has e baseTerm (GC o 0) := by
+  rintro s d ⟨A,h,b⟩; exact h e b
+theorem call_ok {o : Nat} {e : Env} (ho : Has e 0 (Num o)) : Has e callTerm (Step (GC o)) := by
+  apply universal; intro h
+  rintro s d ⟨g,u,rfl,hg,A,a,b⟩
+  exact a e ho ⟨g,u,rfl,hg,b⟩
+
+/-! ### Tables -/
+/-- Handlers may assume p, producers must show it. -/
+def when (p : Prop) (A : Cand) : Cand := fun s d => p ∧ A s d
+theorem when_intro {p : Prop} {A : Cand} {c : Cl} (h : p → Real c A) : Real c (when p A) :=
+  fun ⦃_ _⦄ b => h b.1 b.2
+theorem Real.given {p : Prop} {A : Cand} {c : Cl} (h : Real c (when p A)) (i : p) : Real c A :=
+  fun ⦃_ _⦄ b => h ⟨i,b⟩
+
+/-- A map that is correct on the powers of 3. -/
+def FnG (f : Nat → Nat) : Cand := each fun n => when (Pow3 n) (Lab n ⇾ Lab (f n))
+theorem ident_g {e : Env} : Has e ident (FnG id) := universal fun _ => when_intro fun _ => identity _
+
+abbrev Spec := Cl → Cand → Cand → Prop
+-- @use Fold 10 10
+  ∃ c y a P Q, s = c::y::a ∧ Real y P ∧ spec c P Q ∧ Q a d
+
+/-- The packed field X = λh s a. h K w of a row: it hands the row's call K and saved
+    table w to h and drops the two fields that follow it. -/
+def xpack (K T : Cand) : Cand := each fun A : Cand => (K ⇾ T ⇾ A) ⇾ anyC ⇾ anyC ⇾ A
+
+def spec (o N : Nat) : JT → Spec
+  | [] => fun _ P Q => P = Q
+  | .mk k m V _ g :: ts => fun c P Q => ∃ A,
+      Real c (when (k < N) (FnG g ⇾ xpack (GC o k) (tests (spec o N V)) ⇾
+        Num (val o k) ⇾ Lab m ⇾ P ⇾ A)) ∧ spec o N ts c A Q
+termination_by W => sizeOf W
+
+def Table (o N : Nat) (W : JT) := tests (spec o N W)
+/-- The four fields of a row: map, X, level numeral, birth label. -/
+def rowF (o N : Nat) (r : J) (X : Cand) :=
+  xpack (GC o r.k) (Table o N r.src) ⇾ Num (val o r.k) ⇾ Lab r.birth ⇾ X
+def rowC (o N : Nat) (r : J) (X : Cand) := when (r.k < N) (FnG r.f ⇾ rowF o N r X)
+
+variable {o N : Nat} {W V U : JT} {r t q : J} {ts : JT} {i j k l m n x y h : Nat}
+  {f g b : Nat → Nat} {P Q A : Cand} {c : Cl} {e : Env} {p a s u : E}
+
+@[simp] theorem spec_zero : spec o N [] c P Q ↔ P = Q := by rw [spec]
+theorem spec_cons : spec o N (r::W) c P Q ↔
+    ∃ A, Real c (rowC o N r (P ⇾ A)) ∧ spec o N W c A Q := by cases r; rw [spec]; rfl
+
+theorem spec_append : spec o N (V ++ W) c P Q ↔ ∃ A, spec o N V c P A ∧ spec o N W c A Q := by
+-- @use Fold 30 40
+
+theorem spec_mono {x c : Cl} (hc : spec o N W x P Q) (h : ∀ C, Real x C → Real c C) :
+    spec o N W c P Q := by
+-- @use Fold 67 71
+theorem spec_var {x : Cl} (hc : spec o N W x P Q) (l : e[j]? = some x) :
+    spec o N W (.close (.var j) e) P Q := spec_mono hc (fun _ a => lookup l a)
+
+/-- A copied row: the handler c', which first composes the map with g, may run on
+    W wherever c runs on the shifted rows. A copy of a copy uses this twice. The maps
+    of W keep powers of 3, so g only meets powers of 3. -/
+theorem spec_copy {c c' : Cl} {p : Nat → Nat}
+    (hc : ∀ f X, Pres f → Real c (FnG (g ∘ f) ⇾ X) → Real c' (FnG f ⇾ X))
+    (pw : ∀ q ∈ W, Pres q.f)
+    (h : spec o N (W.map (J.shift p g)) c P Q) : spec o N W c' P Q := by
+-- @use Fold 43 43
+  | nil => simpa using h
+  | cons r rs ih =>
+    rw [List.map_cons] at h
+    obtain ⟨A,a,z⟩ := spec_cons.mp h
+    exact spec_cons.mpr ⟨A,when_intro fun i =>
+      hc r.f (rowF o N r (P ⇾ A)) (pw r (.head _)) (Real.given (p:=r.k < N) a i),
+      ih (fun q h => pw q (.tail _ h)) z⟩
+
+theorem tableLam (h : ∀ c y P Q, Real y P → spec o N W c P Q → Has (y::c::e) p Q) :
+    Has e (two' p) (Table o N W) := by
+  rintro s d ⟨c,y,u,P,Q,rfl,hy,l,k⟩
+  exact .lam (.lam (h c y P Q hy l k))
+/-- A table applied to a handler only: the start value passes by eta. -/
+theorem tableFold (hw : Has e p (Table o N W)) (hc : spec o N W (.close s e) P Q) :
+    Has e (p ⬝ s) (P ⇾ Q) := by
+  rintro z d ⟨y,u,rfl,hy,k⟩
+  exact .ap (hw ⟨_,_,_,_,_,rfl,hy,hc,k⟩)
+theorem tableApp (hw : Has e p (Table o N W)) (hc : spec o N W (.close s e) P Q)
+    (ha : Has e a P) : Has e (p ⬝ s ⬝ a) Q := ap (tableFold hw hc) ha
+
+theorem tableEmpty : Has e emptyTerm (Table o N []) := by
+  apply tableLam; intro c y P Q hy h
+  rw [←spec_zero.mp h]
+  exact hy.here _
+
+theorem Real.up3 (p : Has e (.var j) A) (v w z : Cl) :
+-- @use Lookup 10 10
+theorem Real.up5 (p : Has e (.var j) A) (s u v w z : Cl) :
+    Has (s::u::v::w::z::e) (.var (j+5)) A := ((Real.up3 p v w z).there u).there s
+theorem Real.up4 (p : Has e (.var j) A) (u v w z : Cl) :
+    Has (u::v::w::z::e) (.var (j+4)) A := (Real.up3 p v w z).there u
+/-- Two arguments that are not used may be anything. -/
+theorem drop2 {B C D : Cand} (h : Has e p (anyC ⇾ anyC ⇾ D)) : Has e p (B ⇾ C ⇾ D) := by
+  rintro s d ⟨x,a,rfl,_,y,b,rfl,_,k⟩
+  exact h ⟨x,_,rfl,trivialC x,y,_,rfl,trivialC y,k⟩
+
+theorem fresh_ok {i j : Nat} (hx : Has e (.var i) (Lab x)) (hm : Has e (.var j) (Num m)) :
+    Has e (.var j ⬝ .var i) (Lab (m*x)) := by
+  rintro s d ⟨P,st,b⟩
+  revert s d
+  change Has e (.var j ⬝ .var i) (P 0 ⇾ P (m*x))
+  have step : Has e (.var i) (Step fun k => P (k*x)) := by
+    apply universal; intro k
+    have h := lab_use hx (fun l => P (k*x+l)) (st.shift _)
+    simpa only [Nat.succ_mul,Nat.add_zero] using h
+  have h := ap (numeral hm (fun k => P (k*x))) step
+  simp only [Nat.zero_mul] at h
+  exact h
+
+/-- What λa b. b satisfies: it drops one argument and returns the next. -/
+def Kz : Cand := each fun A : Cand => anyC ⇾ A ⇾ A
+theorem kz_ok : Has e (two' 0) Kz :=
+  universal fun _ => lam fun _ _ => lam fun _ hw => hw.here _
+
+/-- The numeral m, applied to the label x, gives the label m*x. -/
+theorem num_mul {j : Nat} (hm : Has e (.var j) (Num m)) : Has e (.var j) (Lab x ⇾ Lab (m*x)) := by
+  rintro s d ⟨c,u,rfl,hc,P,st,b⟩
+  have step : Real c (Step fun k => P (k*x)) := by
+    apply universal; intro k
+    have h := lab_use hc (fun l => P (k*x+l)) (st.shift _)
+    simpa only [Nat.succ_mul,Nat.add_zero] using h
+  have h := numeral hm (fun k => P (k*x))
+  simp only [Nat.zero_mul] at h
+  exact h ⟨c,u,rfl,step,b⟩
+
+/-- `C^a F (C^a G)` runs F on G. -/
+theorem eq_ok {A S : Cand} {a : Nat} {p1 q1 : E} (hp : Has e p1 (ladder (A ⇾ S) a))
+    (hq : Has e q1 (ladder A a)) : Has e (p1 ⬝ q1) S :=
+  ap (cross (k:=0) (fun _ h => h) a _ hp) hq
+
+/-! ### The odd comparison
+The scan of the 511-bit term runs `f (p j) l (x j) (λa. j j) (s j H) (λa b. b)` on the
+accumulator, with J = j the birth label d of the scanned row, W = λa. J J, f (p j) the label
+X, l the odd level numeral a, x the label Y and s the level b of the row. If X = Y the pairs
+cancel and l J W, the tower of a·d over W, meets s j H, the tower of b·d over H. If X > Y, J
+receives the rest of l's tower and W. If X < Y, l receives C R with R = C^(Y-X-1) J and makes
+W, J J, R, J J, R, ... ; a is odd, so it stops at J J. J J then passes s j H and λa b. b and
+returns the accumulator. -/
+
+/-- The stacks on which every realizer of S runs. -/
+def Orth (S : Cand) : Cand := fun s d => ∀ v, Real v S → Runs v s d
+def orthP (B S : Cand) (n k i : Nat) : Cand :=
+  if i < n then ladder B (k+i) else if i = n then Orth S else anyC
+
+/-- A label n ≥ 1 sends a tower of height k over B to anything that every tower of height
+    k+n over B realizes. -/
+theorem lab_orth {B S : Cand} {n k : Nat} {c : Cl} (pos : 1 ≤ n) (h : Real c (Lab n))
+    (hs : ∀ v, Real v (ladder B (k+n)) → Real v S) : Real c (ladder B k ⇾ S) := by
+  have st : Cl1 (orthP B S n k) := by
+    intro e t i hi
+    have h1 : i < n → orthP B S n k i = ladder B (k+i) := fun l => ite_eq_left l
+    by_cases a : i + 1 < n
+    · have h2 : orthP B S n k (i+1) = ladder B (k+i+1) := ite_eq_left a
+      rw [h2]
+      exact ladder_cl B e t (k+i) (fun w => by rw [←h1 (by omega)]; exact hi w)
+    · by_cases b : i + 1 = n
+      · have h2 : orthP B S n k (i+1) = Orth S := by
+          unfold orthP; rw [ite_eq_right a,ite_eq_left b]
+        rw [h2]
+        have l := ladder_cl B e t (k+i) (fun w => by rw [←h1 (by omega)]; exact hi w)
+        have r := hs _ (by rw [show k + n = k + i + 1 by omega]; exact l)
+        intro s d hs'
+        exact hs' _ r
+      · have h2 : orthP B S n k (i+1) = anyC := by
+          unfold orthP; rw [ite_eq_right a,ite_eq_right b]
+        rw [h2]; exact trivialC _
+  have u := lab_use h _ st
+  have h0 : orthP B S n k 0 = ladder B k := ite_eq_left (by omega)
+  have hn : orthP B S n k n = Orth S := by
+    unfold orthP; rw [ite_eq_right (Nat.lt_irrefl n),ite_eq_left rfl]
+  rw [h0,hn] at u
+  rintro s d ⟨x,a,rfl,hx,b⟩
+  exact u ⟨x,a,rfl,hx,fun v hv => hv b⟩
+
+/-- A tower of height at least 1 over anything applies its argument to a junk value. -/
+theorem tow_any {S : Cand} {c : Cl} {m : Nat} (h : Real c (ladder anyC (m+1))) :
+    Real c ((anyC ⇾ S) ⇾ S) :=
+  arrow_dom (h.special S) (fun _ hx => arrow_dom hx (fun _ _ => trivialC _))
+theorem kz_tow {A : Cand} {c : Cl} {m : Nat} (h : Real c (ladder anyC (m+1))) :
+    Real c (Kz ⇾ A ⇾ A) :=
+  arrow_dom (tow_any (S := A ⇾ A) h) (fun _ hz => hz.special A)
+
+/-- The stack after the comparison: s j H, λa b. b, the accumulator. -/
+def Fin (A : Cand) (h : Nat) : Cand := ladder anyC h ⇾ Kz ⇾ A ⇾ A
+
+/-- J J returns the accumulator: d ≤ h pairs cancel, J puts d back, λa b. b drops the rest. -/
+theorem jj_fin {A : Cand} {c : Cl} {d h : Nat} (pd : 1 ≤ d) (le : d ≤ h)
+    (hc : Real c (ladder (Lab d) d)) : Real c (Fin A h) := by
+  have h0 : ∀ c', Real c' (Lab d) → Real c' (ladder anyC (h-d) ⇾ Kz ⇾ A ⇾ A) := by
+    intro c' hc'
+    refine lab_orth pd hc' (fun v hv => ?_)
+    obtain ⟨m,hm⟩ : ∃ m, h - d + d = m+1 := ⟨h-d+d-1,by omega⟩
+    rw [hm] at hv
+    exact kz_tow hv
+  have r := cross h0 d c hc
+  rw [show d + (h - d) = h by omega] at r
+  exact r
+
+/-- The stages of the alternation: K 0 is the stack after it, K (i+1) first takes R. -/
+def Kc (R F : Cand) : Nat → Cand
+  | 0 => F
+  | i+1 => R ⇾ Kc R F i
+
+/-- Towers of height d over J realize the even stages, towers of height k ≥ d over J the odd
+    ones: J J R gives R, and R R gives J J. -/
+theorem odd_loop {A : Cand} {d h k : Nat} (pd : 1 ≤ d) (le : d ≤ h) (dk : d ≤ k) (i : Nat) :
+    (∀ c, Real c (ladder (Lab d) d) → Real c (Kc (ladder (Lab d) k) (Fin A h) (2*i))) ∧
+    (∀ c, Real c (ladder (Lab d) k) → Real c (Kc (ladder (Lab d) k) (Fin A h) (2*i+1))) := by
+  have rr : ∀ X : Cand, (∀ c, Real c (ladder (Lab d) d) → Real c X) →
+      ∀ c, Real c (ladder (Lab d) k) → Real c (ladder (Lab d) k ⇾ X) := by
+    intro X jj c hc
+    have h0 : ∀ c', Real c' (Lab d) → Real c' (ladder (Lab d) 0 ⇾ X) :=
+      fun c' hc' => lab_orth pd hc' (fun v hv => jj v (by rwa [Nat.zero_add] at hv))
+    exact cross h0 k c hc
+  have jj : ∀ X : Cand, (∀ c, Real c (ladder (Lab d) k) → Real c X) →
+      ∀ c, Real c (ladder (Lab d) d) → Real c (ladder (Lab d) k ⇾ X) := by
+    intro X r c hc
+    have h0 : ∀ c', Real c' (Lab d) → Real c' (ladder (Lab d) (k-d) ⇾ X) :=
+      fun c' hc' => lab_orth pd hc' (fun v hv => r v (by rwa [show k - d + d = k by omega] at hv))
+    have r' := cross h0 d c hc
+    rwa [show d + (k - d) = k by omega] at r'
+  induction i with
+  | zero =>
+    have j0 : ∀ c, Real c (ladder (Lab d) d) → Real c (Kc (ladder (Lab d) k) (Fin A h) (2*0)) :=
+      fun c hc => jj_fin pd le hc
+    exact ⟨j0,rr _ j0⟩
+  | succ i ih =>
+    have j1 : ∀ c, Real c (ladder (Lab d) d) →
+        Real c (Kc (ladder (Lab d) k) (Fin A h) (2*(i+1))) := by
+      rw [show 2*(i+1) = (2*i+1)+1 by omega]
+      exact jj _ ih.2
+    exact ⟨j1,rr _ j1⟩
+
+/-- The family for the odd numeral a: stage a-i after i steps, nothing after a steps. -/
+def oddP (K : Nat → Cand) (a i : Nat) : Cand := if i ≤ a then K (a-i) else anyC
+
+/-- X = Y and b < a: H receives a junk value and λa b. b. -/
+theorem cmp_hit {T : Cand} {p x hs : E} {i X a b d : Nat}
+    (hp : Has e p (Lab X)) (hl : Has e (.var i) (Num a)) (hx : Has e x (Lab X))
+    (hj : Has e 0 (Lab d)) (hs' : Has e hs (ladder (anyC ⇾ anyC ⇾ T) (b*d))) (lt : b < a)
+    (pd : 1 ≤ d) : Has e (p ⬝ .var i ⬝ (x ⬝ 0) ⬝ .lam (1 ⬝ 1) ⬝ hs ⬝ two' 0) T := by
+  have l2 : Has e (p ⬝ .var i ⬝ (x ⬝ 0)) (Lab (a*d)) :=
+    eq_ok (lab_up hp (num_mul hl)) (lab_up hx hj)
+  exact ap (lt_ok (Nat.mul_lt_mul_of_pos_right lt pd) (lab_up l2 (trivialC _)) hs') (trivialC _)
+
+/-- X = Y and a ≤ b: W receives the rest of s j H and makes J J. -/
+theorem cmp_same {A : Cand} {p x hs : E} {i X a b d : Nat}
+    (hp : Has e p (Lab X)) (hl : Has e (.var i) (Num a)) (hx : Has e x (Lab X))
+    (hj : Has e 0 (Lab d)) (hs' : Has e hs (ladder anyC (b*d))) (le : a ≤ b) (pd : 1 ≤ d) :
+    Has e (p ⬝ .var i ⬝ (x ⬝ 0) ⬝ .lam (1 ⬝ 1) ⬝ hs ⬝ two' 0) (A ⇾ A) := by
+  have l2 : Has e (p ⬝ .var i ⬝ (x ⬝ 0)) (Lab (a*d)) :=
+    eq_ok (lab_up hp (num_mul hl)) (lab_up hx hj)
+  have w : Has e (.lam (1 ⬝ 1)) (anyC ⇾ Kz ⇾ A ⇾ A) := by
+    apply lam; intro z _
+    obtain ⟨m,hm⟩ : ∃ m, d = m+1 := ⟨d-1,by omega⟩
+    have jj : Has (z::e) (1 ⬝ 1) (ladder anyC d) := lab_up (hj.there z) (trivialC _)
+    rw [hm] at jj
+    exact kz_tow jj
+  exact ap (ge_ok (Nat.mul_le_mul_right d le) (lab_up l2 w) hs') kz_ok
+
+/-- X > Y: J receives the rest of l's tower and W, and makes J J. -/
+theorem cmp_high {A : Cand} {p l x hs : E} {X Y b d : Nat}
+    (hp : Has e p (Lab X)) (hx : Has e x (Lab Y)) (hj : Has e 0 (Lab d))
+    (hs' : Has e hs (ladder anyC (b*d))) (lt : Y < X) (pd : 1 ≤ d) (pb : 1 ≤ b) :
+    Has e (p ⬝ l ⬝ (x ⬝ 0) ⬝ .lam (1 ⬝ 1) ⬝ hs ⬝ two' 0) (A ⇾ A) := by
+  have le : d ≤ b*d := Nat.le_mul_of_pos_left d pb
+  have w : Has e (.lam (1 ⬝ 1)) (anyC ⇾ Fin A (b*d)) :=
+    lam fun z _ => jj_fin pd le (lab_up (hj.there z) (hj.there z))
+  have jo : Has e 0 (ladder anyC (X-Y-1) ⇾ (anyC ⇾ Fin A (b*d)) ⇾ Fin A (b*d)) := by
+    refine lab_orth pd hj (fun v hv => ?_)
+    obtain ⟨m,hm⟩ : ∃ m, X - Y - 1 + d = m+1 := ⟨X-Y-1+d-1,by omega⟩
+    rw [hm] at hv
+    exact tow_any hv
+  have t := lt_rem lt (lab_up (A:=anyC) (q:=l) hp (trivialC _)) (lab_up hx jo)
+  exact ap (ap (ap t w) hs') kz_ok
+
+/-- X < Y with X + d < Y and a odd: the alternation stops at J J. -/
+theorem cmp_low {A : Cand} {p l x hs : E} {X Y a b d : Nat}
+    (hp : Has e p (Lab X)) (hl : Has e l (Num a)) (hx : Has e x (Lab Y)) (hj : Has e 0 (Lab d))
+    (hs' : Has e hs (ladder anyC (b*d))) (gap : X + d < Y) (odd : a % 2 = 1) (pd : 1 ≤ d)
+    (pb : 1 ≤ b) : Has e (p ⬝ l ⬝ (x ⬝ 0) ⬝ .lam (1 ⬝ 1) ⬝ hs ⬝ two' 0) (A ⇾ A) := by
+  obtain ⟨c,rfl⟩ : ∃ c, a = 2*c+1 := ⟨a/2,by omega⟩
+  obtain ⟨k,rfl⟩ : ∃ k, Y = X + (k+1) := ⟨Y-X-1,by omega⟩
+  have dk : d ≤ k := by omega
+  have le : d ≤ b*d := Nat.le_mul_of_pos_left d pb
+  have loop := odd_loop (A:=A) pd le dk c
+  have h0 : ∀ c', Real c' (Num (2*c+1)) → Real c' (ladder (Lab d) (k+1) ⇾
+      Kc (ladder (Lab d) k) (Fin A (b*d)) (2*c+1) ⇾ Kc (ladder (Lab d) k) (Fin A (b*d)) 0) := by
+    intro c' hc'
+    have u := numeral hc' (oddP (Kc (ladder (Lab d) k) (Fin A (b*d))) (2*c+1))
+    have e0 : oddP (Kc (ladder (Lab d) k) (Fin A (b*d))) (2*c+1) 0 =
+        Kc (ladder (Lab d) k) (Fin A (b*d)) (2*c+1) := by
+      unfold oddP; rw [ite_eq_left (Nat.zero_le _),Nat.sub_zero]
+    have ea : oddP (Kc (ladder (Lab d) k) (Fin A (b*d))) (2*c+1) (2*c+1) =
+        Kc (ladder (Lab d) k) (Fin A (b*d)) 0 := by
+      unfold oddP; rw [ite_eq_left (Nat.le_refl _),Nat.sub_self]
+    rw [e0,ea] at u
+    rintro s dd ⟨y,σ,rfl,hy,b'⟩
+    refine u ⟨y,σ,rfl,?_,b'⟩
+    apply universal; intro i
+    show Real y (oddP (Kc (ladder (Lab d) k) (Fin A (b*d))) (2*c+1) i ⇾
+      oddP (Kc (ladder (Lab d) k) (Fin A (b*d))) (2*c+1) (i+1))
+    by_cases hi : i < 2*c+1
+    · have e1 : oddP (Kc (ladder (Lab d) k) (Fin A (b*d))) (2*c+1) i =
+          (ladder (Lab d) k ⇾ oddP (Kc (ladder (Lab d) k) (Fin A (b*d))) (2*c+1) (i+1)) := by
+        unfold oddP
+        rw [ite_eq_left (show i ≤ 2*c+1 by omega),ite_eq_left (show i+1 ≤ 2*c+1 by omega),
+          show 2*c+1-i = (2*c+1-(i+1))+1 by omega]
+        rfl
+      rw [e1]
+      exact hy.special _
+    · have e2 : oddP (Kc (ladder (Lab d) k) (Fin A (b*d))) (2*c+1) (i+1) = anyC := by
+        unfold oddP; rw [ite_eq_right (show ¬ i+1 ≤ 2*c+1 by omega)]
+      rw [e2]
+      rintro s' d' ⟨_,_,_,_,f⟩
+      exact False.elim f
+  have c1 := cross h0 X _ (lab_up hp hl)
+  have w : Has e (.lam (1 ⬝ 1)) (Kc (ladder (Lab d) k) (Fin A (b*d)) (2*c+1)) := by
+    show Has e (.lam (1 ⬝ 1)) (ladder (Lab d) k ⇾ Kc (ladder (Lab d) k) (Fin A (b*d)) (2*c))
+    apply lam; intro z _
+    exact loop.1 _ (lab_up (hj.there z) (hj.there z))
+  exact ap (ap (ap (ap c1 (lab_up hx hj)) w) hs') kz_ok
+
+/-! ### Lookup in the saved table
+LOOK is bound once per copy, in the environment of RET. Inside LOOK's λ:
+0 x, 1 m, 2 P, 3 i, 4 l, 5 G, 6 g, 7 v, 8 k, 9 X, 10 f. -/
+/-- What the scan needs of a saved row q of the return r. -/
+def OkRow (r q : J) : Prop := 1 ≤ q.birth ∧ Pow3 q.birth ∧ Pres q.f ∧ q.birth ≤ r.f q.tag
+
+theorem scan_step (lo : 2 ≤ o) (go : Pow3 o) (gx : Pow3 x) (pr : Pres r.f)
+    (hx : Has e 0 (Lab x)) (hf : Has e 10 (FnG r.f)) (hl : Has e 4 (Num (val o t.k))) (q : J)
+    (ok : OkRow r q) (a : Nat) :
+    Has e scanTerm (rowC o N q (Lab a ⇾ Lab (probe r t x a q))) := by
+  obtain ⟨pos,gq,pq,low⟩ := ok
+  apply when_intro; intro hq
+  apply lam; intro p hp
+  apply lam; intro G _
+  apply lam; intro s hs
+  apply lam; intro j hj
+  let g := j::s::G::p::e
+  have xx : Has g 4 (Lab x) := Real.up4 hx _ _ _ _
+  have f : Has g 14 (FnG r.f) := Real.up4 hf _ _ _ _
+  have l0 : Has g 8 (Num (val o t.k)) := Real.up4 hl _ _ _ _
+  have s0 : Has g 1 (Num (val o q.k)) := lookup (j:=1) rfl hs
+  have py : Has g 3 (FnG q.f) := lookup (j:=3) rfl hp
+  have yj : Has g 0 (Lab q.birth) := lookup (j:=0) rfl hj
+  -- s j: the row's level times its birth
+  have sj : Has g (1 ⬝ 0) (Lab (val o q.k * q.birth)) := fresh_ok yj s0
+  have gt : Pow3 q.tag := pq _ gq
+  have tag : Has g (3 ⬝ 0) (Lab q.tag) := ap (Real.given (py.special q.birth) gq) yj
+  have z : Has g (14 ⬝ (3 ⬝ 0)) (Lab (r.f q.tag)) := ap (Real.given (f.special q.tag) gt) tag
+  have pb : 1 ≤ val o q.k := pow3_pos (val_pow3 lo go _)
+  unfold probe
+  by_cases h : Finds r t x q
+  · rw [ite_eq_left h]
+    have z' : Has g (14 ⬝ (3 ⬝ 0)) (Lab x) := by rw [←h.1]; exact z
+    refine arrow_dom (cmp_hit z' l0 xx yj (lab_up sj ?_) (val_lt lo h.2) pos) (fun _ _ => trivialC _)
+    apply lam; intro v _
+    apply lam; intro v' _
+    apply lam; intro v'' _
+    exact ap (Real.given ((((py.there v).there v').there v'').special q.birth) gq)
+      (((yj.there v).there v').there v'')
+  · rw [ite_eq_right h]
+    rcases Nat.lt_trichotomy (r.f q.tag) x with lt|eq|gt'
+    · have gap : r.f q.tag + q.birth < x := by
+        have := pow3_gap gx (pr _ gt) lt; omega
+      exact cmp_low z l0 xx yj (lab_up sj (trivialC _)) gap (pow3_odd (val_pow3 lo go _)) pos pb
+    · have le : val o t.k ≤ val o q.k := val_le lo (Nat.le_of_not_lt fun k => h ⟨eq,k⟩)
+      rw [eq] at z
+      exact cmp_same z l0 xx yj (lab_up sj (trivialC _)) le pos
+    · exact cmp_high z xx yj (lab_up sj (trivialC _)) gt' pos pb
+
+theorem scan_spec (lo : 2 ≤ o) (go : Pow3 o) (gx : Pow3 x) (pr : Pres r.f)
+    (hx : Has e 0 (Lab x)) (hf : Has e 10 (FnG r.f))
+    (hl : Has e 4 (Num (val o t.k))) (V : JT) (ok : ∀ q ∈ V, OkRow r q) (a) :
+    spec o N V (.close scanTerm e) (Lab a) (Lab (V.foldl (probe r t x) a)) := by
+-- @use Lookup 48 49
+  | cons q V ih =>
+    exact spec_cons.mpr ⟨_,scan_step lo go gx pr hx hf hl q (ok q (.head _)) a,
+      ih (fun q' h => ok q' (.tail _ h)) _⟩
+
+/-! LOOK, outside its λ (RET's environment): 0 m, 1 P, 2 i, 3 l, 4 G, 5 g, 6 v, 7 k,
+8 X, 9 f. -/
+theorem look_ok (lo : 2 ≤ o) (go : Pow3 o) (pr : Pres r.f) (hv : Has e 6 (Table o N r.src))
+    (hf : Has e 9 (FnG r.f)) (hi : Has e 2 (Lab t.birth)) (hl : Has e 3 (Num (val o t.k)))
+    (hm : Has e 0 (Num m)) (hP : Has e 1 Kz) (ok : ∀ q ∈ r.src, OkRow r q) :
+    Has e lookTerm (FnG (Free.transport lean3 r t m)) := by
+  apply universal; intro x
+  apply when_intro; intro gx
+  apply lam; intro z hz
+  have xx : Has (z::e) 0 (Lab x) := hz.here _
+  have ii : Has (z::e) 3 (Lab t.birth) := hi.there _
+  unfold Free.transport
+  refine tableApp (hv.there _) (scan_spec lo go gx pr xx (hf.there _) (hl.there _) _ ok _) ?_
+  -- i (λQ. m) (x P) x
+-- @use Lookup 60 61
+    have pp : Has (z::e) (0 ⬝ 2) (ladder (anyC ⇾ (Lab x ⇾ Lab x)) x) :=
+      lab_up xx ((hP.there z).special (Lab x))
+    exact ap (lt_ok h (lab_up ii (trivialC _)) pp) xx
+  · rw [ite_eq_right h]
+    have mm : Has (z::e) (.lam 2) (anyC ⇾ (Lab x ⇾ Lab (m*x))) :=
+      lam fun w _ => num_mul ((hm.there z).there w)
+    exact ap (ge_ok (Nat.le_of_not_lt h) (lab_up ii mm) (lab_up xx (trivialC _))) xx
+
+/-! COPY = (λL c y. w WRAP (v c y)) LOOK, outside: 0 m, 1 P, 2 i, 3 l, 4 G, 5 g, 6 v,
+7 k, 8 X, 9 f, 10 w. -/
+theorem copy_ok (lo : 2 ≤ o) (go : Pow3 o) (pr : Pres r.f) (pw : ∀ q ∈ W, Pres q.f)
+    (hw : Has e 10 (Table o N W))
+    (hv : Has e 6 (Table o N r.src)) (hf : Has e 9 (FnG r.f)) (hi : Has e 2 (Lab t.birth))
+    (hl : Has e 3 (Num (val o t.k))) (hm : Has e 0 (Num m)) (hP : Has e 1 Kz)
+    (ok : ∀ q ∈ r.src, OkRow r q) :
+    Has e copyTerm (Table o N (Free.copyJ lean3 W r t m)) := by
+  have look := look_ok lo go pr hv hf hi hl hm hP ok
+  unfold copyTerm three
+  apply lets
+  have L : Has (Cl.close lookTerm e :: e) 0 (FnG (Free.transport lean3 r t m)) := look.here _
+  apply tableLam
+  intro c y P Q hy h
+-- @use Lookup 73 73
+  have u : Has (y::c::Cl.close lookTerm e::e) (9 ⬝ 1 ⬝ 0) M :=
+    tableApp (((hv.there _).there _).there _) (spec_var (j:=1) a rfl) (hy.here _)
+  refine tableApp (((hw.there _).there _).there _) (spec_copy ?_ pw k) u
+  intro f X pf hc
+  apply lam; intro F hF
+  refine ap (lookup (j:=2) rfl hc) ?_
+  apply universal; intro x
+  apply when_intro; intro gx
+  apply lam; intro z hz
+  have L4 : Has (z::F::y::c::Cl.close lookTerm e::e) 4 (FnG (Free.transport lean3 r t m)) :=
+    (((L.there _).there _).there _).there _
+  exact ap (Real.given (L4.special (f x)) (pf x gx))
+    (ap (Real.given (((hF.here _).there _).special x) gx) (hz.here _))
+
+end
+end BBZ.Code

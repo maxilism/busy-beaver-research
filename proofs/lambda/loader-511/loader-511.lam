@@ -1,0 +1,47 @@
+-- maxilism | CC BY 4.0
+--
+-- loader-511.lam compiles to loader-511.blc without a beta step.
+--
+--   \x. e              abstraction, 2 bits
+--   e1 e2              application, 2 bits, associates to the left
+--   x                  variable, i+1 bits if its binder is the i-th from the inside
+--   let x = e1 in e2   (\x. e2) e1
+--
+-- Numerals are Church numerals. A label n is the nested one-tuple C (C (... z)) with C = \F.\W. W F.
+-- A table is a right fold \c.\y. c f X l b (... y) over its rows:
+--   f  map from old labels to new labels
+--   X  \h.\s.\a. h g w, the row's own call g and the table w saved with it
+--   l  level, the numeral value of the row's own call on the empty table
+--   b  birth label
+-- A call \g.\n.\w has the counter n and the table w. The variable g is the call one level below.
+-- Every counter, label and level value is a power of 3, so levels are odd and two different labels
+-- differ by a factor of at least 3.
+
+let three = \f.\x. f (f (f x)) in
+three three                                          -- 27 rounds of the driver, starting at 3
+  (\o. o                                             -- driver: a call at height o with counter o and no rows
+    (\g.\n.\w.
+      g
+        (w                                           -- all returns, with counter n^n
+          (\f.\X. X (\k.\v. v                        -- the acting row: call k, saved table v
+            (\g.\G.\l.\i.                            -- a row of v: map g, pair G, level l, birth i
+              g i
+                (f i
+                  (\P.\m. k (m m)                    -- a return: call k with counter m^m on the copied table
+                    ((\L.\c.\y. w (\F. c (\z. L (F z))) (v c y))
+                      (\x. v                         -- L sends the label x to its new label
+                        -- a row of v: map p, level s, birth j; the current level l is odd
+                        (\p.\G.\s.\j. f (p j) l (x j) (\a. j j) (s j (\P.\Q.\q. p j)) (\a.\b. b))
+                        (i (\Q. m) (x P) x)))))                -- start: x below i, else m x; P is \a.\b. b
+                  (i (i (\P.\m. m))))))
+          (n n))
+        (\c.\y. c                                    -- growth: one new row in front of w
+          (\a. a)
+          (\h.\s.\a. h g w)
+          (g o (\c.\y. y))
+          (n (\F.\W. W F))
+          (w c y)))
+    (\n.\w. n)                                       -- height 0 returns the counter
+    o
+    (\c.\y. y))
+  three

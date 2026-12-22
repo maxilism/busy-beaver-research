@@ -1,0 +1,222 @@
+-- maxilism | CC BY 4.0
+import FCode
+
+/-! Returns, growth, the main induction, the level numerals and the driver of the 511-bit term. The run carries the
+    invariant of FPow: the counter and every birth are powers of 3, and every map keeps powers of 3. Adapted from
+    hzyhhzy's Loops and Driver. -/
+set_option autoImplicit false
+namespace BBZ.Code
+noncomputable section
+open BBZ.Head BBZ.Free
+variable {o N : Nat} {W V U : JT} {r t q : J} {ts : JT} {i j k l m n x y h : Nat}
+  {f g b : Nat → Nat} {P Q A : Cand} {c : Cl} {e : Env} {p a s u : E}
+
+/-- A height-h call computes the main task, on a table of powers of 3 and a counter that is a
+    power of 3. -/
+def Val (o N : Nat) (W : JT) (m h y : Nat) := Pow3T W → Pow3 m → h ≤ N → ∀ x, Real x (GC o h) →
+  Real x (Num m ⇾ Table o N W ⇾ Num y)
+/-- A height-h call, run on o and the empty table, yields val o h, the level numeral of level h. -/
+def Lbl (o h : Nat) := ∀ x, Real x (GC o h) → Real x (Num o ⇾ Table o 0 [] ⇾ Num (val o h))
+theorem table_nil : Table o N [] = Table o 0 [] := by
+  unfold Table; rw [spec,spec]
+
+/-! ### The return loops -/
+abbrev Run := Free.Done lean3
+
+/-- ROW runs in an environment 0 w. -/
+def Outer (o N : Nat) (W : JT) (m : Nat) (V : JT) (y : Nat) :=
+  Pow3T W → Pow3 m → (∀ r ∈ V, r ∈ W) → ∀ e,
+  Has e 0 (Table o N W) → spec o N V (.close rowTerm e) (Num m) (Num y)
+
+/-- PAIR runs in an environment 0 v, 1 k, 2 X, 3 f, 4 w. -/
+def Inner (o N : Nat) (W : JT) (m : Nat) (r : J) (ts : JT) (y : Nat) :=
+  Pow3T W → Pow3 m → r ∈ W → (∀ t ∈ ts, t ∈ r.src) → ∀ e, r.k < N →
+  Has e 4 (Table o N W) → Has e 0 (Table o N r.src) → Has e 1 (GC o r.k) →
+  Has e 3 (FnG r.f) → spec o N ts (.close pairTerm e) (Num m) (Num y)
+
+theorem pair_ok (lo : 2 ≤ o) (go : Pow3 o) (pw : Pow3T W) (gm : Pow3 m) (hrw : r ∈ W)
+    (htr : t ∈ r.src)
+    (H : if Fires2 r t then Safe r t m ∧ Val o N (Free.copyJ lean3 W r t m) (m^m) r.k n else n = m)
+    (hr : r.k < N) (hw : Has e 4 (Table o N W)) (hv : Has e 0 (Table o N r.src))
+    (hk : Has e 1 (GC o r.k)) (hf : Has e 3 (FnG r.f)) :
+    Has e pairTerm (rowC o N t (Num m ⇾ Num n)) := by
+  have gs := pw.sub hrw
+  have gt := gs.here htr
+  apply when_intro; intro ht
+  apply lam; intro g hg
+  apply lam; intro G _
+  apply lam; intro l hl
+  apply lam; intro i hi
+  let b := i::l::G::g::e
+  have F : Has b 7 (FnG r.f) := Real.up4 hf _ _ _ _
+  have G' : Has b 3 (FnG t.f) := lookup (j:=3) rfl hg
+  have I : Has b 0 (Lab t.birth) := hi.here _
+  have L : Has b 1 (Num (val o t.k)) := lookup (j:=1) rfl hl
+  have gi : Has b (3 ⬝ 0) (Lab t.tag) := ap (Real.given (G'.special _) gt.1) I
+  have fg : Has b (7 ⬝ 0) (Lab (r.f t.birth)) := ap (Real.given (F.special _) gt.1) I
+  by_cases h1 : Fires2 r t
+  · rw [ite_eq_left h1] at H
+    obtain ⟨⟨_,_,low,sum⟩,H⟩ := H
+    have ok : ∀ q ∈ r.src, OkRow r q :=
+      fun q h => ⟨(low q h).1,(gs.here h).1,(gs.here h).2,(low q h).2⟩
+    -- the sum is exactly 2i, so the return receives λa b. b itself
+    have eq : r.f t.birth + t.tag = t.birth + t.birth := by omega
+    have q := lab_more I (lab_up I (kz_ok (e:=b)))
+    rw [←eq] at q
+    refine eq_ok (lab_more gi (lab_up fg ?_)) q
+    apply lam; intro P hP
+    apply lam; intro m' hm
+    have M : Has (m'::P::b) 0 (Num m) := hm.here _
+    have cp := copy_ok (e:=m'::P::b) lo go (pw.here hrw).2 (fun q h => (pw.here h).2)
+      (((Real.up4 hw _ _ _ _).there _).there _)
+      (((Real.up4 hv _ _ _ _).there _).there _) ((F.there _).there _) ((I.there _).there _)
+      ((L.there _).there _) M ((hP.here b).there m') ok
+    have K : Has (m'::P::b) 7 (GC o r.k) := ((Real.up4 hk _ _ _ _).there _).there _
+    exact ap (ap (H (pw.copy hrw gm) (pow3_pow gm m) (Nat.le_of_lt hr) _ K) (power M M)) cp
+  · rw [ite_eq_right h1] at H
+    subst H
+    have lt : t.birth + t.birth < r.f t.birth + t.tag := by unfold Fires2 at h1; omega
+    refine lt_ok lt (lab_more gi (lab_up fg (trivialC _))) (lab_more I (lab_up I ?_))
+    exact lam fun _ _ => lam fun _ h => h.here _
+
+theorem inner_cons (lo : 2 ≤ o) (go : Pow3 o)
+    (h : if Fires2 r t then Safe r t m ∧ Val o N (Free.copyJ lean3 W r t m) (m^m) r.k n else n = m)
+    (gn : Pow3 m → Pow3 n) (rest : Inner o N W n r ts y) : Inner o N W m r (t::ts) y := by
+  intro pw gm hrw hts e hr hw hv hk hf
+  exact spec_cons.mpr ⟨_,pair_ok lo go pw gm hrw (hts t (.head _)) h hr hw hv hk hf,
+    rest pw (gn gm) hrw (fun t' h' => hts t' (.tail _ h')) e hr hw hv hk hf⟩
+
+theorem outer_cons (head : Inner o N W m r r.src n) (gn : Pow3 m → Pow3 n)
+    (rest : Outer o N W n V y) : Outer o N W m (r::V) y := by
+  intro pw gm sub e hw
+  refine spec_cons.mpr ⟨_,?_,rest pw (gn gm) (fun q h => sub q (.tail _ h)) e hw⟩
+  apply when_intro; intro hr
+  apply lam; intro f hf
+  apply lam; intro X hX
+  -- X = λh s a. h K w receives the handler λk v. v PAIR and drops the next two fields
+  apply drop2
+  refine ap ((hX.here (f::e)).special _) ?_
+  apply lam; intro k hk
+  apply lam; intro v hv
+  let b := v::k::X::f::e
+  have H : Has b 0 (Table o N r.src) := hv.here _
+  have K : Has b 1 (GC o r.k) := lookup (j:=1) rfl hk
+  have F : Has b 3 (FnG r.f) := lookup (j:=3) rfl hf
+  exact tableFold H (head pw gm (sub r (.head _)) (fun _ h => h) _ hr (Real.up4 hw _ _ _ _) H K F)
+
+/-! ### Growth
+T's body: 0 w, 1 n, 2 g, 3 o. -/
+theorem loop_ok (loop : Outer o N W (m^m) W y) (pw : Pow3T W) (gm : Pow3 m)
+    (hw : Has e 0 (Table o N W)) (hn : Has e 1 (Num m)) : Has e loopTerm (Num y) :=
+  tableApp hw (loop pw (pow3_pow gm m) (fun _ h => h) _ hw) (power hn hn)
+
+theorem extend_ok (lt : h < N) (lab : Lbl o h) (ho : Has e 3 (Num o)) (hg : Has e 2 (GC o h))
+    (hw : Has e 0 (Table o N W)) (hm : Has e 1 (Num m)) : Has e extendTerm (Table o N (addJ W m h)) := by
+  apply tableLam; intro c y P Q hy s
+-- @use Schedule 39 41
+  let b := y::c::e
+  have C : Has b 1 (FnG id ⇾ xpack (GC o h) (Table o N W) ⇾ Num (val o h) ⇾ Lab m ⇾ X ⇾ Q) :=
+    lookup (j:=1) rfl (Real.given (p:=h < N) j lt)
+  have w' : Has b 2 (Table o N W) := (hw.there _).there _
+  have g' : Has b 4 (GC o h) := (hg.there _).there _
+  have o' : Has b 5 (Num o) := (ho.there _).there _
+  have d : Has b (2 ⬝ 1 ⬝ 0) X := tableApp w' (spec_var (j:=1) r rfl) (hy.here _)
+  have pk : Has b packTerm (xpack (GC o h) (Table o N W)) := by
+    apply universal; intro A
+    apply lam; intro u hu
+    apply lam; intro s _
+    apply lam; intro a _
+    exact ap (ap (lookup (e:=a::s::u::b) (j:=2) rfl hu) (Real.up3 g' _ _ _)) (Real.up3 w' _ _ _)
+  have lv : Has b levelTerm (Num (val o h)) := ap (ap (lab _ g') o') tableEmpty
+  exact ap (ap (ap (ap (ap C ident_g) pk) lv) (num_lab ((hm.there _).there _))) d
+
+theorem stop_ok : Val o N W m 0 m := by
+  intro _ _ _ x hx s d b
+  refine hx ⟨_,?_,b⟩
+  intro e
+  exact lam fun _ hn => lam fun _ _ => (hn.here _).there _
+
+theorem main_ok (labs : ∀ h, h < N → Lbl o h) (loop : Outer o N W (m^m) W k)
+    (gk : Pow3 (m^m) → Pow3 k) (rest : Val o N (addJ W m h) k h y) : Val o N W m (h+1) y := by
+  intro pw gm le x hx s d b
+  refine hx ⟨_,?_,b⟩
+  clear b hx
+  intro e ho
+  apply lam; intro g hg
+  apply lam; intro n hn
+  apply lam; intro w hw
+  have G : Has (w::n::g::e) 2 (GC o h) := lookup (j:=2) rfl hg
+  have W' : Has (w::n::g::e) 0 (Table o N W) := hw.here _
+  have M : Has (w::n::g::e) 1 (Num m) := lookup (j:=1) rfl hn
+  have O : Has (w::n::g::e) 3 (Num o) := Real.up3 ho _ _ _
+  exact ap (ap (rest (pw.add gm h) (gk (pow3_pow gm m)) (by omega) _ G) (loop_ok loop pw gm W' M))
+    (extend_ok (by omega) (labs h (by omega)) O G W' M)
+
+def Correct (o N : Nat) : Task → Nat → Prop
+  | .main W m h,y => Val o N W m h y
+  | .outer W m V,y => Outer o N W m V y
+  | .inner W m r ts,y => Inner o N W m r ts y
+  | .grow _ _ _ _,_ => True
+
+/-- A run is correct as soon as the level numerals below N are. -/
+theorem realizes (lo : 2 ≤ o) (go : Pow3 o) (labs : ∀ h, h < N → Lbl o h) {task : Task}
+    (d : Run task y) : Correct o N task y := by
+  induction d with
+  | stop => exact stop_ok
+  | main a _ loop rest => exact main_ok labs loop (Done.pow3 a) rest
+  | outerNil => exact fun _ _ _ _ _ => spec_zero.mpr rfl
+  | outerCons a _ head rest => exact outer_cons head (Done.pow3 a) rest
+  | innerNil => exact fun _ _ _ _ _ _ _ _ _ _ => spec_zero.mpr rfl
+  | skip no _ rest => exact inner_cons lo go (by rw [ite_eq_right no]) id rest
+  | @call W m r t ts x y yes safe a _ head rest =>
+    exact inner_cons lo go (by rw [ite_eq_left yes]; exact ⟨safe,head⟩)
+      (fun g => Done.pow3 a (pow3_pow g m)) rest
+
+/-- The level numerals are correct, by induction on the level: the run that computes the
+    numeral of level h starts at height h on the empty table and only meets rows of level below h. -/
+theorem labels (lo : 2 ≤ o) (go : Pow3 o) (h : Nat) : Lbl o h := by
+  induction h using Nat.strongRecOn with
+  | ind h ih =>
+    intro x hx
+    have r : Val o h [] o h (val o h) := realizes (N:=h) lo go ih (val_runs lo h)
+    have := r Pow3T.nil go (Nat.le_refl _) x hx
+    rwa [table_nil] at this
+
+/-! ### The driver -/
+theorem three_num : Has e church3 (Num 3) := by
+-- @use Church 22 25
+  exact ap (h.special 2) (ap (h.special 1) (ap (h.special 0) (hx.here _)))
+
+theorem driver_ok : Has e driver (Step fun i => Num (iter Free.D 3 i)) := by
+  apply universal; intro i
+  apply lam; intro n hn
+  let v := iter Free.D 3 i
+  have G : Has (n::e) (0 ⬝ callTerm ⬝ baseTerm) (GC v v) :=
+    ap (ap (numeral (hn.here _) (GC v)) (call_ok (hn.here _))) (base_ok v _)
+  have r : Val v v [] v v (Free.D v) :=
+    realizes (iter3 i).1 (iter3 i).2 (fun h _ => labels (iter3 i).1 (iter3 i).2 h)
+      (Free.D_runs (iter3 i).1)
+  exact ap (ap (r Pow3T.nil (iter3 i).2 (Nat.le_refl _) _ G) (hn.here _)) tableEmpty
+
+theorem run_ok (r : Has e 0 (Num 3)) : Has e runTerm (Num (iter Free.D 3 27)) := by
+  have c : Has e (0 ⬝ 0) (Num 27) := power r r
+  exact ap (ap (numeral c (fun i => Num (iter Free.D 3 i))) driver_ok) r
+
+theorem program_ok : Has [] program (Num (iter Free.D 3 27)) := by
+  unfold program
+  apply lets
+  exact run_ok (three_num.here _)
+
+/-- The 511-bit term, applied to two markers, yields D^27(3). -/
+theorem program_runs : Runs (.close program []) [.mark,.mark] (iter Free.D 3 27) :=
+  observe program_ok
+
+/-- The value is the last of a chain that starts at 3 and passes the loop-free B at every
+    step. -/
+theorem program_value : ∃ x : Nat → Nat, x 0 = 3 ∧
+    (∀ j, 2 ≤ x j ∧ Free.B (x j) ≤ x (j+1)) ∧
+    Runs (.close program []) [.mark,.mark] (x 27) :=
+  ⟨iter Free.D 3,rfl,fun j => ⟨(iter3 j).1,iter3_step j⟩,program_runs⟩
+
+end
+end BBZ.Code
