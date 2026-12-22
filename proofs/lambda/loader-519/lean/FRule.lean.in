@@ -1,0 +1,387 @@
+-- maxilism | CC BY 4.0
+import Accelerate
+import FCount
+
+/-! The loop-free rule on labels with free arithmetic. `Ok` lists everything
+    the proofs need from the operations. Adapted from hzyhhzy's Guards,
+    Transfer, Clock and Accelerate. -/
+set_option autoImplicit false
+namespace BBZ.Free
+noncomputable section
+
+structure Arith where
+  /-- counter at which the returns start -/
+  ent : Nat → Nat
+  /-- counter handed to a return -/
+  bud : Nat → Nat
+  /-- new label of old label `x` under counter `m` -/
+  fresh : Nat → Nat → Nat
+
+structure Ok (o : Arith) : Prop where
+  ent_ge : ∀ {m}, 2 ≤ m → 2^m ≤ o.ent m
+  bud_gt : ∀ {m}, 2 ≤ m → m < o.bud m
+  fresh_mono : ∀ {m x y}, 2 ≤ m → 2 ≤ x → x < y → o.fresh x m < o.fresh y m
+  fresh_ge : ∀ {m x}, 2 ≤ m → 2 ≤ x → m ≤ o.fresh x m
+  fresh_lt : ∀ {m x}, 2 ≤ m → 2 ≤ x → x < m → o.fresh x m < o.bud m
+  /-- A renamed row gets a label above twice its birth. -/
+  gap : ∀ {m x b}, 2 ≤ b → b < m → b ≤ x → b + b < o.fresh x m
+
+/-- The lookup also runs below the cut. There only the starting value differs. -/
+def transport (o : Arith) (r t : J) (m x : Nat) :=
+  r.src.foldl (probe r t x) (if x < t.birth then x else o.fresh x m)
+def copyJ (o : Arith) (W : JT) (r t : J) (m : Nat) :=
+  joinJ r.src W (pos r t) (transport o r t m)
+
+/-- The guard: one comparison of two sums. -/
+def Fires2 (r t : J) := t.tag + r.f t.birth ≤ t.birth + t.birth
+/-- What the label equality test needs: the birth label of a row is not zero. -/
+def Safe (r t : J) (m : Nat) := 1 ≤ m ∧ 1 ≤ t.birth ∧ ∀ q ∈ r.src, 1 ≤ q.birth
+instance (r t) : Decidable (Fires2 r t) := by unfold Fires2; infer_instance
+
+/-- Big-step semantics. Height 0 returns its input at once. At height k+1 the
+    returns run from `ent m`, then the single growth child gets the table with a
+    new row of level k and birth m. -/
+inductive Done (o : Arith) : Task → Nat → Prop where
+  | stop {W m} : Done o (.main W m 0) m
+  | main {W m k r y} : Done o (.outer W (o.ent m) W) r → Done o (.main (addJ W m k) r k) y →
+      Done o (.main W m (k+1)) y
+  | outerNil {W m} : Done o (.outer W m []) m
+  | outerCons {W m r rs x y} : Done o (.inner W m r r.src) x → Done o (.outer W x rs) y →
+      Done o (.outer W m (r::rs)) y
+  | innerNil {W m r} : Done o (.inner W m r []) m
+  | skip {W m r t ts y} : ¬Fires2 r t → Done o (.inner W m r ts) y →
+      Done o (.inner W m r (t::ts)) y
+  | call {W m r t ts x y} : Fires2 r t → Safe r t m → Done o (.main (copyJ o W r t m) (o.bud m) r.k) x →
+      Done o (.inner W x r ts) y → Done o (.inner W m r (t::ts)) y
+variable {o : Arith}
+variable {W V : JT} {i j x y m n : Nat} {r t : J}
+
+theorem position (o : Arith) (W : JT) (r t : J) (m) :
+    flat (copyJ o W r t m) = retTab (flat W) r.proj t.src.length := by
+  simp [copyJ,retTab,pos]
+
+section
+-- @use Clock 17 18
+
+/-- Below the cut the lookup can only find the label itself. -/
+theorem below (hx : x < W.length) (lx : Live W x) (cut : (slot W x).tag < t.birth) :
+    transport o r t m (slot W x).tag = (slot W x).tag := by
+  rw [transport,ite_eq_left cut]
+  have px : x < t.src.length := (a.sameCut hx lx).mp cut
+  apply probe_stays
+  intro q hq f
+  have c := a.reflects hx lx hq f
+  obtain ⟨hy,ly,_,e⟩ := a.source.rep hq
+  have fx : r.p q.anchor = q.anchor := by
+    -- the anchor is a low position whose image lies in the common prefix
+    have hxs := Nat.lt_trans px a.small
+    have lvx : (slot r.src x).k < t.k := by
+      have k1 := (of_key ((a.link.key hy))).1
+      rw [c.2,a.prefixEq px] at k1
+      rw [k1]; exact (a.lower c.1).2
+    have lowx : Low (flat r.src) t.src.length x := by
+      simp only [Low,flat_length,level_flat,(of_key a.key).1]
+      exact ⟨hxs,lvx⟩
+    have fixx : r.p x = x := a.gate.fixLow px (Nat.le_of_lt lowx.2)
+    have := a.gate.maps.inj c.1.1 lowx.1 (c.2.trans fixx.symm)
+    rw [this]; exact fixx
+  have ex : q.anchor = x := fx.symm.trans c.2
+  rw [←e,ex,a.prefixEq px]
+
+theorem hits (hx : x < W.length) (lx : Live W x)
+-- @use Transfer 29 29
+    transport o r t m (slot W x).tag = (slot r.src y).tag := by
+-- @use Transfer 31 32
+  rw [transport]
+-- @use Transfer 34 43
+    transport o r t m (slot W x).tag = o.fresh (slot W x).tag m := by
+-- @use Transfer 45 49
+
+theorem into (hx : x < W.length) : pos r t x < (copyJ o W r t m).length := by
+-- @use Transfer 52 53
+
+-- @use Transfer 65 65
+    (slot (copyJ o W r t m) (pos r t x)).key = (slot W x).key := by
+-- @use Transfer 67 73
+    Live (copyJ o W r t m) (pos r t x) ↔ Live W x := by
+-- @use Transfer 75 85
+    (slot (copyJ o W r t m) (pos r t x)).tag = transport o r t m (slot W x).tag := by
+-- @use Transfer 87 89
+    rw [e,slot_join _ _ _ (Nat.lt_trans h a.small),below a hx lx ((a.sameCut hx lx).mpr h),
+-- @use Transfer 91 94
+  · rw [e,slot_join _ _ _ (a.lower l).1,hits a hx lx l p]
+-- @use Transfer 96 96
+
+theorem moves : Link W (copyJ o W r t m) (pos r t) (transport o r t m) :=
+  ⟨into a,moveKey a,moveLive a,moveTag a⟩
+
+theorem newLive (hx : x < W.length) (l : Live (copyJ o W r t m) (r.src.length+x)) :
+    Live W x ∧ (slot (copyJ o W r t m) (r.src.length+x)).tag = o.fresh (slot W x).tag m := by
+-- @use Transfer 103 110
+    exact ⟨lx,misses a hx lx cut no⟩
+
+/-! ### Labels under the counter -/
+variable (g : Ok o)
+include g
+
+omit a g in
+theorem two_le (b : Marked W x m) (lx : Live W x) : 2 ≤ (slot W x).tag :=
+  Nat.le_trans b.born (b.low lx)
+
+-- @use Clock 20 20
+    transport o r t m (slot W x).tag < o.bud m := by
+  rw [←moveTag a hx lx]
+-- @use Clock 23 24
+    exact Nat.lt_trans (a.source.mark (Nat.lt_trans lt a.small)).bound (g.bud_gt lo)
+-- @use Clock 26 26
+    exact Nat.lt_trans (a.source.mark (a.lower l).1).bound (g.bud_gt lo)
+  · rw [moveTag a hx lx,misses a hx lx cut no]
+    exact g.fresh_lt lo (two_le (a.aligned.mark hx) lx) (a.aligned.mark hx).bound
+
+theorem large (lo : 2 ≤ m) (hx : x < W.length)
+    (l : Live (copyJ o W r t m) (r.src.length+x)) :
+    m ≤ (slot (copyJ o W r t m) (r.src.length+x)).tag := by
+  obtain ⟨lx,e⟩ := newLive a hx l
+  rw [e]
+  exact g.fresh_ge lo (two_le (a.aligned.mark hx) lx)
+
+theorem advanced (lo : 2 ≤ m) (hx : x < W.length)
+    (l : Live (copyJ o W r t m) (r.src.length+x)) :
+    (slot (copyJ o W r t m) (r.src.length+x)).birth <
+    (slot (copyJ o W r t m) (r.src.length+x)).tag := by
+  have b := a.aligned.mark hx
+  have h := Nat.lt_of_le_of_lt (b.low (newLive a hx l).1) b.bound
+  apply Nat.lt_of_lt_of_le _ (large a g lo hx l)
+-- @use Clock 45 47
+    Marked (copyJ o W r t m) (r.src.length+x) (o.bud m) := by
+-- @use Clock 49 50
+  have e : slot (copyJ o W r t m) (r.src.length+x) =
+      (slot W x).shift (pos r t) (transport o r t m) := slot_shift _ _ _ hx
+-- @use Clock 53 55
+    exact moveBound a g lo ah b.kept
+  · rw [e]; exact (moves a).comp b.link
+-- @use Clock 58 59
+  · rw [e,J.shift_anchor]; exact (moveLive a ah).mpr b.kept
+  · rw [e,J.shift_anchor,moveKey a ah,J.shift_key,b.same]
+  · rw [e,J.shift_anchor,moveTag a ah b.kept,J.shift_tag,b.echo]
+  · intro l; exact Nat.le_of_lt (advanced a g lo hx l)
+  · intro l eq
+    exact False.elim (Nat.ne_of_lt (advanced a g lo hx l) eq.symm)
+-- @use Clock 66 69
+    rw [←flat_joinJ _ _ _ (transport o r t m)]
+    exact (home_flat _ _).mpr he
+
+omit a g in
+theorem cutPos (h : x < (copyJ o W r t m).length) :
+-- @use Clock 75 79
+
+theorem order (lo : 2 ≤ m) : SortedJ (copyJ o W r t m) := by
+-- @use Clock 82 88
+  · apply Nat.lt_of_lt_of_le _ (large a g lo hy rj)
+-- @use Clock 90 91
+  obtain ⟨lx,ex⟩ := newLive a hx l
+  obtain ⟨ly,ey⟩ := newLive a hy rj
+  rw [ex,ey]
+  exact g.fresh_mono lo (two_le (a.aligned.mark hx) lx) (a.aligned.sorted (by omega) hy lx ly)
+
+theorem copy (lo : 2 ≤ m) : Aligned (o.bud m) (copyJ o W r t m) := by
+  have inc := Nat.le_of_lt (g.bud_gt lo)
+  have b := a.source.weaken inc
+  refine .intro ?_ (order a g lo) ?_ ?_
+-- @use Clock 100 103
+    · exact markCopy a g lo hj
+-- @use Clock 105 108
+      exact (a.aligned.sub hj).weaken inc
+end
+
+/-! ### The guard -/
+/-- Every row, at every depth, has tag = birth or tag > 2 * birth. -/
+inductive Gapped : JT → Prop where
+  | intro {U : JT} : (∀ q, q ∈ U → q.tag = q.birth ∨ q.birth + q.birth < q.tag) →
+      (∀ q, q ∈ U → Gapped q.src) → Gapped U
+theorem Gapped.here (a : Gapped W) (h : r ∈ W) :
+    r.tag = r.birth ∨ r.birth + r.birth < r.tag := by cases a with | intro x _ => exact x _ h
+theorem Gapped.sub (a : Gapped W) (h : r ∈ W) : Gapped r.src := by
+  cases a with | intro _ x => exact x _ h
+theorem Gapped.nil : Gapped [] := .intro (fun _ h => nomatch h) (fun _ h => nomatch h)
+theorem Gapped.add (a : Gapped W) (m k) : Gapped (addJ W m k) := by
+  constructor
+  · intro q h
+    rcases List.mem_append.mp h with h|h
+    · exact a.here h
+    · cases List.mem_singleton.mp h; exact .inl rfl
+  · intro q h
+    rcases List.mem_append.mp h with h|h
+    · exact a.sub h
+    · cases List.mem_singleton.mp h; exact a
+
+theorem Gapped.copy (g : Ok o) (a : Pairing m W r t) (_ : 2 ≤ m) (z : Gapped W) :
+    Gapped (copyJ o W r t m) := by
+  have v := z.sub a.row
+  constructor
+  · intro q h
+    rcases List.mem_append.mp h with h|h
+    · exact v.here h
+    · obtain ⟨p,hp,rfl⟩ := List.mem_map.mp h
+      revert hp; generalize p = q; intro hq
+      obtain ⟨hy,ly,k,e⟩ := a.aligned.rep hq
+      have b := a.aligned.mark hy
+      have bi : (slot W q.anchor).birth = q.birth := (of_key k).2.1
+      -- the new tag is the tag of the image of the representative
+      have t1 : (q.shift (pos r t) (transport o r t m)).tag =
+          (slot (copyJ o W r t m) (pos r t q.anchor)).tag := by
+        rw [moveTag a hy ly,e,J.shift_tag]
+      have t2 : (slot (copyJ o W r t m) (pos r t q.anchor)).birth = q.birth :=
+        ((of_key (moveKey a hy)).2.1).trans bi
+      change _ = q.birth ∨ q.birth + q.birth < _
+      rw [t1]
+      rcases a.positionCases q.anchor with ⟨lt,p⟩|⟨j,l,_,p⟩|⟨cut,no,p⟩
+      · have h := v.here (slot_mem (Nat.lt_trans lt a.small))
+        rw [p,copyJ,slot_join _ _ _ (Nat.lt_trans lt a.small)] at t2 ⊢
+        rwa [t2] at h
+      · have h := v.here (slot_mem (a.lower l).1)
+        rw [p,copyJ,slot_join _ _ _ (a.lower l).1] at t2 ⊢
+        rwa [t2] at h
+      · right
+        rw [moveTag a hy ly,misses a hy ly cut no,←bi]
+        exact g.gap b.born (Nat.lt_of_le_of_lt (b.low ly) b.bound) (b.low ly)
+  · intro q h
+    rcases List.mem_append.mp h with h|h
+    · exact v.sub h
+    · obtain ⟨p,hp,rfl⟩ := List.mem_map.mp h
+      have h := z.sub hp
+      exact h
+
+theorem birth_two (a : Aligned m W) (h : r ∈ W) : 2 ≤ r.birth ∧ r.birth ≤ r.tag := by
+  obtain ⟨hy,ly,k,e⟩ := a.rep h
+  have b := a.mark hy
+  have l := b.low ly
+  have c := b.born
+  rw [(of_key k).2.1] at c l
+  rw [e] at l
+  exact ⟨c,l⟩
+
+theorem safe (a : Aligned m W) (hr : r ∈ W) (ht : t ∈ r.src) (lo : 2 ≤ m) : Safe r t m := by
+  have b := (a.from_row hr).2
+  refine ⟨by omega,?_,?_⟩
+  · have := birth_two b ht; omega
+  · intro q h; have := birth_two b h; omega
+
+theorem guard_eq (a : Aligned m W) (z : Gapped W) (hr : r ∈ W) (ht : t ∈ r.src) :
+    Fires2 r t ↔ Fires r t := by
+  obtain ⟨lk,b⟩ := a.from_row hr
+  obtain ⟨hy,ly,k,e⟩ := b.rep ht
+  have gp := (z.sub hr).here ht
+  have low := (birth_two b ht).2
+  -- the image of a representative has tag at least the birth
+  have low' : t.birth ≤ r.f t.tag := by
+    have h := (a.mark (lk.into hy)).low ((lk.live hy).mpr ly)
+    rwa [lk.tag hy ly,(of_key (lk.key hy)).2.1,(of_key k).2.1,e] at h
+  unfold Fires2 Fires
+  constructor
+  · intro h
+    have e1 : t.tag = t.birth := by omega
+    exact ⟨by omega,by omega⟩
+  · rintro ⟨h1,h2⟩
+    have e1 : t.tag = t.birth := by omega
+    rw [e1] at low' ⊢; omega
+
+theorem Done.deterministic {t : Task} (a : Done o t m) (b : Done o t n) : m = n := by
+-- @use Accelerate 178 178
+  | stop => cases b; rfl
+-- @use Accelerate 179 180
+    | main h k => cases left h; exact right k
+-- @use Accelerate 185 192
+    | call yes _ _ _ => exact False.elim (no yes)
+  | call yes _ _ _ left right =>
+-- @use Accelerate 195 196
+    | call _ _ h k => cases left h; exact right k
+
+/-- Every call finishes, and its value is at least the loop-free counter F. -/
+def Executes (o : Arith) (s : Node) := ∀ W m, flat W = s.tab → Aligned m W → Gapped W → 2 ≤ m →
+  ∃ y, Done o (.main W m s.ht) y ∧ F s m ≤ y ∧ m ≤ y
+
+variable {s : Node} {k h : Nat}
+variable (g : Ok o)
+include g
+
+theorem call_exec (ok : Good ⟨h+1,flat W⟩) (a : Pairing m W r t) (z : Gapped W) (lo : 2 ≤ m)
+    (ih : ∀ c, Child c ⟨h+1,flat W⟩ → Executes o c) :
+    ∃ y, Done o (.main (copyJ o W r t m) (o.bud m) r.k) y ∧ m ≤ y ∧
+-- @use Accelerate 47 48
+  have rel : Child c ⟨h+1,flat W⟩ := .ret (mem_flat a.row) a.passes
+  have inc := Nat.le_of_lt (g.bud_gt lo)
+-- @use Accelerate 51 51
+  obtain ⟨y,hy,l,u⟩ := ih c rel _ _ (position _ _ _ _ _) (copy a g lo) (z.copy g a lo) lo'
+  refine ⟨y,by simpa [c,backTo] using hy,Nat.le_trans inc u,?_⟩
+-- @use Accelerate 55 55
+
+theorem inner_exec (ok : Good ⟨h+1,flat W⟩) (ih : ∀ c, Child c ⟨h+1,flat W⟩ → Executes o c)
+-- @use Accelerate 58 58
+    (a : Aligned m W) (z : Gapped W) (lo : 2 ≤ m) (le : n ≤ m) :
+    ∃ y, Done o (.inner W m r (js.map (slot r.src))) y ∧ m ≤ y ∧
+-- @use Accelerate 61 66
+    rw [List.map_cons,List.flatMap_cons]
+    change ∃ y, _ ∧ _ ∧ sweep (visits W r i ++ _) n ≤ y
+    rw [show sweep (visits W r i ++ js.flatMap (visits W r)) n =
+      sweep (js.flatMap (visits W r)) (sweep (visits W r i) n) from List.foldl_append]
+    have ge := guard_eq a z hr (slot_mem hi)
+-- @use Accelerate 68 69
+      obtain ⟨x,c,hx,b⟩ := call_exec g ok ab z lo ih
+-- @use Accelerate 71 77
+      exact ⟨y,.call (ge.mpr e) (safe a hr (slot_mem hi) lo) c u,Nat.le_trans hx yk,d⟩
+-- @use Accelerate 79 79
+      rw [visits,ite_eq_right np]
+-- @use Accelerate 81 81
+      exact ⟨y,.skip (fun q => e (ge.mp q)) u,yk,d⟩
+
+theorem row_exec (ok : Good ⟨h+1,flat W⟩) (ih : ∀ c, Child c ⟨h+1,flat W⟩ → Executes o c)
+    (hr : r ∈ W) (a : Aligned m W) (z : Gapped W) (lo : 2 ≤ m) (le : n ≤ m) :
+    ∃ y, Done o (.inner W m r r.src) y ∧ m ≤ y ∧ sweep (oneRow (flat W) r.proj) n ≤ y := by
+  have b := inner_exec g ok ih hr (List.range r.src.length)
+    (fun _ p => List.mem_range.mp p) a z lo le
+-- @use Accelerate 88 91
+
+theorem rows_exec (ok : Good ⟨h+1,flat W⟩) (ih : ∀ c, Child c ⟨h+1,flat W⟩ → Executes o c)
+-- @use Accelerate 94 94
+    (a : Aligned m W) (z : Gapped W) (lo : 2 ≤ m) (le : n ≤ m) :
+    ∃ y, Done o (.outer W m rs) y ∧ m ≤ y ∧
+-- @use Accelerate 97 100
+    change ∃ y, Done o _ y ∧ m ≤ y ∧
+-- @use Accelerate 102 102
+    rw [List.flatMap_cons]
+    rw [show sweep (oneRow (flat W) r.proj ++ (flat rs).flatMap (oneRow (flat W))) n =
+      sweep ((flat rs).flatMap (oneRow (flat W))) (sweep (oneRow (flat W) r.proj) n)
+      from List.foldl_append]
+    obtain ⟨x,c,hx,b⟩ := row_exec g ok ih (sub r (.head _)) a z lo le
+    obtain ⟨y,u,q,d⟩ := prev (fun t ht => sub t (.tail _ ht))
+-- @use Accelerate 106 106
+    exact ⟨y,.outerCons c u,Nat.le_trans hx q,d⟩
+
+theorem executes (ok : Good s) : Executes o s := by
+  induction ok with
+  | intro s q ih =>
+    rcases s with ⟨(_|k),A⟩
+    · intro W m _ _ _ _
+      exact ⟨m,.stop,Nat.le_of_eq (F_zero (.intro _ q) m),Nat.le_refl _⟩
+    · intro W m e a z lo
+      change flat W = A at e; subst A
+      have ok : Good ⟨k+1,flat W⟩ := .intro _ q
+      have big := g.ent_ge lo
+      have up : m < 2^m := Nat.lt_two_pow_self
+      have a' := a.weaken (Nat.le_trans (Nat.le_of_lt up) big)
+      obtain ⟨r,c,hx,b⟩ := rows_exec g ok ih W (fun _ p => p) a' z
+        (Nat.le_trans lo (Nat.le_trans (Nat.le_of_lt up) big)) big
+      have mr : m < r := Nat.lt_of_lt_of_le up (Nat.le_trans big hx)
+      obtain ⟨y,t,l,u⟩ := ih ⟨k,put k (flat W)⟩ (low_rel k _) (addJ W m k) r
+        (flat_addJ _ _ _) (a.add lo mr k) (z.add _ _) (Nat.le_trans lo (Nat.le_of_lt mr))
+      refine ⟨y,.main c t,?_,Nat.le_trans (Nat.le_of_lt mr) u⟩
+      rw [F_succ ok]
+      exact Nat.le_trans (F_mono (ok.inv (low_rel k _)) b) l
+
+theorem starts {b : Nat} (lo : 2 ≤ b) (h) :
+    ∃ y, Done o (.main [] b h) y ∧ F ⟨h,[]⟩ b ≤ y ∧ b ≤ y :=
+  executes g (root_good h) [] b rfl (.nil b) .nil lo
+
+end
+end BBZ.Free

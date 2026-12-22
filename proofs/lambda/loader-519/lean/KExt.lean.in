@@ -1,0 +1,261 @@
+-- maxilism | CC BY 4.0
+import KRel
+import Extensional
+
+/-! The cost of removing extensionality. The elimination itself is hzyhhzy's
+    (Quotient, Exchange, Swap, ExtCollection); this file repeats it with weights.
+    `Op K w Γ` says that Γ has no refutation of width K and weight w. -/
+set_option autoImplicit false
+namespace FiniteTypes
+open Lev BBZ.Free
+
+/-- Rank of saturated membership when the elements have level k. -/
+def rkb : Lev → Nat
+  | n => 0
+  | pwr k => rkb k + 4
+theorem rkb_slot (k : Lev) : rkb k + 12 = 4 * typeSlot k := by
+  induction k with
+  | n => rfl
+  | pwr k ih => simp only [rkb,typeSlot]; omega
+
+variable {g h l : Ctx} {i k κ : Lev} {K w c : Nat}
+
+theorem rank_belongs (u : V g (pwr k)) (x : V g k) : rank (belongs u x) = rkb k := by
+  induction k generalizing g with
+  | n => rfl
+  | pwr k ih =>
+    simp only [belongs_pwr,equivName,Form.all,Form.iffF,Form.imp,rank,ih,rkb]; omega
+theorem rank_equiv (x y : V g (pwr k)) : rank (equivName x y) = rkb k + 4 := by
+  simp only [equivName,Form.all,Form.iffF,Form.imp,rank,rank_belongs]; omega
+
+theorem Fit.of {a : Form g} (r : rank a < K) (s : high g < K) : Fit K a := ⟨r,s⟩
+
+def Op (K w : Nat) {g : Ctx} (Γ : Hyps g) := ¬ Der K w Γ
+namespace Op
+variable {Γ Δ : Hyps g} {a b : Form g} {w' : Nat}
+
+theorem sub (s : Op K w Γ) (i : ∀ a, a ∈ Δ → a ∈ Γ) : Op K w Δ :=
+  fun h => s (.thin (Nat.le_refl _) i h)
+theorem low (s : Op K w Γ) (e : w' ≤ w) : Op K w' Γ := fun h => s (h.mono e)
+theorem split (s : Op K (w+1) Γ) (a : Form g) (f : Fit K a) : Op K w (a::Γ) ∨ Op K w (a.neg::Γ) :=
+  Classical.or_iff_not_imp_left.mpr fun u v =>
+    s ((Der.cut a f (Classical.byContradiction u) v).mono (by omega))
+theorem clash (s : Op K w Γ) (ha : a ∈ Γ) (hb : a.neg ∈ Γ) : False :=
+  s ((Der.clash a ha hb).mono (Nat.zero_le _))
+theorem dbl (s : Op K (w+1) Γ) (f : Fit K a) (i : a.neg.neg ∈ Γ) : Op K w (a::Γ) := fun h => s (.dn f i h)
+theorem pair (s : Op K w Γ) (i : a.conj b ∈ Γ) : Op K w (a::b::Γ) := fun h => s (.pair i h)
+theorem either (s : Op K (w+2) Γ) (f : Fit K a) (f' : Fit K b) (i : (a.conj b).neg ∈ Γ) :
+    Op K w (a.neg::Γ) ∨ Op K w (b.neg::Γ) :=
+  Classical.or_iff_not_imp_left.mpr fun u v =>
+    s ((Der.branch f f' i (Classical.byContradiction u) v).mono (by omega))
+theorem fresh (s : Op K w Γ) {u : Form (k::g)} (i : Form.ex k u ∈ Γ) :
+    Op K w (u::more k Γ) := fun h => s (.fresh i h)
+theorem use (s : Op K (w+1) Γ) {u : Form (k::g)} (i : (Form.ex k u).neg ∈ Γ) (x : V g k)
+    (f : Fit K (u.atV x)) : Op K w ((u.atV x).neg::Γ) := fun h => s (.useAt x f i h)
+
+theorem rank_at (u : Form (k::g)) (x : V g k) : rank (u.atV x) = rank u := rank_ren _ _
+
+theorem every (s : Op K (w+2) Γ) {u : Form (k::g)} (i : Form.all k u ∈ Γ) (x : V g k)
+    (f : rank u+1 < K) (z : high g < K) : Op K w (u.atV x::Γ) :=
+  (s.use (w:=w+1) (u:=u.neg) i x ⟨by rw [rank_at,rank]; exact f,z⟩).dbl (a:=u.atV x)
+      ⟨by rw [rank_at]; omega,z⟩ List.mem_cons_self
+-- @use Quotient 115 115
+theorem failAll (s : Op K (w+1) Γ) {u : Form (k::g)} (i : (Form.all k u).neg ∈ Γ)
+    (f : rank u+1 < K) (z : high g < K) : Op K w (u.neg::more k Γ) := by
+  have h := (s.dbl (a:=Form.ex k u.neg) ⟨by simp only [rank]; exact f,z⟩ i).fresh (u:=u.neg) List.mem_cons_self
+-- @use Quotient 119 119
+
+theorem failIff (s : Op K (w+3) Γ) (i : (Form.iffF a b).neg ∈ Γ)
+    (f : rank a+2 < K) (f' : rank b+2 < K) (z : high g < K) :
+    Op K w (a::b.neg::Γ) ∨ Op K w (b::a.neg::Γ) := by
+  rcases s.either (w:=w+1) (a:=Form.imp a b) (b:=Form.imp b a)
+    ⟨by simp only [Form.imp,rank]; omega,z⟩ ⟨by simp only [Form.imp,rank]; omega,z⟩ i with h|h
+  · left
+    have u := (h.dbl (a:=a.conj b.neg) ⟨by simp only [rank]; omega,z⟩ List.mem_cons_self).pair
+-- @use Quotient 126 128
+  have u := (h.dbl (a:=b.conj a.neg) ⟨by simp only [rank]; omega,z⟩ List.mem_cons_self).pair
+-- @use Quotient 130 131
+
+theorem forbid (s : Op K w Γ) (e : 2 ≤ w) (i : Form.imp a b ∈ Γ) (ha : a ∈ Γ) (hb : b.neg ∈ Γ)
+    (f : rank a < K) (f' : rank b+1 < K) (z : high g < K) : False := by
+  rcases (s.low (w':=0+2) e).either (a:=a) (b:=b.neg) ⟨f,z⟩ ⟨f',z⟩ i with h|h
+-- @use Quotient 136 137
+
+theorem agree (s : Op K w Γ) (e : 2 ≤ w) (i : Form.iffF a b ∈ Γ)
+    (f : rank a+1 < K) (f' : rank b+1 < K) (z : high g < K) :
+-- @use Quotient 140 141
+  exact ⟨fun l u => t.forbid e (a:=a) (b:=b) List.mem_cons_self
+    (by simp [l]) (by simp [u]) (by omega) f' z,fun l u => t.forbid e (a:=b) (b:=a)
+      (by simp) (by simp [l]) (by simp [u]) (by omega) f z⟩
+end Op
+
+/-! ### Extensional equality, with the weight that using it costs -/
+section Exchange
+variable {Γ Δ : Hyps g} {x y z : V g (pwr κ)}
+
+inductive Al (Γ : Hyps g) : Nat → V g (pwr κ) → V g (pwr κ) → Prop where
+  | refl {c : Nat} (x : V g (pwr κ)) : Al Γ c x x
+  | atom {c : Nat} {x y : V g (pwr κ)} : equivName x y ∈ Γ → Al Γ (c+4) x y
+  | sym {c : Nat} {x y : V g (pwr κ)} : Al Γ c x y → Al Γ c y x
+  | join {c : Nat} {x y z : V g (pwr κ)} : Al Γ c x y → Al Γ c y z → Al Γ (c+1) x z
+
+theorem Al.add (e : Al Γ c x y) (a : Form g) : Al (a::Γ) c x y := by
+-- @use Exchange 17 21
+
+theorem Al.up (e : Al Γ c x y) (k) : Al (more k Γ) c (.s x) (.s y) := by
+-- @use Exchange 24 26
+    apply Al.atom
+-- @use Exchange 28 32
+
+theorem Al.matchAt (e : Al Γ c x y) (i : V g κ) (r : rkb κ+3 < K) (z : high g < K) :
+    ∀ w Δ, (∀ a, a ∈ Γ → a ∈ Δ) → c ≤ w → Op K w Δ →
+-- @use Exchange 36 38
+  | refl => exact fun _ _ _ _ s => ⟨s.clash,s.clash⟩
+  | @atom c x y h =>
+    intro w Δ m e s
+    have rx := rank_belongs (V.s (j:=κ) x) .z
+    have ry := rank_belongs (V.s (j:=κ) y) .z
+    have l := (s.low (w':=(c+2)+2) e).every (u:=Form.iffF (belongs (.s x) .z) (belongs (.s y) .z)) (m _ h) i
+      (by simp only [Form.iffF,Form.imp,rank,rx,ry]; omega) z
+-- @use Exchange 43 43
+    change Op K (c+2) (Form.iffF (belongs x i) (belongs y i)::Δ) at l
+    have k := l.agree (by omega) (a:=belongs x i) (b:=belongs y i) List.mem_cons_self
+      (by rw [rank_belongs]; omega) (by rw [rank_belongs]; omega) z
+-- @use Exchange 46 47
+    intro w Δ m e s
+    exact And.symm (ih w Δ m e s)
+  | @join c x y z' _ _ p q =>
+    intro w Δ m e s
+    have f : Fit K (belongs y i) := ⟨by rw [rank_belongs]; omega,z⟩
+    have s := s.low e
+    constructor
+    · intro u v
+      rcases s.split (belongs y i) f with l|l
+      · exact (q _ _ (fun _ a => List.mem_cons_of_mem _ (m _ a)) (Nat.le_refl _) l).1
+-- @use Exchange 56 56
+      exact (p _ _ (fun _ a => List.mem_cons_of_mem _ (m _ a)) (Nat.le_refl _) l).1
+-- @use Exchange 58 59
+      rcases s.split (belongs y i) f with l|l
+      · exact (p _ _ (fun _ a => List.mem_cons_of_mem _ (m _ a)) (Nat.le_refl _) l).2
+-- @use Exchange 56 56
+      exact (q _ _ (fun _ a => List.mem_cons_of_mem _ (m _ a)) (Nat.le_refl _) l).2
+-- @use Exchange 58 58
+
+theorem Al.noDiff (e : Al Γ c x y) (s : Op K w Γ) (le : c+4 ≤ w) (r : rkb κ+3 < K)
+    (z : high (κ::g) < K) (h : (equivName x y).neg ∈ Γ) : False := by
+  have z0 : high g < K := by simp only [high] at z; omega
+  have rx := rank_belongs (V.s (j:=κ) x) .z
+  have ry := rank_belongs (V.s (j:=κ) y) .z
+  have w' := (s.low (w':=(c+3)+1) le).failAll (u:=Form.iffF (belongs (.s x) .z) (belongs (.s y) .z)) h
+    (by simp only [Form.iffF,Form.imp,rank,rx,ry]; omega) z0
+  rcases w'.failIff (a:=belongs (.s x) .z) (b:=belongs (.s y) .z) List.mem_cons_self
+    (by omega) (by omega) z with l|l
+  · exact ((e.up κ).matchAt .z r z _ _ (by intro a i; simp [i]) (Nat.le_refl _) l).1 (by simp) (by simp)
+  exact ((e.up κ).matchAt .z r z _ _ (by intro a i; simp [i]) (Nat.le_refl _) l).2 (by simp) (by simp)
+
+theorem direct' (s : Op K w Γ) (le : 7 ≤ w) (r : rkb κ+4 < K) (z : high (κ::g) < K)
+    {u : V g (pwr (pwr κ))} (h : Form.mem u x ∈ Γ)
+-- @use Exchange 73 73
+  have z0 : high g < K := by simp only [high] at z; omega
+  have w' := (s.low (w':=6+1) le).use (u:=Form.conj (equivName (.s x) .z) (.mem (.s u) .z)) b x
+    ⟨by rw [Op.rank_at]; simp only [rank,rank_equiv]; omega,z0⟩
+  simp only [Form.atV,Form.ren,equiv_ren,plug] at w'
+  rcases w'.either (w:=4) (a:=equivName x x) (b:=.mem u x) ⟨by rw [rank_equiv]; exact r,z0⟩
+    ⟨by simp only [rank]; omega,z0⟩ List.mem_cons_self with l|l
+  · exact (Al.refl (c:=0) x).noDiff l (by omega) (by omega) z List.mem_cons_self
+-- @use Exchange 78 78
+
+theorem Al.wider (e : Al Γ c x y) : Al Γ (c+1) x y := by
+-- @use Exchange 17 18
+  | @atom c _ _ h => have := Al.atom (c:=c+1) h; rwa [show c+1+4 = c+4+1 by omega] at this
+-- @use Exchange 20 21
+
+theorem Al.family (e : Al Γ (c+4) x y) (s : Op K w Γ) (le : c+12 ≤ w) (r : rkb κ+4 < K)
+    (z : high (κ::pwr κ::g) < K) {u : V g (pwr (pwr κ))}
+-- @use Exchange 81 81
+  have z1 : high (pwr κ::g) < K := by simp only [high] at z ⊢; omega
+-- @use Exchange 82 82
+  have l := ((s.low (w':=((c+9)+2)+1) le).fresh (u:=A) h).pair (a:=equivName (.s x) .z) (b:=.mem (.s u) .z) List.mem_cons_self
+-- @use Exchange 84 87
+    ⟨by rw [Op.rank_at]; simp only [rank,rank_equiv]; omega,z1⟩
+-- @use Exchange 88 88
+  rcases a.either (a:=equivName (.s y) .z) (b:=.mem (.s u) .z) ⟨by rw [rank_equiv]; exact r,z1⟩
+    ⟨by simp only [rank]; omega,z1⟩ List.mem_cons_self with p|p
+  · refine Al.noDiff (c:=c+5) ?_ p (by omega) (by omega) z List.mem_cons_self
+-- @use Exchange 91 92
+end Exchange
+
+/-! ### Congruence of a formula -/
+/-- Nesting depth of the connectives. -/
+def dep : {g : Ctx} → Form g → Nat
+-- @use Meaning 14 15
+  | _, .neg a => dep a + 1
+  | _, .conj a b => max (dep a) (dep b) + 1
+  | _, .ex _ a => dep a + 1
+/-- Largest slot of a bound variable, or of the elements in a membership. -/
+def slots : {g : Ctx} → Form g → Nat
+  | _, .ar _ => 0
+  | _, .mem (i:=i) _ _ => typeSlot i
+  | _, .neg a => slots a
+  | _, .conj a b => max (slots a) (slots b)
+  | _, .ex k a => max (typeSlot k) (slots a)
+
+structure Mt (Γ : Hyps h) (c : Nat) (ρ σ : Ren g h) : Prop where
+  num (i : V g n) : ρ i = σ i
+  sets {i : Lev} (x : V g (pwr i)) : Al Γ (c+4) (ρ x) (σ x)
+
+-- @use Swap 11 11
+theorem Mt.add (m : Mt Γ c ρ σ) (a : Form h) : Mt (a::Γ) c ρ σ :=
+-- @use Swap 13 13
+theorem Mt.inv (m : Mt Γ c ρ σ) : Mt Γ c σ ρ :=
+-- @use Swap 15 15
+theorem Mt.push (m : Mt Γ c ρ σ) (k) :
+    Mt (more k Γ) c (lift k ρ) (lift k σ) := by
+-- @use Swap 18 26
+
+theorem swap' (a : Form g) (s : Op K w Γ) (m : Mt Γ c ρ σ) (le : 2*dep a+c+13 ≤ w)
+    (r : rank (tr a) < K) (t : slots a+1 < K) (r4 : ∀ k, typeSlot k ≤ slots a → rkb k+4 < K) (z : high h < K)
+-- @use Swap 33 33
+  induction a generalizing h w with
+-- @use Swap 35 39
+    simp only [dep] at le
+    have ri := r4 i (Nat.le_refl _)
+-- @use Swap 40 42
+      exact ((m.sets y).matchAt (σ x) (by omega) z w Γ (fun _ h => h) (by omega) s).1 u v
+    | pwr j =>
+      simp only [rkb] at ri
+      simp only [slots,typeSlot] at t
+      rcases (s.low (w':=(c+12)+1) (by omega)).split (belongs (σ y) (ρ x))
+        ⟨by rw [rank_belongs]; simp only [rkb]; omega,z⟩ with l|l
+      · exact ((m.sets x).add _).family l (by omega) (by omega) (by simp only [high,typeSlot]; omega)
+          (u:=σ y) List.mem_cons_self (List.mem_cons_of_mem _ v)
+      exact ((m.sets y).matchAt (ρ x) (by simp only [rkb]; omega) z _ _ (fun _ h => List.mem_cons_of_mem _ h) (by omega) l).1
+-- @use Swap 48 50
+    simp only [dep] at le
+    simp only [tr,rank] at r
+    exact ih ((s.low (w':=(2*dep a+c+13)+1) (by omega)).dbl ⟨by rw [rank_ren]; omega,z⟩ v) (m.inv.add _)
+      (Nat.le_refl _) (by omega) t r4 z List.mem_cons_self (List.mem_cons_of_mem _ u)
+-- @use Swap 52 53
+    simp only [dep] at le
+    simp only [tr,rank] at r
+    simp only [slots] at t r4
+    have s' := s.pair u
+    rcases (s'.low (w':=(2*max (dep a) (dep b)+c+13)+2) (by omega)).either (a:=(tr a).ren σ) (b:=(tr b).ren σ)
+      ⟨by rw [rank_ren]; omega,z⟩ ⟨by rw [rank_ren]; omega,z⟩
+-- @use Swap 56 56
+    · exact p l (((m.add _).add _).add _) (by omega) (by omega) (by omega) (fun k hk => r4 k (by omega)) z
+        (by simp) List.mem_cons_self
+    · exact q l (((m.add _).add _).add _) (by omega) (by omega) (by omega) (fun k hk => r4 k (by omega)) z
+        (by simp) List.mem_cons_self
+-- @use Swap 59 60
+    simp only [dep] at le
+    simp only [tr,rank] at r
+    simp only [slots] at t r4
+    have z' : high (k::h) < K := by simp only [high]; omega
+-- @use Swap 61 62
+    have l := (s'.low (w':=(2*dep a+c+13)+1) (by omega)).use (u:=B.ren (keepArg k k))
+      (List.mem_cons_of_mem _ (more_mem k v)) .z ⟨by rw [again,rank_ren]; exact r,z'⟩
+    rw [again] at l
+    exact ih l (((m.push k).add _).add _) (Nat.le_refl _) r (by omega) (fun k hk => r4 k (by omega)) z'
+      (by simp) List.mem_cons_self
+end FiniteTypes

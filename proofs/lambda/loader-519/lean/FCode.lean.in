@@ -1,0 +1,215 @@
+-- maxilism | CC BY 4.0
+import FData
+import FMono
+
+/-! The 519-bit term computes the loop-free rule on labels with the arithmetic `lean3`, on all inputs. Adapted from
+    hzyhhzy's Fold, Lookup, Loops and Driver.
+
+    o is the counter of the current top call, bound by the driver. A row of level k carries the label val o k. N only
+    bounds the levels that occur. The labels of levels below N are used before the runs at height N are known to be
+    correct. -/
+set_option autoImplicit false
+namespace BBZ.Code
+noncomputable section
+open BBZ.Head BBZ.Free
+
+/-! ### Call closures, by recursion on the height -/
+/-- What `T^h base` satisfies when the driver's variable is the numeral o.
+    No table is mentioned, so tables may contain calls. -/
+def GC (o : Nat) : Nat → Cand
+  | 0 => fun s d => ∃ A : Cand, (∀ e, Has e baseTerm A) ∧ A s d
+  | h+1 => fun s d => ∃ A : Cand, (∀ e, Has e 0 (Num o) → Has e callTerm (GC o h ⇾ A)) ∧ A s d
+
+theorem base_ok (o : Nat) (e : Env) : Has e baseTerm (GC o 0) := by
+  rintro s d ⟨A,h,b⟩; exact h e b
+theorem call_ok {o : Nat} {e : Env} (ho : Has e 0 (Num o)) : Has e callTerm (Step (GC o)) := by
+  apply universal; intro h
+  rintro s d ⟨g,u,rfl,hg,A,a,b⟩
+  exact a e ho ⟨g,u,rfl,hg,b⟩
+
+/-! ### Tables -/
+/-- Handlers may assume p, producers must show it. -/
+def when (p : Prop) (A : Cand) : Cand := fun s d => p ∧ A s d
+theorem when_intro {p : Prop} {A : Cand} {c : Cl} (h : p → Real c A) : Real c (when p A) :=
+  fun ⦃_ _⦄ b => h b.1 b.2
+theorem Real.given {p : Prop} {A : Cand} {c : Cl} (h : Real c (when p A)) (i : p) : Real c A :=
+  fun ⦃_ _⦄ b => h ⟨i,b⟩
+
+abbrev Spec := Cl → Cand → Cand → Prop
+-- @use Fold 10 10
+  ∃ c y a P Q, s = c::y::a ∧ Real y P ∧ spec c P Q ∧ Q a d
+
+/-- The packed field X = λh s a. h K w of a row: it hands the row's call K and saved
+    table w to h and drops the two fields that follow it. -/
+def xpack (K T : Cand) : Cand := each fun A : Cand => (K ⇾ T ⇾ A) ⇾ anyC ⇾ anyC ⇾ A
+
+def spec (o N : Nat) : JT → Spec
+  | [] => fun _ P Q => P = Q
+  | .mk k m V _ g :: ts => fun c P Q => ∃ A,
+      Real c (when (k < N) (FnL g ⇾ xpack (GC o k) (tests (spec o N V)) ⇾
+        Lab (val o k) ⇾ Lab m ⇾ P ⇾ A)) ∧ spec o N ts c A Q
+termination_by W => sizeOf W
+
+def Table (o N : Nat) (W : JT) := tests (spec o N W)
+/-- The four fields of a row: map, X, level label, birth. -/
+def rowF (o N : Nat) (r : J) (X : Cand) :=
+  xpack (GC o r.k) (Table o N r.src) ⇾ Lab (val o r.k) ⇾ Lab r.birth ⇾ X
+def rowC (o N : Nat) (r : J) (X : Cand) := when (r.k < N) (FnL r.f ⇾ rowF o N r X)
+
+variable {o N : Nat} {W V U : JT} {r t q : J} {ts : JT} {i j k l m n x y h : Nat}
+  {f g b : Nat → Nat} {P Q A : Cand} {c : Cl} {e : Env} {p a s u : E}
+
+@[simp] theorem spec_zero : spec o N [] c P Q ↔ P = Q := by rw [spec]
+theorem spec_cons : spec o N (r::W) c P Q ↔
+    ∃ A, Real c (rowC o N r (P ⇾ A)) ∧ spec o N W c A Q := by cases r; rw [spec]; rfl
+
+theorem spec_append : spec o N (V ++ W) c P Q ↔ ∃ A, spec o N V c P A ∧ spec o N W c A Q := by
+-- @use Fold 30 40
+
+theorem spec_mono {x c : Cl} (hc : spec o N W x P Q) (h : ∀ C, Real x C → Real c C) :
+    spec o N W c P Q := by
+-- @use Fold 67 71
+theorem spec_var {x : Cl} (hc : spec o N W x P Q) (l : e[j]? = some x) :
+    spec o N W (.close (.var j) e) P Q := spec_mono hc (fun _ a => lookup l a)
+
+/-- A copied row: the handler c', which first composes the map with g, may run on
+    W wherever c runs on the shifted rows. A copy of a copy uses this twice. -/
+theorem spec_copy {c c' : Cl} {p : Nat → Nat}
+    (hc : ∀ f X, Real c (FnL (g ∘ f) ⇾ X) → Real c' (FnL f ⇾ X))
+    (h : spec o N (W.map (J.shift p g)) c P Q) : spec o N W c' P Q := by
+-- @use Fold 43 43
+  | nil => simpa using h
+  | cons r rs ih =>
+    rw [List.map_cons] at h
+    obtain ⟨A,a,z⟩ := spec_cons.mp h
+    exact spec_cons.mpr ⟨A,when_intro fun i =>
+      hc r.f (rowF o N r (P ⇾ A)) (Real.given (p:=r.k < N) a i),ih z⟩
+
+theorem tableLam (h : ∀ c y P Q, Real y P → spec o N W c P Q → Has (y::c::e) p Q) :
+    Has e (two' p) (Table o N W) := by
+  rintro s d ⟨c,y,u,P,Q,rfl,hy,l,k⟩
+  exact .lam (.lam (h c y P Q hy l k))
+/-- A table applied to a handler only: the start value passes by eta. -/
+theorem tableFold (hw : Has e p (Table o N W)) (hc : spec o N W (.close s e) P Q) :
+    Has e (p ⬝ s) (P ⇾ Q) := by
+  rintro z d ⟨y,u,rfl,hy,k⟩
+  exact .ap (hw ⟨_,_,_,_,_,rfl,hy,hc,k⟩)
+theorem tableApp (hw : Has e p (Table o N W)) (hc : spec o N W (.close s e) P Q)
+    (ha : Has e a P) : Has e (p ⬝ s ⬝ a) Q := ap (tableFold hw hc) ha
+
+theorem tableEmpty : Has e emptyTerm (Table o N []) := by
+  apply tableLam; intro c y P Q hy h
+  rw [←spec_zero.mp h]
+  exact hy.here _
+
+theorem Real.up3 (p : Has e (.var j) A) (v w z : Cl) :
+-- @use Lookup 10 10
+theorem Real.up5 (p : Has e (.var j) A) (s u v w z : Cl) :
+    Has (s::u::v::w::z::e) (.var (j+5)) A := ((Real.up3 p v w z).there u).there s
+theorem Real.up4 (p : Has e (.var j) A) (u v w z : Cl) :
+    Has (u::v::w::z::e) (.var (j+4)) A := (Real.up3 p v w z).there u
+/-- Two arguments that are not used may be anything. -/
+theorem drop2 {B C D : Cand} (h : Has e p (anyC ⇾ anyC ⇾ D)) : Has e p (B ⇾ C ⇾ D) := by
+  rintro s d ⟨x,a,rfl,_,y,b,rfl,_,k⟩
+  exact h ⟨x,_,rfl,trivialC x,y,_,rfl,trivialC y,k⟩
+
+/-! ### Lookup in the saved table
+LOOK is bound once per copy, in the environment of RET. Inside LOOK's λ:
+0 x, 1 m, 2 P, 3 i, 4 l, 5 G, 6 g, 7 v, 8 k, 9 X, 10 f. -/
+theorem scan_step (lo : 2 ≤ o) (hx : Has e 0 (Lab x)) (hf : Has e 10 (FnL r.f))
+    (hl : Has e 4 (Lab (val o t.k))) (q : J) (a : Nat) :
+    Has e scanTerm (rowC o N q (Lab a ⇾ Lab (probe r t x a q))) := by
+  apply when_intro; intro hq
+  apply lam; intro p hp
+  apply lam; intro G _
+  apply lam; intro s hs
+  apply lam; intro j hj
+  let g := j::s::G::p::e
+  have xx : Has g 4 (Lab x) := Real.up4 hx _ _ _ _
+  have f : Has g 14 (FnL r.f) := Real.up4 hf _ _ _ _
+  have l : Has g 8 (Lab (val o t.k)) := Real.up4 hl _ _ _ _
+  have sj : Has g 1 (Lab (val o q.k)) := lookup (j:=1) rfl hs
+  have py : Has g 3 (FnL q.f) := lookup (j:=3) rfl hp
+  have yj : Has g 0 (Lab q.birth) := lookup (j:=0) rfl hj
+  have tag : Has g (3 ⬝ 0) (Lab q.tag) := ap (py.special _) yj
+  have z : Has g (14 ⬝ (3 ⬝ 0)) (Lab (r.f q.tag)) := ap (f.special _) tag
+  unfold probe
+  by_cases h : Finds r t x q
+  · rw [ite_eq_left h]
+    have z' : Has g (14 ⬝ (3 ⬝ 0)) (Lab x) := by rw [←h.1]; exact z
+    have lt : val o q.k < val o t.k := val_lt lo h.2
+    refine arrow_dom (fused_hit xx z' l sj lt ?_) (fun _ _ => trivialC _)
+    apply lam; intro v _
+    apply lam; intro v' _
+    apply lam; intro v'' _
+    exact ap ((((py.there v).there v').there v'').special _) (((yj.there v).there v').there v'')
+  · rw [ite_eq_right h]
+    refine fused_keep xx z l sj ?_
+    by_cases e1 : x = r.f q.tag
+    · right
+      exact val_le lo (Nat.le_of_not_lt fun k => h ⟨e1.symm,k⟩)
+    · exact .inl e1
+
+theorem scan_spec (lo : 2 ≤ o) (hx : Has e 0 (Lab x)) (hf : Has e 10 (FnL r.f))
+    (hl : Has e 4 (Lab (val o t.k))) (V : JT) (a) :
+    spec o N V (.close scanTerm e) (Lab a) (Lab (V.foldl (probe r t x) a)) := by
+-- @use Lookup 48 49
+  | cons q V ih =>
+    exact spec_cons.mpr ⟨_,scan_step lo hx hf hl q a,ih _⟩
+
+theorem fresh_ok {i j : Nat} (hx : Has e (.var i) (Lab x)) (hm : Has e (.var j) (Num m)) :
+    Has e (.var j ⬝ .var i) (Lab (m*x)) := by
+  rintro s d ⟨P,st,b⟩
+  revert s d
+  change Has e (.var j ⬝ .var i) (P 0 ⇾ P (m*x))
+  have step : Has e (.var i) (Step fun k => P (k*x)) := by
+    apply universal; intro k
+    have h := lab_use hx (fun l => P (k*x+l)) (st.shift _)
+    simpa only [Nat.succ_mul,Nat.add_zero] using h
+  have h := ap (numeral hm (fun k => P (k*x))) step
+  simp only [Nat.zero_mul] at h
+  exact h
+
+/-! LOOK, outside its λ (RET's environment): 0 m, 1 P, 2 i, 3 l, 4 G, 5 g, 6 v, 7 k,
+8 X, 9 f. -/
+theorem look_ok (lo : 2 ≤ o) (hv : Has e 6 (Table o N r.src))
+    (hf : Has e 9 (FnL r.f)) (hi : Has e 2 (Lab t.birth)) (hl : Has e 3 (Lab (val o t.k)))
+    (hm : Has e 0 (Num m)) : Has e lookTerm (FnL (Free.transport lean3 r t m)) := by
+-- @use Lookup 55 56
+  have xx : Has (z::e) 0 (Lab x) := hz.here _
+  have ii : Has (z::e) 3 (Lab t.birth) := hi.there _
+  unfold Free.transport
+  refine tableApp (hv.there _) (scan_spec lo xx (hf.there _) (hl.there _) _ _) ?_
+-- @use Lookup 60 61
+    refine lt_ok h (lab_up ii (trivialC _)) (lab_up xx ?_)
+    exact lam fun w _ => xx.there w
+  · rw [ite_eq_right h]
+    refine ge_ok (Nat.le_of_not_lt h) (lab_up ii ?_) (lab_up xx (trivialC _))
+    exact lam fun w _ => fresh_ok (xx.there w) ((hm.there _).there _)
+
+/-! COPY = (λL c y. w WRAP (v c y)) LOOK, outside: 0 m, 1 P, 2 i, 3 l, 4 G, 5 g, 6 v,
+7 k, 8 X, 9 f, 10 w. -/
+theorem copy_ok (lo : 2 ≤ o) (hw : Has e 10 (Table o N W))
+    (hv : Has e 6 (Table o N r.src)) (hf : Has e 9 (FnL r.f)) (hi : Has e 2 (Lab t.birth))
+    (hl : Has e 3 (Lab (val o t.k))) (hm : Has e 0 (Num m)) :
+    Has e copyTerm (Table o N (Free.copyJ lean3 W r t m)) := by
+  have look := look_ok lo hv hf hi hl hm
+  unfold copyTerm three
+  apply lets
+  have L : Has (Cl.close lookTerm e :: e) 0 (FnL (Free.transport lean3 r t m)) := look.here _
+  apply tableLam
+  intro c y P Q hy h
+-- @use Lookup 73 73
+  have u : Has (y::c::Cl.close lookTerm e::e) (9 ⬝ 1 ⬝ 0) M :=
+    tableApp (((hv.there _).there _).there _) (spec_var (j:=1) a rfl) (hy.here _)
+  refine tableApp (((hw.there _).there _).there _) (spec_copy ?_ k) u
+  intro f X hc
+  apply lam; intro F hF
+  refine ap (lookup (j:=2) rfl hc) ?_
+-- @use Lookup 55 56
+  have L4 : Has (z::F::y::c::Cl.close lookTerm e::e) 4 (FnL (Free.transport lean3 r t m)) :=
+    (((L.there _).there _).there _).there _
+  exact ap (L4.special (f x)) (ap (((hF.here _).there _).special x) (hz.here _))
+
+end
+end BBZ.Code
