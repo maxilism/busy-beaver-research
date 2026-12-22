@@ -26,6 +26,7 @@ maxilism · CC BY 4.0
 | 88 and 149 | Laver Table Yarn on inputs 2 and 13, assuming ZFC + I2 | [Binary tables and certificates](../families/laver-yarn/) |
 | 110 and 111 | [Extended Buchholz Ordinal (`EBO-TRIM`)](../../notes/ebo-trim-110-111.md) | [Lean 4.36.0 + Python verifier](ebo-trim-110-111/) |
 | 182 | Adaptive 1-Y runtime above $`F_{\Lambda+\omega}(1)`$ and $`F_\Lambda(13)`$ | [Binary table and packing proof](../families/adaptive-one-y/) |
+| 186 | Free Return evaluator on the 519-bit lambda term, more than Loader's number $`D^5(99)`$ of transitions | [Table and verifier](free-return-186/) |
 | 359, 381, and 385 | [System F<sub>ω</sub>, System F<sub>4</sub>, and CoC on 54-state Δ<sub>2</sub>](../../notes/delta2-fw-359-385.md) | [Delta2-FW verifier](delta2-fw-359-385/) |
 | 314, 317, 382 and 384 | [Z₂ and CoC diagonals, including Loader's number](diagonal/) | [Tables and verification](diagonal/) |
 | 432 | Strict CCω diagonal above Loader’s number | [Table, compiler and comparison](cc-omega-432/) |
