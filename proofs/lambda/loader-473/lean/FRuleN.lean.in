@@ -1,0 +1,272 @@
+-- maxilism | CC BY 4.0
+import FValue
+
+/-! The rule of the 473-bit term on labels. It differs from FRule's `Done` with the arithmetic `lean3` in two places.
+    * A call with counter n runs its returns on an accumulator that starts at n^n. A return copies the table with the
+      multiplier n (fresh labels n*x) and is entered with the accumulator as its counter. Its result is the new
+      accumulator. A rejected pair sends the accumulator m to m^n.
+    * A pair is rejected when its sum S = t.tag + r.f t.birth is at least 3*birth (`Rejects`). On every table that
+      occurs, this is the negation of `Fires2` (`guard_eq3`), by the invariant `Gapped3`: every tag is the birth or at
+      least three times the birth.
+    A fresh label n*x has x < n, so it is below n^n and below the accumulator. Hence the copied table is aligned under
+    the accumulator (`copy'`). Adapted from FRule and from hzyhhzy's Accelerate. The construction, the calculus and the proof method are hzyhhzy's (Free Return). -/
+set_option autoImplicit false
+namespace BBZ.Free
+noncomputable section
+
+/-- The tasks of the 473-bit program. The return loops carry the counter n of their call
+    (entry: the multiplier of the copies) and the accumulator m. -/
+inductive TaskN where
+  | main (W : JT) (m h : Nat)
+  | outer (W : JT) (n m : Nat) (rows : JT)
+  | inner (W : JT) (n m : Nat) (r : J) (rows : JT)
+
+/-- The gate rejects the pair: the guard sum is at least three times the birth.
+    The gate's numeral `i (i (λQ. n) i)` is C^(3i-1) K_n only for a birth label i ≥ 1, so the
+    rejection also records 1 ≤ birth (true on every reachable pair, `birth_two`). -/
+def Rejects (r t : J) := 1 ≤ t.birth ∧ 3 * t.birth ≤ t.tag + r.f t.birth
+instance (r t) : Decidable (Rejects r t) := by unfold Rejects; infer_instance
+
+/-- Big-step semantics of the 473-bit program. Height 0 returns its counter. At height k+1
+    with counter n the returns run from the accumulator n^n, then the single growth child gets
+    the table with a new row of level k and birth n, and the final accumulator as counter.
+    A rejected pair raises the accumulator m to m^n. A firing pair (exact sum 2*birth, `Safe`)
+    runs a return on the table copied with multiplier n, entered with the accumulator. -/
+inductive DoneN : TaskN → Nat → Prop where
+  | stop {W m} : DoneN (.main W m 0) m
+  | main {W n k r y} : DoneN (.outer W n (n^n) W) r → DoneN (.main (addJ W n k) r k) y →
+      DoneN (.main W n (k+1)) y
+  | outerNil {W n m} : DoneN (.outer W n m []) m
+  | outerCons {W n m r rs x y} : DoneN (.inner W n m r r.src) x → DoneN (.outer W n x rs) y →
+      DoneN (.outer W n m (r::rs)) y
+  | innerNil {W n m r} : DoneN (.inner W n m r []) m
+  | skip {W n m r t ts y} : Rejects r t → DoneN (.inner W n (m^n) r ts) y →
+      DoneN (.inner W n m r (t::ts)) y
+  | call {W n m r t ts x y} : Fires2 r t → Safe r t n →
+      DoneN (.main (copyJ lean3 W r t n) m r.k) x →
+      DoneN (.inner W n x r ts) y → DoneN (.inner W n m r (t::ts)) y
+
+variable {W V : JT} {i j x y m n c : Nat} {r t : J}
+
+theorem le_pow_self {m n : Nat} (h : 1 ≤ n) : m ≤ m^n := by
+  rcases Nat.eq_zero_or_pos m with e|p
+  · rw [e]; exact Nat.zero_le _
+  · calc m = m^1 := (Nat.pow_one m).symm
+      _ ≤ m^n := Nat.pow_le_pow_right p h
+
+/-! ### The order facts of the copies
+The multiplier of the copies is the entry n. The child is entered with the accumulator, which
+is at least n^n. A copied label x is below n, so n*x < n^n ≤ accumulator. -/
+
+/-- The copied table is aligned under every accumulator m ≥ n^n. FRule's `copy` with the
+    arithmetic `lean3` gives it at n^n, with the entry n as multiplier. -/
+theorem copy' (a : Pairing n W r t) (lo : 2 ≤ n) (hm : n^n ≤ m) :
+    Aligned m (copyJ lean3 W r t n) :=
+  (copy a lean3_ok lo).weaken hm
+
+/-! ### The invariant Gapped3 -/
+/-- Every row, at every depth, has tag = birth or tag ≥ 3 * birth. -/
+inductive Gapped3 : JT → Prop where
+  | intro {U : JT} : (∀ q, q ∈ U → q.tag = q.birth ∨ 3 * q.birth ≤ q.tag) →
+      (∀ q, q ∈ U → Gapped3 q.src) → Gapped3 U
+theorem Gapped3.here (a : Gapped3 W) (h : r ∈ W) :
+    r.tag = r.birth ∨ 3 * r.birth ≤ r.tag := by cases a with | intro x _ => exact x _ h
+theorem Gapped3.sub (a : Gapped3 W) (h : r ∈ W) : Gapped3 r.src := by
+  cases a with | intro _ x => exact x _ h
+theorem Gapped3.nil : Gapped3 [] := .intro (fun _ h => nomatch h) (fun _ h => nomatch h)
+
+theorem Gapped3.gapped (a : Gapped3 W) : Gapped W := by
+  induction a with
+  | intro h _ ih =>
+    refine .intro (fun q hq => ?_) ih
+    rcases h q hq with e|l
+    · exact .inl e
+    · omega
+
+theorem Gapped3.add (a : Gapped3 W) (m k) : Gapped3 (addJ W m k) := by
+  constructor
+  · intro q h
+    rcases List.mem_append.mp h with h|h
+    · exact a.here h
+    · cases List.mem_singleton.mp h; exact .inl rfl
+  · intro q h
+    rcases List.mem_append.mp h with h|h
+    · exact a.sub h
+    · cases List.mem_singleton.mp h; exact a
+
+/-- A renamed row gets a label at least three times its birth. -/
+theorem gap3 {n x b : Nat} (hb : 2 ≤ b) (hx : b ≤ x) (lt : x < n) : 3 * b ≤ n * x :=
+  Nat.mul_le_mul (by omega) hx
+
+theorem Gapped3.copy (a : Pairing n W r t) (_lo : 2 ≤ n) (z : Gapped3 W) :
+    Gapped3 (copyJ lean3 W r t n) := by
+  have v := z.sub a.row
+  constructor
+  · intro q h
+    rcases List.mem_append.mp h with h|h
+    · exact v.here h
+    · obtain ⟨p,hp,rfl⟩ := List.mem_map.mp h
+      revert hp; generalize p = q; intro hq
+      obtain ⟨hy,ly,k,e⟩ := a.aligned.rep hq
+      have b := a.aligned.mark hy
+      have bi : (slot W q.anchor).birth = q.birth := (of_key k).2.1
+      -- the new tag is the tag of the image of the representative
+      have t1 : (q.shift (pos r t) (transport lean3 r t n)).tag =
+          (slot (copyJ lean3 W r t n) (pos r t q.anchor)).tag := by
+        rw [moveTag a hy ly,e,J.shift_tag]
+      have t2 : (slot (copyJ lean3 W r t n) (pos r t q.anchor)).birth = q.birth :=
+        ((of_key (moveKey a hy)).2.1).trans bi
+      change _ = q.birth ∨ 3 * q.birth ≤ _
+      rw [t1]
+      rcases a.positionCases q.anchor with ⟨lt,p⟩|⟨j,l,_,p⟩|⟨cut,no,p⟩
+      · have h := v.here (slot_mem (Nat.lt_trans lt a.small))
+        rw [p,copyJ,slot_join _ _ _ (Nat.lt_trans lt a.small)] at t2 ⊢
+        rwa [t2] at h
+      · have h := v.here (slot_mem (a.lower l).1)
+        rw [p,copyJ,slot_join _ _ _ (a.lower l).1] at t2 ⊢
+        rwa [t2] at h
+      · right
+        rw [moveTag a hy ly,misses a hy ly cut no,←bi]
+        exact gap3 b.born (b.low ly) b.bound
+  · intro q h
+    rcases List.mem_append.mp h with h|h
+    · exact v.sub h
+    · obtain ⟨p,hp,rfl⟩ := List.mem_map.mp h
+      have h := z.sub hp
+      exact h
+
+/-! ### The gate -/
+/-- On aligned Gapped3 tables the gate S < 3*birth is the 511 guard `Fires2`. -/
+theorem guard_eq3 (a : Aligned m W) (z : Gapped3 W) (hr : r ∈ W) (ht : t ∈ r.src) :
+    t.tag + r.f t.birth < 3 * t.birth ↔ Fires2 r t := by
+  obtain ⟨lk,b⟩ := a.from_row hr
+  obtain ⟨hy,ly,k,e⟩ := b.rep ht
+  have gp := (z.sub hr).here ht
+  have two := (birth_two b ht).1
+  have low := (birth_two b ht).2
+  -- the representative's image in W has birth t.birth and tag r.f t.tag
+  have tg : (slot W (r.p t.anchor)).tag = r.f t.tag := by rw [lk.tag hy ly,e]
+  have bi : (slot W (r.p t.anchor)).birth = t.birth :=
+    ((of_key (lk.key hy)).2.1).trans (of_key k).2.1
+  have gw := z.here (slot_mem (lk.into hy))
+  have low' := (a.mark (lk.into hy)).low ((lk.live hy).mpr ly)
+  rw [tg,bi] at gw low'
+  unfold Fires2
+  constructor
+  · intro h
+    have e1 : t.tag = t.birth := by omega
+    rw [e1] at gw low' ⊢
+    omega
+  · intro h; omega
+
+theorem rejects_iff (a : Aligned m W) (z : Gapped3 W) (hr : r ∈ W) (ht : t ∈ r.src) :
+    Rejects r t ↔ ¬Fires2 r t := by
+  have two := (birth_two (a.from_row hr).2 ht).1
+  rw [←guard_eq3 a z hr ht]; unfold Rejects; omega
+
+theorem safe_not_rejects (s : Safe r t n) : ¬Rejects r t := by
+  obtain ⟨_,b,_,e⟩ := s; unfold Rejects; omega
+
+theorem DoneN.deterministic {T : TaskN} (a : DoneN T m) (b : DoneN T n) : m = n := by
+-- @use Accelerate 178 178
+  | stop => cases b; rfl
+-- @use Accelerate 179 180
+    | main h k => cases left h; exact right k
+-- @use Accelerate 185 192
+    | call _ s _ _ => exact False.elim (safe_not_rejects s no)
+  | call _ s _ _ left right =>
+    cases b with
+    | skip no _ => exact False.elim (safe_not_rejects s no)
+    | call _ _ h k => cases left h; exact right k
+
+/-! ### Every call finishes above the loop-free counter -/
+/-- Every call finishes, and its value is at least the loop-free counter F. -/
+def ExecutesN (s : Node) := ∀ W m, flat W = s.tab → Aligned m W → Gapped3 W → 2 ≤ m →
+  ∃ y, DoneN (.main W m s.ht) y ∧ F s m ≤ y ∧ m ≤ y
+
+variable {s : Node} {k h : Nat}
+
+theorem call_execN (_ok : Good ⟨h+1,flat W⟩) (a : Pairing n W r t) (z : Gapped3 W) (lo : 2 ≤ n)
+    (hm : n^n ≤ m) (ih : ∀ c, Child c ⟨h+1,flat W⟩ → ExecutesN c) :
+    ∃ y, DoneN (.main (copyJ lean3 W r t n) m r.k) y ∧ m ≤ y ∧
+-- @use Accelerate 47 48
+  have rel : Child c ⟨h+1,flat W⟩ := .ret (mem_flat a.row) a.passes
+  have lo' : 2 ≤ m := Nat.le_trans lo (Nat.le_trans (Nat.le_of_lt (self_gt lo)) hm)
+  obtain ⟨y,hy,l,u⟩ := ih c rel _ _ (position _ _ _ _ _) (copy' a lo hm) (z.copy a lo) lo'
+  exact ⟨y,by simpa [c,backTo] using hy,u,l⟩
+
+theorem inner_execN (ok : Good ⟨h+1,flat W⟩) (ih : ∀ c, Child c ⟨h+1,flat W⟩ → ExecutesN c)
+-- @use Accelerate 58 58
+    (a : Aligned n W) (z : Gapped3 W) (lo : 2 ≤ n) (hm : n^n ≤ m) (le : c ≤ m) :
+    ∃ y, DoneN (.inner W n m r (js.map (slot r.src))) y ∧ m ≤ y ∧
+      sweep (js.flatMap (visits W r)) c ≤ y := by
+  induction js generalizing c m with
+-- @use Accelerate 63 66
+    rw [List.map_cons,List.flatMap_cons]
+    change ∃ y, _ ∧ _ ∧ sweep (visits W r i ++ _) c ≤ y
+    rw [show sweep (visits W r i ++ js.flatMap (visits W r)) c =
+      sweep (js.flatMap (visits W r)) (sweep (visits W r i) c) from List.foldl_append]
+    have ge := guard_eq a z.gapped hr (slot_mem hi)
+-- @use Accelerate 68 68
+    · have ab : Pairing n W r (slot r.src i) := ⟨a,hr,slot_mem hi,e⟩
+      obtain ⟨x,cx,hx,b⟩ := call_execN ok ab z lo hm ih
+      have t : sweep (visits W r i) c ≤ x := by
+-- @use Accelerate 72 76
+      obtain ⟨y,u,yk,d⟩ := prev tail (Nat.le_trans hm hx) t
+      exact ⟨y,.call (ge.mpr e) (safe a hr (slot_mem hi) lo e) cx u,Nat.le_trans hx yk,d⟩
+-- @use Accelerate 79 79
+      rw [visits,ite_eq_right np]
+      have rej : Rejects r (slot r.src i) :=
+        (rejects_iff a z hr (slot_mem hi)).mpr (fun q => e (ge.mp q))
+      have mm : m ≤ m^n := le_pow_self (by omega)
+      obtain ⟨y,u,yk,d⟩ := prev tail (Nat.le_trans hm mm) (Nat.le_trans le mm)
+      exact ⟨y,.skip rej u,Nat.le_trans mm yk,d⟩
+
+theorem row_execN (ok : Good ⟨h+1,flat W⟩) (ih : ∀ c, Child c ⟨h+1,flat W⟩ → ExecutesN c)
+    (hr : r ∈ W) (a : Aligned n W) (z : Gapped3 W) (lo : 2 ≤ n) (hm : n^n ≤ m) (le : c ≤ m) :
+    ∃ y, DoneN (.inner W n m r r.src) y ∧ m ≤ y ∧ sweep (oneRow (flat W) r.proj) c ≤ y := by
+  have b := inner_execN ok ih hr (List.range r.src.length)
+    (fun _ p => List.mem_range.mp p) a z lo hm le
+-- @use Accelerate 88 91
+
+theorem rows_execN (ok : Good ⟨h+1,flat W⟩) (ih : ∀ c, Child c ⟨h+1,flat W⟩ → ExecutesN c)
+-- @use Accelerate 94 94
+    (a : Aligned n W) (z : Gapped3 W) (lo : 2 ≤ n) (hm : n^n ≤ m) (le : c ≤ m) :
+    ∃ y, DoneN (.outer W n m rs) y ∧ m ≤ y ∧
+      sweep ((flat rs).flatMap (oneRow (flat W))) c ≤ y := by
+  induction rs generalizing c m with
+-- @use Accelerate 99 100
+    change ∃ y, DoneN _ y ∧ m ≤ y ∧
+      sweep ((r.proj :: flat rs).flatMap (oneRow (flat W))) c ≤ y
+    rw [List.flatMap_cons]
+    rw [show sweep (oneRow (flat W) r.proj ++ (flat rs).flatMap (oneRow (flat W))) c =
+      sweep ((flat rs).flatMap (oneRow (flat W))) (sweep (oneRow (flat W) r.proj) c)
+      from List.foldl_append]
+    obtain ⟨x,cx,hx,b⟩ := row_execN ok ih (sub r (.head _)) a z lo hm le
+    obtain ⟨y,u,q,d⟩ := prev (fun t ht => sub t (.tail _ ht)) (Nat.le_trans hm hx) b
+    exact ⟨y,.outerCons cx u,Nat.le_trans hx q,d⟩
+
+theorem executesN (ok : Good s) : ExecutesN s := by
+  induction ok with
+  | intro s q ih =>
+    rcases s with ⟨(_|k),A⟩
+    · intro W m _ _ _ _
+      exact ⟨m,.stop,Nat.le_of_eq (F_zero (.intro _ q) m),Nat.le_refl _⟩
+    · intro W m e a z lo
+      change flat W = A at e; subst A
+      have ok : Good ⟨k+1,flat W⟩ := .intro _ q
+      have big : 2^m ≤ m^m := Nat.pow_le_pow_left lo m
+      obtain ⟨r,cr,hx,b⟩ := rows_execN ok ih W (fun _ p => p) a z lo (Nat.le_refl _) big
+      have mr : m < r := Nat.lt_of_lt_of_le (self_gt lo) hx
+      obtain ⟨y,t,l,u⟩ := ih ⟨k,put k (flat W)⟩ (low_rel k _) (addJ W m k) r
+        (flat_addJ _ _ _) (a.add lo mr k) (z.add _ _) (Nat.le_trans lo (Nat.le_of_lt mr))
+      refine ⟨y,.main cr t,?_,Nat.le_trans (Nat.le_of_lt mr) u⟩
+      rw [F_succ ok]
+      exact Nat.le_trans (F_mono (ok.inv (low_rel k _)) b) l
+
+theorem startsN {b : Nat} (lo : 2 ≤ b) (h) :
+    ∃ y, DoneN (.main [] b h) y ∧ F ⟨h,[]⟩ b ≤ y ∧ b ≤ y :=
+  executesN (root_good h) [] b rfl (.nil b) .nil lo
+
+end
+end BBZ.Free

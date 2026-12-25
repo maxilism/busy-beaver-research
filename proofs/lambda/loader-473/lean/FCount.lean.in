@@ -1,0 +1,129 @@
+-- maxilism | CC BY 4.0
+import Estimates
+import SyntaxO
+
+/-! The loop-free counter `F`. At height h+1 it starts with 2^m, passes the counter through every return in
+    order, then makes ONE growth call at height h with the current table saved.
+    At height 0 it stops. Every call is also a call of hzyhhzy's tree `Child`,
+    so `Good` (well-foundedness) is hzyhhzy's theorem. -/
+set_option autoImplicit false
+namespace BBZ.Free
+noncomputable section
+open Classical
+
+-- @use Counting 47 47
+  match s with
+  | ⟨0,_⟩ => m
+  | ⟨k+1,A⟩ => f ⟨k,put k A⟩ (evalList f (returns A) (2^m))
+
+-- @use Counting 51 53
+-- @use Counting 55 55
+abbrev sweep := evalList F
+def B (h : Nat) := F ⟨h,[]⟩ 2
+
+variable {s z : Node} {A : Tab} {k m n : Nat} {xs : List Node}
+
+theorem low_rel (k : Nat) (A : Tab) : Child ⟨k,put k A⟩ ⟨k+1,A⟩ := .lower (k:=k) (A:=A) 1
+
+theorem F_unfold (ok : Good s) (m : Nat) : F s m = recur s F m := by
+  cases ok with
+  | intro _ a =>
+    let f := fun c => if e : Child c s then tally c (a c e) else id
+    have old (c : Node) (e : Child c s) : f c = F c := by
+-- @use Counting 75 75
+    have base : F s = recur s f := by rw [F,dite_eq_left (Acc.intro s a)]; rfl
+    rw [base]
+    rcases s with ⟨(_|k),A⟩
+    · rfl
+    · change f ⟨k,put k A⟩ (evalList f (returns A) (2^m)) = F ⟨k,put k A⟩ (evalList F (returns A) (2^m))
+      rw [old _ (low_rel k A),
+        evalList_congr (g:=F) (fun c hc => old c (ret_rel (S:=⟨k+1,A⟩) hc))]
+
+theorem F_zero (ok : Good ⟨0,A⟩) (m) : F ⟨0,A⟩ m = m := F_unfold ok m
+theorem F_succ (ok : Good ⟨k+1,A⟩) (m) :
+    F ⟨k+1,A⟩ m = F ⟨k,put k A⟩ (sweep (returns A) (2^m)) := F_unfold ok m
+
+def Increases (s : Node) := (∀ m, m ≤ F s m) ∧ ∀ {i j}, i < j → F s i < F s j
+
+-- @use Estimates 12 15
+    exact Nat.le_trans ((hi a (.head _)).1 m) (ih (fun y hy => hi y (.tail _ hy)) _)
+theorem sweep_str (hi : ∀ y ∈ xs, Increases y) (lt : m < n) : sweep xs m < sweep xs n := by
+-- @use Estimates 20 21
+  | cons a xs ih => exact ih (fun y hy => hi y (.tail _ hy)) ((hi a (.head _)).2 lt)
+
+-- @use Estimates 33 36
+    rcases s with ⟨(_|k),A⟩
+    · exact ⟨fun m => Nat.le_of_eq (F_zero ok m).symm,
+        fun {i j} h => by rw [F_zero ok,F_zero ok]; exact h⟩
+    · have R : ∀ y ∈ returns A, Increases y := fun y p => ih y (ret_rel (S:=⟨k+1,A⟩) p)
+      have L := ih _ (low_rel k A)
+      constructor
+      · intro m
+        rw [F_succ ok]
+        exact Nat.le_trans (Nat.le_of_lt Nat.lt_two_pow_self)
+          (Nat.le_trans (sweep_inc R _) (L.1 _))
+      · intro i j h
+        rw [F_succ ok,F_succ ok]
+        exact L.2 (sweep_str R (Nat.pow_lt_pow_right (by decide) h))
+
+theorem F_ge (ok : Good s) (n) : n ≤ F s n := (F_growth ok).1 n
+-- @use Estimates 55 59
+-- @use Estimates 61 62
+theorem sweep_mono (a : ∀ y ∈ xs, Good y) (le : m ≤ n) : sweep xs m ≤ sweep xs n := by
+-- @use Estimates 57 58
+  · exact Nat.le_of_lt (sweep_str (fun y p => F_growth (a y p)) l)
+theorem sweep_bound (a : ∀ y ∈ xs, Good y) (hz : z ∈ xs) (n) : F z n ≤ sweep xs n := by
+-- @use Estimates 65 67
+-- @use Estimates 69 71
+    · exact Nat.le_trans (F_mono (b z p) (F_ge (a x (.head _)) n)) (ih b p _)
+
+theorem rets_good (ok : Good ⟨k+1,A⟩) : ∀ y ∈ returns A, Good y :=
+  fun _ p => ok.inv (ret_rel (S:=⟨k+1,A⟩) p)
+theorem sweep_above (ok : Good ⟨k+1,A⟩) (n) : 2^n ≤ sweep (returns A) (2^n) :=
+  sweep_ge (rets_good ok) _
+
+/-- The growth child may be given an exponentially larger input. -/
+theorem F_low (ok : Good ⟨k+1,A⟩) (le : m ≤ 2^n) : F ⟨k,put k A⟩ m ≤ F ⟨k+1,A⟩ n := by
+  rw [F_succ ok]
+  exact F_mono (ok.inv (low_rel k A)) (Nat.le_trans le (sweep_above ok n))
+theorem F_ret (ok : Good ⟨k+1,A⟩) (hz : z ∈ returns A) (n) : F z n ≤ F ⟨k+1,A⟩ n := by
+  rw [F_succ ok]
+  have g := rets_good ok
+  exact Nat.le_trans (F_mono (g z hz) (Nat.le_of_lt Nat.lt_two_pow_self))
+    (Nat.le_trans (sweep_bound g hz _) (F_ge (ok.inv (low_rel k A)) _))
+theorem F_lt (ok : Good ⟨k+1,A⟩) (n) : n < F ⟨k+1,A⟩ n :=
+  Nat.lt_of_lt_of_le Nat.lt_two_pow_self
+    (Nat.le_trans (F_ge (ok.inv (low_rel k A)) _) (F_low ok (Nat.le_refl _)))
+end
+end BBZ.Free
+
+namespace FiniteTypes
+open Lev
+/-- hzyhhzy's raw calculus without the induction rule. -/
+inductive CloseF : {g : Ctx} → Hyps g → Prop where
+  | clash {g : Ctx} {Γ : Hyps g} (a : Form g) : a ∈ Γ → a.neg ∈ Γ → CloseF Γ
+  | cut {g : Ctx} {Γ : Hyps g} (a : Form g) : CloseF (a::Γ) → CloseF (a.neg::Γ) → CloseF Γ
+  | thin {g : Ctx} {Γ Δ : Hyps g} : (∀ a, a ∈ Δ → a ∈ Γ) → CloseF Δ → CloseF Γ
+  | dn {g : Ctx} {Γ : Hyps g} {a : Form g} : a.neg.neg ∈ Γ → CloseF (a::Γ) → CloseF Γ
+-- @use Calculus 16 16
+      a.conj b ∈ Γ → CloseF (a::b::Γ) → CloseF Γ
+-- @use Calculus 18 18
+      (a.conj b).neg ∈ Γ → CloseF (a.neg::Γ) → CloseF (b.neg::Γ) → CloseF Γ
+-- @use Calculus 20 20
+      Form.ex k a ∈ Γ → CloseF (a::more k Γ) → CloseF Γ
+-- @use Calculus 22 22
+      (Form.ex k a).neg ∈ Γ → CloseF ((a.atV x).neg::Γ) → CloseF Γ
+  | nonempty {g : Ctx} {Γ : Hyps g} (k : Lev) : CloseF (more k Γ) → CloseF Γ
+-- @use Extensional 23 24
+        (∀ a, (Form.ar a).neg ∈ Γ → ¬ a v) → False) → CloseF Γ
+-- @use Extensional 26 26
+      Total b a → CloseF (Form.ar a::more n Γ) → CloseF Γ
+-- @use Calculus 28 28
+      eqF x y ∈ Γ → a.atV x ∈ Γ → CloseF (a.atV y::Γ) → CloseF Γ
+  | zero {g : Ctx} {Γ : Hyps g} : CloseF (zeroF .z::more n Γ) → CloseF Γ
+  | succ {g : Ctx} {Γ : Hyps g} (x : VN g) : CloseF (succF (.s x) .z::more n Γ) → CloseF Γ
+  | pred {g : Ctx} {Γ : Hyps g} (x : VN g) : CloseF (predF x::more n Γ) → CloseF Γ
+-- @use Calculus 36 36
+      CloseF (setDef a::more (pwr k) Γ) → CloseF Γ
+
+end FiniteTypes

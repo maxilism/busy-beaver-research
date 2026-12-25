@@ -1,0 +1,42 @@
+-- maxilism | CC BY 4.0
+--
+-- loader-473.lam compiles to loader-473.blc without a beta step.
+--
+--   \x. e              abstraction, 2 bits
+--   e1 e2              application, 2 bits, associates to the left
+--   x                  variable, i+1 bits if its binder is the i-th from the inside
+--   let x = e1 in e2   (\x. e2) e1
+--
+-- Numerals are Church numerals. A label n is the nested one-tuple C (C (... z)) with C = \F.\W. W F.
+-- A table is a right fold \c.\y. c f l b k v (... y) over its rows:
+--   f  map from old labels to new labels
+--   l  level, the numeral value of the row's own call on the empty table
+--   b  birth label
+--   k  extender \A. G (\c.\y. A c (w c y)), the row's own call G on its saved table w followed by A
+--   v  saved table
+-- A call \G.\w.\n has the table w and the counter n. The variable G is the call one level below.
+
+let two = \f.\x. f (f x) in
+two two two                                          -- 16 rounds of the driver, starting at 2
+  (\o. o                                             -- driver: a call at height o with no rows and counter o
+    (\G.\w.\n.
+      (\K. K                                         -- growth: the extender K of this call on the new row
+        (\c. c (\a. a) (G (\c.\y. y) o) (n (\F.\W. W F)) K w))
+      (\A. G (\c.\y. A c (w c y)))                   -- K: the call G on w followed by A
+      (w                                             -- all returns, on the accumulator n^n
+        (\f.\b.\u.\k.\v. v                           -- the acting row: map f, extender k, saved table v
+          (\g.\d.\i. (\a.\u.\t. a)                   -- a row of v: map g, level d, birth i
+            (g i
+              (f i
+                (\P. k                               -- a return: k on the copied table, counter the accumulator
+                  ((\L.\c. w (\F. c (\z. L (F z))))
+                    (\x. v                           -- L sends the label x to its new label
+                      -- a row of v: map p, level s, birth j
+                      (\p.\s.\j. d j j (f (p j) s (x j) (\a.\b. b)) (\A.\B.\C.\D.\E. B) (\a. a) (p j))
+                      (x (\a.\b. b) P x)))))         -- start: x below i, else n x, with P = C^(i-1) (\Q. n)
+              (i (i (\Q. n) i)))))                   -- the return runs iff g i + f i < 3i, else acc becomes acc^n
+        (n n)))
+    (\w.\n. n)                                       -- height 0 returns the counter
+    (\c.\y. y)
+    o)
+  two

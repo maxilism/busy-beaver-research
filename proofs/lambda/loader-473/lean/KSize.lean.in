@@ -1,0 +1,302 @@
+-- maxilism | CC BY 4.0
+import KExt
+
+/-! The size lemma for the full extensional calculus of `small_witness_ext`. The calculus and the elimination of
+    extensionality are hzyhhzy's. The weights are new. -/
+set_option autoImplicit false
+namespace FiniteTypes
+open Lev BBZ.Free
+variable {g h : Ctx} {κ k : Lev} {K w d : Nat}
+
+theorem atTop' {a : Form ((pwr κ)::h)} {Δ : Hyps ((pwr κ)::h)} {u : V ((pwr κ)::h) (pwr (pwr κ))}
+    (s : Op K (w+2) Δ) (m : spec u (a.ren (keepArg (pwr κ) (pwr κ))) ∈ Δ)
+    (r : rank a+3 < K) (z : high ((pwr κ)::h) < K) :
+    Op K w (Form.iffF (.mem u .z) a::Δ) := by
+  have h : Op K w (Form.iffF (.mem u .z) ((a.ren (keepArg (pwr κ) (pwr κ))).atV .z)::Δ) :=
+-- @use ExtCollection 20 20
+      (by simp only [Form.iffF,Form.imp,rank,rank_ren]; omega) z
+  rw [again] at h
+  exact h
+
+theorem liftFam' {Γ : Hyps h} {y : V h (pwr (pwr κ))} (a : Form ((pwr κ)::g)) (ρ : Ren g h)
+    (s : Op K (2*dep a+20) Γ)
+    (ra : rank (tr a)+3 < K) (sa : 4*slots a < K+8 ∧ slots a+1 < K) (z : high h < K)
+    (hk : 4*typeSlot (pwr κ) < K+8) (hk' : typeSlot (pwr κ) < K)
+-- @use ExtCollection 25 26
+  have rk := rkb_slot (pwr κ)
+  have z1 : high ((pwr κ)::h) < K := by simp only [high]; omega
+  have z2 : high ((pwr κ)::(pwr κ)::h) < K := by simp only [high]; omega
+  have r4 : ∀ k, typeSlot k ≤ slots a → rkb k+4 < K := by intro k l; have := rkb_slot k; omega
+-- @use ExtCollection 27 27
+  have rB : rank B = rank (tr a) := rank_ren _ _
+-- @use ExtCollection 28 30
+  have rb : rank (belongs z x) = rkb (pwr κ) := rank_belongs _ _
+  have l : Op K (2*dep a+16+3) (C.neg :: more (pwr κ) Γ) := s.failAll (w:=2*dep a+16+3) (u:=C) v
+    (by simp only [C,Form.iffF,Form.imp,rank,rb,rB]; omega) (by assumption)
+-- @use ExtCollection 32 32
+  rcases l.failIff (a:=belongs z x) (b:=B) List.mem_cons_self (by omega) (by omega) z1 with p|p
+-- @use ExtCollection 34 39
+    have rL : rank L = rank (tr a) := by simp only [L,rank_ren,rB]
+-- @use ExtCollection 40 41
+    have t := atTop' (w:=2*dep a+13+1) (a:=L) (u:=.s z) k
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m'))) (by omega) z2
+    rcases t.split L ⟨by omega,z2⟩ with w|w
+-- @use ExtCollection 45 54
+      apply swap' (c:=0) a w (ρ:=α) (σ:=β) _ (by omega) (by omega) sa.2 r4 z2 m₁ m₂
+-- @use ExtCollection 56 58
+        | z => exact Al.sym (.atom (by simp [α,β,keepArg,lift,x]))
+        | s => exact .refl _
+    exact (w.agree (by omega) (a:=R) (b:=L) (by simp [R]) (by simp only [R,rank]; omega) (by omega) z2).1
+      (by simp [R]) List.mem_cons_self
+  · have t := atTop' (w:=2*dep a+13+1) (a:=B) (u:=z) p
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m))) (by omega) z1
+    rcases t.split (.mem z .z) ⟨by simp only [rank]; omega,z1⟩ with w|w
+    · exact direct' w (by omega) (by simp only [rkb] at rk; omega) (by simp only [high,typeSlot] at z1 ⊢; omega)
+        List.mem_cons_self (by simp [x])
+    exact (w.agree (by omega) (a:=.mem z .z) (b:=B) (by simp) (by simp only [rank]; omega) (by omega) z1).2
+      (by simp) List.mem_cons_self
+
+/-- Comprehension for the saturated membership, at element level pwr κ. -/
+theorem liftCollection' (a : Form ((pwr κ)::g)) {Γ : Hyps g}
+    (ra : rank (tr a)+4 < K) (sa : 4*slots a < K+8 ∧ slots a+1 < K) (hh : 4*high (pwr (pwr κ)::g) < K+8)
+    (z : high (pwr (pwr κ)::g) < K)
+    (e : 2*dep a+20 ≤ w) (e' : typeSlot (pwr κ) ≤ w+1)
+    (p : Der K w (tr (setDef a)::more (pwr (pwr κ)) Γ)) : Der K (w+2) Γ := by
+  refine Classical.byContradiction fun s => ?_
+  have s : Op K (w+2) Γ := s
+  have w1 : Op K (w+1) (setDef (tr a)::more (pwr (pwr κ)) Γ) := fun h =>
+    s ((Der.collect _ (by omega) z h).mono (by omega))
+-- @use ExtCollection 71 72
+  rw [eq] at p
+  have rk := rkb_slot (pwr κ)
+  simp only [high,typeSlot] at hh z
+  have rb : rank (belongs (.s (.z : V (pwr (pwr κ)::g) (pwr (pwr κ)))) (.z : V (pwr κ::pwr (pwr κ)::g) (pwr κ))) = rkb (pwr κ) :=
+    rank_belongs _ _
+  rcases w1.split (liftedSpec .z ((tr a).ren (keepArg (pwr κ) (pwr (pwr κ)))))
+    ⟨by simp only [liftedSpec,Form.all,Form.iffF,Form.imp,rank,rank_ren,rb]; simp only [typeSlot] at rk; omega,
+     by simp only [high,typeSlot]; omega⟩ with l|l
+  · exact l.sub (by intro b i; simp only [List.mem_cons] at *;grind only) p
+  exact (liftFam' a (wk (pwr (pwr κ))) (y:=.z) (l.low e) (by omega) sa
+    (by simp only [high,typeSlot]; omega)
+    (by simp only [typeSlot]; omega) (by simp only [typeSlot]; omega)
+-- @use ExtCollection 77 77
+
+/-- hzyhhzy's extensional calculus with a height d, a width K and a bound P on
+    the depth of numerical bounds. All premises have the same height, so a height
+    d can be chosen that is at most the number of rules. Width: ranks are ranks after saturation (`tr`). -/
+inductive Tree (K P : Nat) : Nat → {g : Ctx} → Hyps g → Prop where
+  | clash {g : Ctx} {Γ : Hyps g} (a : Form g) : a ∈ Γ → a.neg ∈ Γ → Tree K P 0 Γ
+-- @use Extensional 23 24
+        (∀ a, (Form.ar a).neg ∈ Γ → ¬ a v) → False) → Tree K P 0 Γ
+  | ext {g : Ctx} {k : Lev} {Γ : Hyps g} (x y : V g (pwr k)) (u : V g (pwr (pwr k))) : 4*high g < K →
+      same x y ∈ Γ → Form.mem u x ∈ Γ → (Form.mem u y).neg ∈ Γ → Tree K P 0 Γ
+  | thin {g : Ctx} {Γ Δ : Hyps g} {d d' : Nat} : d ≤ d' → (∀ a, a ∈ Δ → a ∈ Γ) → Tree K P d Δ → Tree K P d' Γ
+  | cut {g : Ctx} {Γ : Hyps g} {d : Nat} (a : Form g) : Fit K (tr a) →
+      Tree K P d (a::Γ) → Tree K P d (a.neg::Γ) → Tree K P (d+1) Γ
+  | dn {g : Ctx} {Γ : Hyps g} {d : Nat} {a : Form g} : Fit K (tr a) → a.neg.neg ∈ Γ →
+      Tree K P d (a::Γ) → Tree K P (d+1) Γ
+  | pair {g : Ctx} {Γ : Hyps g} {d : Nat} {a b : Form g} :
+      a.conj b ∈ Γ → Tree K P d (a::b::Γ) → Tree K P (d+1) Γ
+  | branch {g : Ctx} {Γ : Hyps g} {d : Nat} {a b : Form g} : Fit K (tr a) → Fit K (tr b) →
+      (a.conj b).neg ∈ Γ → Tree K P d (a.neg::Γ) → Tree K P d (b.neg::Γ) → Tree K P (d+1) Γ
+  | fresh {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} {a : Form (k::g)} :
+      Form.ex k a ∈ Γ → Tree K P d (a::more k Γ) → Tree K P (d+1) Γ
+  | useAt {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} {a : Form (k::g)} (x : V g k) : Fit K (tr (a.atV x)) →
+      (Form.ex k a).neg ∈ Γ → Tree K P d ((a.atV x).neg::Γ) → Tree K P (d+1) Γ
+  | nonempty {g : Ctx} {Γ : Hyps g} {d : Nat} (k : Lev) : Tree K P d (more k Γ) → Tree K P (d+1) Γ
+  | number {g : Ctx} {Γ : Hyps g} {d : Nat} (b : Cap g) (a : Numeric (n::g)) : depth b ≤ P →
+      Total b a → Tree K P d (Form.ar a::more n Γ) → Tree K P (d+1) Γ
+  | replace {g : Ctx} {Γ : Hyps g} {d : Nat} (a : Form (n::g)) (x y : VN g) :
+      eqF x y ∈ Γ → a.atV x ∈ Γ → Tree K P d (a.atV y::Γ) → Tree K P (d+1) Γ
+  | zero {g : Ctx} {Γ : Hyps g} {d : Nat} : Tree K P d (zeroF .z::more n Γ) → Tree K P (d+1) Γ
+  | succ {g : Ctx} {Γ : Hyps g} {d : Nat} (x : VN g) :
+      Tree K P d (succF (.s x) .z::more n Γ) → Tree K P (d+1) Γ
+  | pred {g : Ctx} {Γ : Hyps g} {d : Nat} (x : VN g) :
+      Tree K P d (predF x::more n Γ) → Tree K P (d+1) Γ
+  | induction {g : Ctx} {Γ : Hyps g} {d : Nat} (a : Form (n::g)) (x : VN g) : Fit K (tr a) →
+      (a.atV x).neg ∈ Γ → Tree K P d (zeroF .z::a.neg::more n Γ) →
+      Tree K P d (succF (.s .z) .z::a.up n::(a.ren (keepArg n n)).neg::more n (more n Γ)) →
+      Tree K P (d+1) Γ
+  | collect {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} (a : Form (k::g)) : rank (tr a)+4 < K →
+      4*slots a < K → 4*high (pwr k::g) < K → 2*dep a ≤ K →
+      Tree K P d (setDef a::more (pwr k) Γ) → Tree K P (d+1) Γ
+
+/-- Weight of a tree after removing extensionality. -/
+def load (K P d : Nat) := (2*P+7)*d+K+20
+theorem load_succ (K P d : Nat) : load K P (d+1) = load K P d+2*P+7 := by
+  unfold load; rw [Nat.mul_succ]; omega
+theorem load_ge (K P d : Nat) : K+20 ≤ load K P d := by unfold load; omega
+theorem load_mono {K P d d' : Nat} (l : d ≤ d') : load K P d ≤ load K P d' := by
+  unfold load; have := Nat.mul_le_mul_left (2*P+7) l; omega
+
+theorem tr_atV (a : Form (k::g)) (x : V g k) : tr (a.atV x) = (tr a).atV x := tr_ren _ _
+
+theorem Tree.der {P : Nat} {Γ : Hyps g} (p : Tree K P d Γ) : Der K (load K P d) (Γ.map tr) := by
+  induction p with
+  | clash a i j => exact (Der.clash (tr a) (inside i) (inside j)).mono (Nat.zero_le _)
+  | arithmetic u =>
+    exact (Der.arithmetic (fun v h b => u v (fun a i => h a (inside i)) (fun a i => b a (inside i)))).mono (Nat.zero_le _)
+  | @ext g k Γ x y u f h p q =>
+    have hx := high_var x
+    have rk := rkb_slot k
+    simp only [typeSlot] at hx
+    refine Classical.byContradiction fun s => ?_
+    refine Al.family (c:=0) (x:=x) (y:=y) (.atom (inside h)) (K:=K) (w:=load K P 0) s ?_ (by omega)
+      (by simp only [high,typeSlot]; omega) (u:=u) (inside p) (inside q)
+    have := load_ge K P 0; omega
+  | thin l e _ u =>
+    refine .thin (load_mono l) ?_ u
+-- @use Calculus 53 55
+  | cut a f _ _ l h => exact (Der.cut (tr a) f l h).mono (by rw [load_succ]; omega)
+  | @dn _ _ _ a f i _ u => exact (Der.dn (a:=tr a) f (inside i) u).mono (by rw [load_succ]; omega)
+  | @pair _ _ _ a b i _ u => exact (Der.pair (a:=tr a) (b:=tr b) (inside i) u).mono (by rw [load_succ]; omega)
+  | @branch _ _ _ a b f f' i _ _ u v =>
+    exact (Der.branch (a:=tr a) (b:=tr b) f f' (inside i) u v).mono (by rw [load_succ]; omega)
+  | @fresh _ _ _ _ a i _ u =>
+-- @use Extensional 59 59
+    exact (Der.fresh (a:=tr a) (inside i) u).mono (by rw [load_succ]; omega)
+  | @useAt _ _ _ _ a x f i _ u =>
+    rw [List.map_cons,tr,tr_atV] at u
+    rw [tr_atV] at f
+    exact (Der.useAt (a:=tr a) x f (inside i) u).mono (by rw [load_succ]; omega)
+  | nonempty k _ u => rw [tr_more] at u; exact (Der.nonempty k u).mono (by rw [load_succ]; omega)
+  | number b a f t _ d =>
+-- @use Extensional 68 68
+    exact (Der.number b a t d).mono (by rw [load_succ]; omega)
+  | replace a x y i j _ u =>
+    rw [List.map_cons,tr_atV] at u
+    have hj := inside j
+    rw [tr_atV] at hj
+    exact (Der.replace (tr a) x y (inside i) hj u).mono (by rw [load_succ]; omega)
+  | zero _ u => rw [List.map_cons,tr_more] at u; exact (Der.zero u).mono (by rw [load_succ]; omega)
+  | succ x _ u => rw [List.map_cons,tr_more] at u; exact (Der.succ x u).mono (by rw [load_succ]; omega)
+  | pred x _ u => rw [List.map_cons,tr_more] at u; exact (Der.pred x u).mono (by rw [load_succ]; omega)
+  | induction a x f i _ _ u v =>
+    have hi := inside i
+    rw [tr, tr_atV] at hi
+-- @use Extensional 81 81
+    exact (Der.induction (tr a) x f hi u v).mono (by rw [load_succ]; omega)
+  | @collect g k Γ d a f f1 f2 f3 _ u =>
+-- @use Extensional 59 59
+    have lg := load_ge K P d
+    have hs := f2
+    simp only [high] at hs
+-- @use Extensional 85 89
+      refine (Der.collect (tr a) (by omega) (by omega) u).mono ?_
+      rw [load_succ]; simp only [typeSlot]; omega
+    | pwr l =>
+      simp only [typeSlot] at hs
+      refine (liftCollection' a f (by omega) (by omega) (by omega) (by omega)
+        (by simp only [typeSlot]; omega) u).mono ?_
+      rw [load_succ]; omega
+
+/-- Nothing is lost: forgetting the measure gives hzyhhzy's calculus. -/
+theorem Tree.refute {P : Nat} {Γ : Hyps g} (p : Tree K P d Γ) : Refute Γ := by
+  induction p with
+  | clash a i j => exact .clash a i j
+  | arithmetic h => exact .arithmetic h
+  | ext x y u _ h p q => exact .ext x y u h p q
+  | thin _ s _ u => exact .thin s u
+  | cut a _ _ _ u v => exact .cut a u v
+  | dn _ i _ u => exact .dn i u
+  | pair i _ u => exact .pair i u
+  | branch _ _ i _ _ u v => exact .branch i u v
+  | fresh i _ u => exact .fresh i u
+  | useAt x _ i _ u => exact .useAt x i u
+  | nonempty k _ u => exact .nonempty k u
+  | number b a _ t _ u => exact .number b a t u
+  | replace a x y i j _ u => exact .replace a x y i j u
+  | zero _ u => exact .zero u
+  | succ x _ u => exact .succ x u
+  | pred x _ u => exact .pred x u
+  | induction a x _ i _ _ u v => exact .induction a x i u v
+  | collect a _ _ _ _ _ u => exact .collect a u
+
+theorem Tree.wider {K K' P P' : Nat} {Γ : Hyps g} (p : Tree K P d Γ) (l : K ≤ K') (l' : P ≤ P') :
+    Tree K' P' d Γ := by
+  induction p with
+  | clash a i j => exact .clash a i j
+  | arithmetic h => exact .arithmetic h
+  | ext x y u f h p q => exact .ext x y u (Nat.lt_of_lt_of_le f l) h p q
+  | thin e s _ u => exact .thin e s u
+  | cut a f _ _ u v => exact .cut a (f.up l) u v
+  | dn f i _ u => exact .dn (f.up l) i u
+  | pair i _ u => exact .pair i u
+  | branch f f' i _ _ u v => exact .branch (f.up l) (f'.up l) i u v
+  | fresh i _ u => exact .fresh i u
+  | useAt x f i _ u => exact .useAt x (f.up l) i u
+  | nonempty k _ u => exact .nonempty k u
+  | number b a f t _ u => exact .number b a (Nat.le_trans f l') t u
+  | replace a x y i j _ u => exact .replace a x y i j u
+  | zero _ u => exact .zero u
+  | succ x _ u => exact .succ x u
+  | pred x _ u => exact .pred x u
+  | induction a x f i _ _ u v => exact .induction a x (f.up l) i u v
+  | collect a f f1 f2 f3 _ u =>
+    exact .collect a (Nat.lt_of_lt_of_le f l) (Nat.lt_of_lt_of_le f1 l) (Nat.lt_of_lt_of_le f2 l) (Nat.le_trans f3 l) u
+theorem Tree.taller {P d' : Nat} {Γ : Hyps g} (p : Tree K P d Γ) (l : d ≤ d') : Tree K P d' Γ :=
+  p.thin l (fun _ h => h)
+
+/-- Every refutation of hzyhhzy's extensional calculus has such measures. -/
+theorem Refute.tree {Γ : Hyps g} (p : Refute Γ) : ∃ K P d, Tree K P d Γ := by
+  have two : ∀ {g : Ctx} (a : Form g) (K : Nat), Fit (K+rank (tr a)+high g+1) (tr a) := by
+    intro g a K; constructor <;> omega
+  induction p with
+  | clash a i j => exact ⟨0,0,_,.clash a i j⟩
+  | arithmetic h => exact ⟨0,0,_,.arithmetic h⟩
+  | @ext g _ _ x y u h p q => exact ⟨4*high g+1,0,_,.ext x y u (by omega) h p q⟩
+  | thin s _ u => obtain ⟨K,P,d,u⟩ := u; exact ⟨K,P,_,.thin (Nat.le_refl d) s u⟩
+  | cut a _ _ u v =>
+    obtain ⟨K,P,d,u⟩ := u; obtain ⟨K',P',d',v⟩ := v
+    exact ⟨_,P+P',_,.cut (d:=d+d') a (two a (K+K')) ((u.wider (by omega) (by omega)).taller (by omega))
+      ((v.wider (by omega) (by omega)).taller (by omega))⟩
+  | @dn _ _ a i _ u => obtain ⟨K,P,d,u⟩ := u; exact ⟨_,P,_,.dn (two a K) i (u.wider (by omega) (by omega))⟩
+  | pair i _ u => obtain ⟨K,P,d,u⟩ := u; exact ⟨K,P,_,.pair i u⟩
+  | @branch _ _ a b i _ _ u v =>
+    obtain ⟨K,P,d,u⟩ := u; obtain ⟨K',P',d',v⟩ := v
+    exact ⟨_,P+P',_,.branch (d:=d+d') ((two a (K+K'+rank (tr b))).up (Nat.le_refl _)) ((two b (K+K'+rank (tr a))).up (by omega)) i
+      ((u.wider (by omega) (by omega)).taller (by omega)) ((v.wider (by omega) (by omega)).taller (by omega))⟩
+  | fresh i _ u => obtain ⟨K,P,d,u⟩ := u; exact ⟨K,P,_,.fresh i u⟩
+  | @useAt _ _ _ a x i _ u =>
+    obtain ⟨K,P,d,u⟩ := u; exact ⟨_,P,_,.useAt x (two (a.atV x) K) i (u.wider (by omega) (by omega))⟩
+  | nonempty k _ u => obtain ⟨K,P,d,u⟩ := u; exact ⟨K,P,_,.nonempty k u⟩
+  | number b a t _ u =>
+    obtain ⟨K,P,d,u⟩ := u; exact ⟨K,P+depth b,_,.number b a (by omega) t (u.wider (by omega) (by omega))⟩
+  | replace a x y i j _ u => obtain ⟨K,P,d,u⟩ := u; exact ⟨K,P,_,.replace a x y i j u⟩
+  | zero _ u => obtain ⟨K,P,d,u⟩ := u; exact ⟨K,P,_,.zero u⟩
+  | succ x _ u => obtain ⟨K,P,d,u⟩ := u; exact ⟨K,P,_,.succ x u⟩
+  | pred x _ u => obtain ⟨K,P,d,u⟩ := u; exact ⟨K,P,_,.pred x u⟩
+  | induction a x i _ _ u v =>
+    obtain ⟨K,P,d,u⟩ := u; obtain ⟨K',P',d',v⟩ := v
+    exact ⟨_,P+P',_,.induction (d:=d+d') a x (two a (K+K')) i ((u.wider (by omega) (by omega)).taller (by omega))
+      ((v.wider (by omega) (by omega)).taller (by omega))⟩
+  | @collect g k _ a _ u =>
+    obtain ⟨K,P,d,u⟩ := u
+    exact ⟨K+rank (tr a)+4*slots a+4*high (pwr k::g)+2*dep a+5,P,_,
+      .collect a (by omega) (by omega) (by omega) (by omega) (u.wider (by omega) (by omega))⟩
+end FiniteTypes
+
+namespace BBZ.Free
+open FiniteTypes
+/-- The threshold as a function of proof size, for the calculus of
+    `small_witness_ext`: height d, width K, depth P
+    of numerical bounds. -/
+def threshold (K P d : Nat) : Nat := (4*P+14)*d+2*K+91
+
+theorem size_witness {K P d : Nat} {R : Nat → Nat → Prop} (p : Tree K P d [(bound R).neg]) :
+    ∀ i, threshold K P d ≤ i → ∃ w, w ≤ B i ∧ R i w := by
+  intro i hi
+  have q : Der K (load K P d) [(bound R).neg] := p.der
+  refine Der.witness q i ?_
+  have : (4*P+14)*d = 2*((2*P+7)*d) := by rw [←Nat.mul_assoc]; congr 1; omega
+  unfold threshold at hi
+  unfold load
+  omega
+
+/-- The same on any chain that climbs by B. -/
+theorem chain_size {K P d : Nat} {R : Nat → Nat → Prop} (p : Tree K P d [(bound R).neg])
+    (x : Nat → Nat) (step : ∀ j, B (x j) ≤ x (j+1)) (j : Nat) (l : threshold K P d ≤ x j) :
+    ∃ w, w ≤ x (j+1) ∧ R (x j) w := by
+  obtain ⟨w,a,r⟩ := size_witness p _ l
+  exact ⟨w,Nat.le_trans a (step j),r⟩
+end BBZ.Free

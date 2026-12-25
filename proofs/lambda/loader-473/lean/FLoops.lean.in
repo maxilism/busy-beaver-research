@@ -1,0 +1,236 @@
+-- maxilism | CC BY 4.0
+import FCode
+import IfaceN
+
+/-! Returns, growth, the main induction, the level numerals and the driver of the 473-bit term. The main induction is
+    `realizesN` (IfaceN). Adapted from hzyhhzy's Loops and Driver.
+
+    Environments. CALL (λG w n): 0 n, 1 w, 2 G, 3 o. ROW (λf b u k v): 0 v, 1 k, 2 u, 3 b,
+    4 f, then CALL's (5 n, 6 w). PAIR (λg d i): 0 i, 1 d, 2 g, then ROW's (7 f, 8 n, 9 w).
+    RET (λP): 0 P, then PAIR's. NEW (λc, under λK): 0 c, 1 K, then CALL's. -/
+set_option autoImplicit false
+namespace BBZ.Code
+noncomputable section
+open BBZ.Head BBZ.Free
+variable {o N : Nat} {W V U : JT} {r t q : J} {ts : JT} {i j k l m n x y h : Nat}
+  {f g b : Nat → Nat} {P Q A : Cand} {c : Cl} {e : Env} {p a s u : E}
+
+/-- A height-h call computes the main task. Calls take the table, then the counter. -/
+def Val (o N : Nat) (W : JT) (m h y : Nat) := h ≤ N → ∀ x, Real x (GC o h) →
+  Real x (Table o N W ⇾ Num m ⇾ Num y)
+/-- A height-h call, run on the empty table and o, yields the numeral of level h. -/
+def Lbl (o h : Nat) := ∀ x, Real x (GC o h) → Real x (Table o 0 [] ⇾ Num o ⇾ Num (valN o h))
+theorem table_nil : Table o N [] = Table o 0 [] := by
+  unfold Table; rw [spec,spec]
+
+/-! ### The return loops
+They carry the entry n of their call (the counter of CALL, bound as `n`) and the accumulator. -/
+
+/-- ROW runs in CALL's environment: 0 n, 1 w. -/
+def Outer (o N : Nat) (W : JT) (n m : Nat) (V : JT) (y : Nat) := ∀ e,
+  Has e 1 (Table o N W) → Has e 0 (Num n) → spec o N V (.close rowTerm e) (Num m) (Num y)
+
+/-- PAIR runs in ROW's environment: 0 v, 1 k, 2 u, 3 b, 4 f, 5 n, 6 w. -/
+def Inner (o N : Nat) (W : JT) (n m : Nat) (r : J) (ts : JT) (y : Nat) := ∀ e, r.k < N →
+  Has e 6 (Table o N W) → Has e 0 (Table o N r.src) → Has e 1 (Ext (GC o r.k) (Table o N r.src)) →
+  Has e 4 (FnL r.f) → Has e 5 (Num n) → spec o N ts (.close pairTerm e) (Num m) (Num y)
+
+/-- (λa u t. a) GUARD drops the saved row's extender and table. -/
+theorem ktrick_ok {X : Cand} : Has e (three 2) (X ⇾ anyC ⇾ anyC ⇾ X) :=
+  lam fun _ h => lam fun _ _ => lam fun _ _ => ((h.here _).there _).there _
+
+/-- RET = λP. k COPY in PAIR's inner environment: 0 i, 1 d, 2 g, 3 v, 4 k, 5 u, 6 b, 7 f,
+    8 n, 9 w. P is C^(i-1) K_n. The acting row's extender k runs the row's call on its saved
+    table followed by the shifted current table, that is on copyJ with multiplier n. The
+    accumulator m, the next argument, is the counter of that call. -/
+theorem ret_ok (lo : 2 ≤ o) (sf : Safe r t n) (H : Val o N (Free.copyJ lean3 W r t n) m r.k y)
+    (hr : r.k < N) (hw : Has e 9 (Table o N W)) (hv : Has e 3 (Table o N r.src))
+    (hk : Has e 4 (Ext (GC o r.k) (Table o N r.src))) (hf : Has e 7 (FnL r.f))
+    (hl : Has e 1 (Num (valN o t.k))) :
+    Has e returnTerm (ladder (KF n) (t.birth - 1) ⇾ Num m ⇾ Num y) := by
+  obtain ⟨_,pos,born,_⟩ := sf
+  apply lam; intro P hP
+  have look := look_ok (e:=P::e) lo (hv.there _) (hf.there _) (hl.there _) (hP.here e) pos
+    (fun q h => (born q h).1)
+  have cp : Has (P::e) copyTerm
+      (Table o N (W.map (J.shift (BBZ.pos r t) (Free.transport lean3 r t n)))) :=
+    copy_ok (hw.there _) look
+  have K : Has (P::e) 5 (Ext (GC o r.k) (Table o N r.src)) := hk.there _
+  have app : Appd (Table o N (W.map (J.shift (BBZ.pos r t) (Free.transport lean3 r t n))))
+      (Table o N r.src) (Table o N (Free.copyJ lean3 W r t n)) := app_ok
+  have K' := Real.given (K.special (Table o N (W.map (J.shift (BBZ.pos r t) (Free.transport lean3 r t n))),
+    Table o N (Free.copyJ lean3 W r t n), Num m ⇾ Num y)) ⟨fun x hx => H (Nat.le_of_lt hr) x hx,app⟩
+  exact ap K' cp
+
+/-- PAIR = λg d i. (λa u t. a) GUARD with the gate g i (f i RET) (i (i (λQ. n) i)).
+    The gate numeral is C^(3i-1) K_n and the sum S = tag + f(i) climbs C^S RET over it. A legal
+    pair has S = 2i: RET receives C^(i-1) K_n. A rejected pair has S ≥ 3i: K_n receives a junk
+    value, and n acc is acc^n. -/
+theorem pair_ok (lo : 2 ≤ o)
+    (H : if Rejects r t then y = m ^ n else Safe r t n ∧ Val o N (Free.copyJ lean3 W r t n) m r.k y)
+    (hr : r.k < N) (hw : Has e 6 (Table o N W)) (hv : Has e 0 (Table o N r.src))
+    (hk : Has e 1 (Ext (GC o r.k) (Table o N r.src))) (hf : Has e 4 (FnL r.f))
+    (hn : Has e 5 (Num n)) :
+    Has e pairTerm (rowC o N t (Num m ⇾ Num y)) := by
+  apply when_intro; intro _
+  apply lam; intro g hg
+  apply lam; intro d hd
+  apply lam; intro i hi
+  let bb := i::d::g::e
+  have F : Has bb 7 (FnL r.f) := Real.up3 hf _ _ _
+  have G' : Has bb 2 (FnL t.f) := lookup (j:=2) rfl hg
+  have I : Has bb 0 (Lab t.birth) := hi.here _
+  have L : Has bb 1 (Num (valN o t.k)) := lookup (j:=1) rfl hd
+  have Nn : Has bb 8 (Num n) := Real.up3 hn _ _ _
+  have gi : Has bb (2 ⬝ 0) (Lab t.tag) := ap (G'.special _) I
+  have fg : Has bb (7 ⬝ 0) (Lab (r.f t.birth)) := ap (F.special _) I
+  refine drop2 (ap ktrick_ok ?_)
+  unfold guardTerm
+  by_cases h1 : Rejects r t
+  · -- S ≥ 3i: the gate numeral wins, K_n returns n, and n acc = acc^n
+    rw [ite_eq_left h1] at H
+    subst H
+    obtain ⟨pos,ge⟩ := h1
+    have kn : Has bb knTerm (anyC ⇾ (Num m ⇾ Num (m^n))) := lam fun w _ => pow_real (Nn.there w)
+    refine lt_ok (by omega) (lab_more gi (lab_up fg (trivialC _))) (gate_num I pos kn)
+  · -- S = 2i: RET receives the rest C^(i-1) K_n of the gate numeral
+    rw [ite_eq_right h1] at H
+    obtain ⟨sf,H⟩ := H
+    have eq : r.f t.birth + t.tag = t.birth + t.birth := by have := sf.2.2.2; omega
+    have pos : 1 ≤ t.birth := sf.2.1
+    have kn : Has bb knTerm (KF n) := universal fun x => lam fun w _ => mul_real (Nn.there w)
+    have z := gate_num I pos kn
+    rw [show t.birth - 1 + t.birth + t.birth = r.f t.birth + t.tag + (t.birth - 1) by omega] at z
+    exact run_rem (lab_more gi (lab_up fg (ret_ok lo sf H hr (Real.up3 hw _ _ _)
+      (Real.up3 hv _ _ _) (Real.up3 hk _ _ _) F L))) z
+
+theorem inner_cons (lo : 2 ≤ o)
+    (h : if Rejects r t then x = m ^ n else Safe r t n ∧ Val o N (Free.copyJ lean3 W r t n) m r.k x)
+    (rest : Inner o N W n x r ts y) : Inner o N W n m r (t::ts) y := by
+  intro e hr hw hv hk hf hn
+  exact spec_cons.mpr ⟨_,pair_ok lo h hr hw hv hk hf hn,rest e hr hw hv hk hf hn⟩
+
+/-- ROW = λf b u k v. v PAIR: level and birth of the acting row are not used. -/
+theorem outer_cons (head : Inner o N W n m r r.src x) (rest : Outer o N W n x V y) :
+    Outer o N W n m (r::V) y := by
+  intro e hw hn
+  refine spec_cons.mpr ⟨_,?_,rest e hw hn⟩
+  apply when_intro; intro hr
+  apply lam; intro f hf
+  apply lam; intro b' _
+  apply lam; intro u' _
+  apply lam; intro k hk
+  apply lam; intro v hv
+  let bb := v::k::u'::b'::f::e
+  have H : Has bb 0 (Table o N r.src) := hv.here _
+  have K : Has bb 1 (Ext (GC o r.k) (Table o N r.src)) := lookup (j:=1) rfl hk
+  have F : Has bb 4 (FnL r.f) := lookup (j:=4) rfl hf
+  exact tableFold H (head _ hr (Real.up5 hw _ _ _ _ _) H K F (Real.up5 hn _ _ _ _ _))
+
+/-! ### Growth -/
+theorem loop_ok (loop : Outer o N W m (m^m) W y) (hw : Has e 1 (Table o N W))
+    (hn : Has e 0 (Num m)) : Has e loopTerm (Num y) :=
+  tableApp hw (loop _ hw hn) (power hn hn)
+
+/-- NEW = λc. c I (G NIL o) (n C) K w is the one-row table of the new row (map id, level h,
+    birth m, the extender K of this call, saved table W). Outside its λ: 0 K, 1 n, 2 w, 3 G, 4 o. -/
+theorem new_ok (lt : h < N) (lab : Lbl o h) (ho : Has e 4 (Num o)) (hg : Has e 3 (GC o h))
+    (hw : Has e 2 (Table o N W)) (hm : Has e 1 (Num m))
+    (hK : Has e 0 (Ext (GC o h) (Table o N W))) :
+    Has e newTerm (Table o N [J.mk h m W id id]) := by
+  apply tableLam1; intro c P Q s
+  obtain ⟨A,hc,l⟩ := spec_cons.mp s
+  rw [spec_zero.mp l] at hc
+  have C : Has (c::e) 0 (FnL id ⇾ Num (valN o h) ⇾ Lab m ⇾ Ext (GC o h) (Table o N W) ⇾
+      Table o N W ⇾ P ⇾ Q) := (Real.given (p := h < N) hc lt).here _
+  have lv : Has (c::e) levelTerm (Num (valN o h)) :=
+    ap (ap (lab _ (hg.there c)) tableEmpty) (ho.there c)
+  exact ap (ap (ap (ap (ap C ident_lab) lv) (num_lab (hm.there c))) (hK.there c)) (hw.there c)
+
+theorem stop_ok : Val o N W m 0 m := by
+  intro _ x hx s d b
+  refine hx ⟨_,?_,b⟩
+  intro e
+  exact lam fun _ _ => lam fun _ hn => hn.here _
+
+/-- CALL = λG w n. (λK. K NEW) EXT (w ROW (n n)): the returns, then the growth child on W
+    followed by the new row, through the extender. -/
+theorem main_ok (labs : ∀ h, h < N → Lbl o h) (loop : Outer o N W m (m^m) W k)
+    (rest : Val o N (addJ W m h) k h y) : Val o N W m (h+1) y := by
+  intro le x hx s d b
+  refine hx ⟨_,?_,b⟩
+  clear b hx
+  intro e ho
+  apply lam; intro g hg
+-- @use Schedule 79 80
+  let cc := n::w::g::e
+  have G : Has cc 2 (GC o h) := lookup (j:=2) rfl hg
+  have W' : Has cc 1 (Table o N W) := lookup (j:=1) rfl hw
+  have M : Has cc 0 (Num m) := hn.here _
+  have O : Has cc 3 (Num o) := Real.up3 ho _ _ _
+  refine ap ?_ (loop_ok loop W' M)
+  apply lets
+  have K : Has (Cl.close extTerm cc :: cc) 0 (Ext (GC o h) (Table o N W)) := (ext_ok G W').here _
+  have app : Appd (Table o N [J.mk h m W id id]) (Table o N W) (Table o N (addJ W m h)) := app_ok
+  have K' := Real.given (K.special (Table o N [J.mk h m W id id], Table o N (addJ W m h),
+    Num k ⇾ Num y)) ⟨fun x hx => rest (by omega) x hx,app⟩
+  exact ap K' (new_ok (by omega) (labs h (by omega)) (O.there _) (G.there _) (W'.there _)
+    (M.there _) K)
+
+/-- What a task computes: IfaceN's `CorrectN` at the specifications of this term. -/
+abbrev Correct (o N : Nat) : TaskN → Nat → Prop := CorrectN (Val o N) (Outer o N) (Inner o N)
+
+/-- A run is correct as soon as the level numerals below N are. -/
+theorem realizes (lo : 2 ≤ o) (labs : ∀ h, h < N → Lbl o h) {task : TaskN} (d : DoneN task y) :
+    Correct o N task y :=
+  realizesN stop_ok (main_ok labs) (fun _ _ _ => spec_zero.mpr rfl) outer_cons
+    (fun _ _ _ _ _ _ _ => spec_zero.mpr rfl) (inner_cons lo) d
+
+/-- The level numerals are correct, by induction on the level: the run that computes the
+    numeral of level h starts at height h on the empty table and only meets rows of level below h. -/
+theorem labels (lo : 2 ≤ o) (h : Nat) : Lbl o h := by
+  induction h using Nat.strongRecOn with
+  | ind h ih =>
+    intro x hx
+    have r : Val o h [] o h (valN o h) := realizes (N:=h) lo ih (valN_runs lo h)
+    have := r (Nat.le_refl _) x hx
+    rwa [table_nil] at this
+
+/-! ### The driver -/
+theorem two_num : Has e two (Num 2) := by
+-- @use Church 22 25
+  exact ap (h.special 1) (ap (h.special 0) (hx.here _))
+
+/-- V = λo. o CALL BASE NIL o. -/
+theorem driver_ok : Has e driver (Step fun i => Num (iter DN 2 i)) := by
+  apply universal; intro i
+  apply lam; intro n hn
+  let v := iter DN 2 i
+  have G : Has (n::e) (0 ⬝ callTerm ⬝ baseTerm) (GC v v) :=
+    ap (ap (numeral (hn.here _) (GC v)) (call_ok (hn.here _))) (base_ok v _)
+  have r : Val v v [] v v (DN v) :=
+    realizes (iterN_two i) (fun h _ => labels (iterN_two i) h) (DN_runs (iterN_two i))
+  exact ap (ap (r (Nat.le_refl _) _ G) tableEmpty) (hn.here _)
+
+theorem run_ok (r : Has e 0 (Num 2)) : Has e runTerm (Num (iter DN 2 16)) := by
+  have c : Has e (0 ⬝ 0 ⬝ 0) (Num 16) := power (power r r) r
+  exact ap (ap (numeral c (fun i => Num (iter DN 2 i))) driver_ok) r
+
+theorem program_ok : Has [] program (Num (iter DN 2 16)) := by
+  unfold program
+  apply lets
+  exact run_ok (two_num.here _)
+
+/-- The 473-bit term, applied to two markers, yields DN^16(2). -/
+theorem program_runs : Runs (.close program []) [.mark,.mark] (iter DN 2 16) :=
+  observe program_ok
+
+/-- The value is the last of a chain that starts 2, 256 and passes the
+    loop-free B at every step. -/
+theorem program_value : ∃ x : Nat → Nat, x 0 = 2 ∧ x 1 = 256 ∧
+    (∀ j, 2 ≤ x j ∧ Free.B (x j) ≤ x (j+1)) ∧
+    Runs (.close program []) [.mark,.mark] (x 16) :=
+  ⟨iter DN 2,rfl,DN_two,fun j => ⟨iterN_two j,iterN_step j⟩,program_runs⟩
+
+end
+end BBZ.Code
