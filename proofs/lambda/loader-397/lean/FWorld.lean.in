@@ -1,0 +1,27 @@
+-- maxilism | CC BY 4.0
+import SyntaxO
+
+/-! Slots and rank for hzyhhzy’s Free Return calculus. Adapted from Worlds, Names and Meaning. -/
+set_option autoImplicit false
+namespace BBZ.Free
+open FiniteTypes FiniteTypes.Lev
+variable {k t : Lev} {g b : Ctx} {f u : Nat → Nat}
+
+/-- Levels of names. They start at 3 because a restored world must still be
+    able to save twice. -/
+def typeSlot : Lev → Nat
+  | n => 3
+  | pwr k => typeSlot k + 1
+
+theorem typeSlot_pos (k) : 3 ≤ typeSlot k := by
+  induction k with
+  | n => exact Nat.le_refl _
+  | pwr _ ih => exact Nat.le_succ_of_le ih
+
+-- @use Names 21 28
+
+-- @use Meaning 13 18
+
+-- @use Meaning 65 72
+
+end BBZ.Free

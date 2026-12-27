@@ -1,0 +1,22 @@
+-- maxilism | CC BY 4.0 for original contributions
+-- Free Return, the arithmetic calculus and the proof method are hzyhhzy's.
+-- Apply the driver 16 times to Church 2.
+-- In a round of radix o, G builds the rest of the stack above H.
+-- The callback H expects a table w and a counter n.
+-- Each row supplies a map f, its continuation k and a label i.
+(\R. R R R
+  (\o. o
+    (\G e H. G (o e)
+      (\w n. (\K. K (\V c. c (\a. a) K e))
+         (\A. H (\c y. A w c (w c y)))
+         (w (\f k i.
+             i (i (\Q. n))
+              (f i (\P. k (\v.
+                (\L c. w (\F. c (\z. L (F z))))
+                (\x. v
+                  (\p D j. j (\A B C. C) (f (p j) i (x j)) (\A B. p j))
+                  (x (\a b. b) P x))))))
+          n)))
+    (\e f. f) (\F W. W F) (\w. o) (\c y. y) o)
+  R)
+(\f x. f (f x))

@@ -1,0 +1,127 @@
+-- maxilism | CC BY 4.0 for original contributions
+-- Free Return, calculus and proof extraction: hzyhhzy. The d1 rule: maxilism.
+import SFrame
+
+/- Guarded names for the d1 rule. The key is the original table position.
+   The value is its current position. Adapted from FWorld. -/
+set_option autoImplicit false
+namespace BBZ.DOne.Sched
+open Driver (birth)
+open Classical
+open FiniteTypes FiniteTypes.Lev
+open BBZ.Free (typeSlot high high_var rank rank_ren)
+variable {q : Arena} {c h d : Nat} {k t : Lev} {g b : Ctx} {f u : Nat → Nat}
+variable {W Y Z : World q c}
+
+abbrev Keys := Nat → Option Nat
+def shiftKeys (f : Nat → Nat) (a : Keys) : Keys := fun j => (a j).map f
+def Valid (o : Nat) (A : Tab) (r : Nat) (a : Keys) :=
+  ∀ j i, a j = some i → ∃ s, Pos o A i s ∧ s < r
+
+def Tracked (o : Nat) (P : Tab) (r : Nat) (f : Nat → Nat) (a : Keys) :=
+  ∀ j i, a j = some i → ∃ s, Pos o P j s ∧ s < r ∧ f j = i
+
+noncomputable def seed (o : Nat) (A : Tab) (r : Nat) : Keys :=
+  fun j => if ∃ s, Pos o A j s ∧ s < r then some j else none
+
+theorem seedOk {r : Nat} (m : Incl W Y) :
+    Valid q.o Y.A r (seed q.o W.A r) ∧ Tracked q.o Y.A r id (seed q.o W.A r) := by
+  have h : ∀ j i, seed q.o W.A r j = some i → j = i ∧ ∃ s, Pos q.o Y.A j s ∧ s < r := by
+    intro j i e
+    simp only [seed] at e
+    split at e
+    · rename_i l
+      obtain ⟨s,hp,hs⟩ := l
+      exact ⟨Option.some.inj e,s,(m 0).map.into hp,hs⟩
+    · contradiction
+  constructor
+  · intro j i e; obtain ⟨rfl,w⟩ := h j i e; exact w
+  · intro j i e; obtain ⟨rfl,s,a,b⟩ := h j i e; exact ⟨s,a,b,rfl⟩
+
+def Nm (q : Arena) (c : Nat) : Lev → Type
+  | n => Nat
+  | pwr k => Option (Nat × Nat × Keys × (World q c → Nm q c k → Prop))
+
+-- @use Names 34 36
+  | pwr k, some (j,_,a,_) => Pos q.o W.A j (typeSlot (pwr k)) ∧
+      Valid q.o W.A (typeSlot (pwr k)) a
+
+-- @use Names 39 41
+  | pwr _, some (j,p,a,P) => some (f j,p,shiftKeys f a,P)
+
+-- @use Names 44 44
+  have eq (a : Keys) : shiftKeys id a = a := by funext j; simp [shiftKeys]
+  cases k with
+  | n => rfl
+  | pwr _ => rcases a with _|⟨j,p,b,v⟩ <;> simp [moveName,eq] <;> rfl
+
+-- @use Names 48 49
+  have eq (a : Keys) : shiftKeys u (shiftKeys f a) = shiftKeys (u ∘ f) a := by
+    funext j; simp [shiftKeys]
+  cases k with
+  | n => rfl
+  | pwr _ => rcases a with _|⟨j,p,b,v⟩ <;> simp [moveName,eq] <;> rfl
+
+-- @use Names 53 57
+    rcases a with _|⟨j,p,b,P⟩
+    · trivial
+    · obtain ⟨t,v⟩ := ha
+      refine ⟨e.map.into t,?_⟩
+      intro m i hi
+      obtain ⟨i,h,rfl⟩ := Option.map_eq_some_iff.mp hi
+      obtain ⟨s,a,b⟩ := v m i h
+      exact ⟨s,e.map.into a,b⟩
+
+-- @use Names 63 63
+  ∀ ⦃j s⦄, Pos q.o W.A j s → s < h → u (f j) = j
+
+-- @use Names 66 70
+    rcases a with _|⟨j,p,s,P⟩
+    · rfl
+    · obtain ⟨e,v⟩ := ha
+      have eq : shiftKeys u (shiftKeys f s) = s := by
+        funext n
+        unfold shiftKeys
+        cases he : s n with
+        | none => rfl
+        | some i =>
+          obtain ⟨s,hs,lo⟩ := v n i he
+          exact congrArg some (b hs (Nat.lt_trans lo l))
+      change some (u (f j), p, shiftKeys u (shiftKeys f s), P) = some (j,p,s,P)
+      rw [eq,b e l]
+
+abbrev Env (q : Arena) (c : Nat) (g : Ctx) := ∀ ⦃k⦄, V g k → Nm q c k
+
+-- @use Names 79 91
+    Wf W (BBZ.DOne.Sched.push e v) := by
+-- @use Names 93 96
+
+theorem Wf.carry (he : Wf W e) (x : Ext W Y d f) : Wf Y (BBZ.DOne.Sched.act f e) :=
+-- @use Names 99 118
+-- @use Names 140 143
+  | none => False
+  | some (j,p,S,V) => ∃ (P : World q c) (s : Nat) (f : Nat → Nat) (z : Nm q c k),
+    P.x ≤ W.x ∧ 1 ≤ s ∧ p = birth q.o (typeSlot (pwr k)) ∧
+    Pos q.o P.A p (typeSlot (pwr k)) ∧ Map q.o P.A W.A f ∧
+    Row.mk s P.A f ∈ W.A ∧ f p = j ∧ Tracked q.o P.A (typeSlot (pwr k)) f S ∧ GoodName P k z ∧ moveName f k z = a ∧ V P z
+
+-- @use Names 149 150
+  rcases X with _|⟨j,p,S,V⟩
+  · exact m
+  · obtain ⟨P,s,f,z,le,keep,hp,hn,sh,row,fj,guard,good,mz,b⟩ := m
+    refine ⟨P,s,u ∘ f,z,Nat.le_trans le e.le,keep,hp,hn,e.map.comp sh,e.copies _ row,
+      congrArg u fj,?_,good,(moveName_comp _).symm.trans (congrArg (moveName u k) mz),b⟩
+
+    intro j i e
+    obtain ⟨i,h,rfl⟩ := Option.map_eq_some_iff.mp e
+    obtain ⟨s,a,b,v⟩ := guard j i h
+    exact ⟨s,a,b,congrArg u v⟩
+
+-- @use Meaning 20 63
+
+-- @use Meaning 74 108
+    TrueAll (more k Γ) W (BBZ.DOne.Sched.push e v) := by
+-- @use Meaning 110 112
+
+#print axioms Sat.sub
+end BBZ.DOne.Sched

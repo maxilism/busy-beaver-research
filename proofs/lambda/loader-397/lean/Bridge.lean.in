@@ -1,0 +1,411 @@
+-- maxilism | CC BY 4.0 for original contributions
+import Restricted
+
+/- Restricted version of the measured extensionality elimination.
+   Adapted from KRel, KExt, KSize. Free Return and the
+   extensionality argument are hzyhhzy's. -/
+set_option autoImplicit false
+namespace FiniteTypes
+open Lev BBZ.Free
+variable {g h l : Ctx} {i k κ : Lev} {K w c d : Nat}
+
+/-- The factorization through a lower context survives saturation. -/
+theorem Low.saturate {a : Form (k::g)} {b : Nat} (e : Low b a) : Low b (tr a) := by
+  obtain ⟨h,u,ρ,l,rfl⟩ := e
+  exact ⟨h,tr u,ρ,l,(tr_ren _ _).symm⟩
+
+theorem Low.relative {a : Form (k::g)} {b : Nat} (e : Low b a) : Low b (rel a) := by
+  obtain ⟨h,u,ρ,l,rfl⟩ := e
+  exact ⟨h,rel u,ρ,l,(rel_ren _ _).symm⟩
+
+theorem Low.positive {a : Form (n::g)} (e : Low 3 a) :
+    Low 3 ((isN .z).conj (rel a)) := by
+  obtain ⟨h,u,ρ,l,q⟩ := e.relative
+  rw [← q]
+  refine ⟨h,(isN .z).conj u,ρ,l,?_⟩
+  simp only [Form.ren,isN_ren]
+  rfl
+
+inductive RDer (K : Nat) : Nat → {g : Ctx} → Hyps g → Prop where
+  | clash {g : Ctx} {Γ : Hyps g} (a : Form g) : a ∈ Γ → a.neg ∈ Γ → RDer K 0 Γ
+-- @use Extensional 23 24
+        (∀ a, (Form.ar a).neg ∈ Γ → ¬ a v) → False) → RDer K 0 Γ
+  | thin {g : Ctx} {Γ Δ : Hyps g} {d d' : Nat} : d ≤ d' → (∀ a, a ∈ Δ → a ∈ Γ) → RDer K d Δ → RDer K d' Γ
+  | cut {g : Ctx} {Γ : Hyps g} {d d' : Nat} (a : Form g) : Fit K a →
+      RDer K d (a::Γ) → RDer K d' (a.neg::Γ) → RDer K (max d d'+1) Γ
+  | dn {g : Ctx} {Γ : Hyps g} {d : Nat} {a : Form g} : Fit K a → a.neg.neg ∈ Γ →
+      RDer K d (a::Γ) → RDer K (d+1) Γ
+  | pair {g : Ctx} {Γ : Hyps g} {d : Nat} {a b : Form g} :
+      a.conj b ∈ Γ → RDer K d (a::b::Γ) → RDer K d Γ
+  | branch {g : Ctx} {Γ : Hyps g} {d d' : Nat} {a b : Form g} : Fit K a → Fit K b →
+      (a.conj b).neg ∈ Γ → RDer K d (a.neg::Γ) → RDer K d' (b.neg::Γ) → RDer K (max d (d'+1)+1) Γ
+  | fresh {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} {a : Form (k::g)} :
+      Form.ex k a ∈ Γ → RDer K d (a::more k Γ) → RDer K d Γ
+  | useAt {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} {a : Form (k::g)} (x : V g k) : Fit K (a.atV x) →
+      (Form.ex k a).neg ∈ Γ → RDer K d ((a.atV x).neg::Γ) → RDer K (d+1) Γ
+  | nonempty {g : Ctx} {Γ : Hyps g} {d : Nat} (k : Lev) : RDer K d (more k Γ) → RDer K (d+1) Γ
+  | number {g : Ctx} {Γ : Hyps g} {d : Nat} (b : Cap g) (a : Numeric (n::g)) :
+      Total b a → RDer K d (Form.ar a::more n Γ) → RDer K (max d (depth b)+depth b+1) Γ
+  | replace {g : Ctx} {Γ : Hyps g} {d : Nat} (a : Form (n::g)) (x y : VN g) :
+      eqF x y ∈ Γ → a.atV x ∈ Γ → RDer K d (a.atV y::Γ) → RDer K d Γ
+  | zero {g : Ctx} {Γ : Hyps g} {d : Nat} : RDer K d (zeroF .z::more n Γ) → RDer K (d+1) Γ
+  | succ {g : Ctx} {Γ : Hyps g} {d : Nat} (x : VN g) :
+      RDer K d (succF (.s x) .z::more n Γ) → RDer K (d+2) Γ
+  | pred {g : Ctx} {Γ : Hyps g} {d : Nat} (x : VN g) :
+      RDer K d (predF x::more n Γ) → RDer K (d+1) Γ
+  | induction {g : Ctx} {Γ : Hyps g} {d d' : Nat} (a : Form (n::g)) (x : VN g) : Low 3 a → Fit K a →
+      (a.atV x).neg ∈ Γ → RDer K d (zeroF .z::a.neg::more n Γ) →
+      RDer K d' (succF (.s .z) .z::a.up n::(a.ren (keepArg n n)).neg::more n (more n Γ)) →
+      RDer K (max (d+5) (d'+7)) Γ
+  | collect {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} (a : Form (k::g)) : Low (typeSlot k) a → rank a < K → high (pwr k::g) < K →
+      RDer K d (setDef a::more (pwr k) Γ) → RDer K (max d (typeSlot k)+1) Γ
+
+theorem RDer.mono {K d d' : Nat} {g : Ctx} {Γ : Hyps g} (p : RDer K d Γ) (l : d ≤ d') : RDer K d' Γ :=
+  p.thin l (fun _ h => h)
+
+def ROp (K w : Nat) {g : Ctx} (Γ : Hyps g) := ¬ RDer K w Γ
+namespace ROp
+variable {Γ Δ : Hyps g} {a b : Form g} {w' : Nat}
+
+theorem sub (s : ROp K w Γ) (i : ∀ a, a ∈ Δ → a ∈ Γ) : ROp K w Δ :=
+  fun h => s (.thin (Nat.le_refl _) i h)
+theorem low (s : ROp K w Γ) (e : w' ≤ w) : ROp K w' Γ := fun h => s (h.mono e)
+theorem split (s : ROp K (w+1) Γ) (a : Form g) (f : Fit K a) : ROp K w (a::Γ) ∨ ROp K w (a.neg::Γ) :=
+  Classical.or_iff_not_imp_left.mpr fun u v =>
+    s ((RDer.cut a f (Classical.byContradiction u) v).mono (by omega))
+theorem clash (s : ROp K w Γ) (ha : a ∈ Γ) (hb : a.neg ∈ Γ) : False :=
+  s ((RDer.clash a ha hb).mono (Nat.zero_le _))
+theorem dbl (s : ROp K (w+1) Γ) (f : Fit K a) (i : a.neg.neg ∈ Γ) : ROp K w (a::Γ) := fun h => s (.dn f i h)
+theorem pair (s : ROp K w Γ) (i : a.conj b ∈ Γ) : ROp K w (a::b::Γ) := fun h => s (.pair i h)
+theorem either (s : ROp K (w+2) Γ) (f : Fit K a) (f' : Fit K b) (i : (a.conj b).neg ∈ Γ) :
+    ROp K w (a.neg::Γ) ∨ ROp K w (b.neg::Γ) :=
+  Classical.or_iff_not_imp_left.mpr fun u v =>
+    s ((RDer.branch f f' i (Classical.byContradiction u) v).mono (by omega))
+theorem fresh (s : ROp K w Γ) {u : Form (k::g)} (i : Form.ex k u ∈ Γ) :
+    ROp K w (u::more k Γ) := fun h => s (.fresh i h)
+theorem use (s : ROp K (w+1) Γ) {u : Form (k::g)} (i : (Form.ex k u).neg ∈ Γ) (x : V g k)
+    (f : Fit K (u.atV x)) : ROp K w ((u.atV x).neg::Γ) := fun h => s (.useAt x f i h)
+
+theorem rank_at (u : Form (k::g)) (x : V g k) : rank (u.atV x) = rank u := rank_ren _ _
+
+theorem every (s : ROp K (w+2) Γ) {u : Form (k::g)} (i : Form.all k u ∈ Γ) (x : V g k)
+    (f : rank u+1 < K) (z : high g < K) : ROp K w (u.atV x::Γ) :=
+  (s.use (w:=w+1) (u:=u.neg) i x ⟨by rw [rank_at,rank]; exact f,z⟩).dbl (a:=u.atV x)
+      ⟨by rw [rank_at]; omega,z⟩ List.mem_cons_self
+-- @use Quotient 115 115
+theorem failAll (s : ROp K (w+1) Γ) {u : Form (k::g)} (i : (Form.all k u).neg ∈ Γ)
+    (f : rank u+1 < K) (z : high g < K) : ROp K w (u.neg::more k Γ) := by
+  have h := (s.dbl (a:=Form.ex k u.neg) ⟨by simp only [rank]; exact f,z⟩ i).fresh (u:=u.neg) List.mem_cons_self
+-- @use Quotient 119 119
+
+theorem failIff (s : ROp K (w+3) Γ) (i : (Form.iffF a b).neg ∈ Γ)
+    (f : rank a+2 < K) (f' : rank b+2 < K) (z : high g < K) :
+    ROp K w (a::b.neg::Γ) ∨ ROp K w (b::a.neg::Γ) := by
+  rcases s.either (w:=w+1) (a:=Form.imp a b) (b:=Form.imp b a)
+    ⟨by simp only [Form.imp,rank]; omega,z⟩ ⟨by simp only [Form.imp,rank]; omega,z⟩ i with h|h
+  · left
+    have u := (h.dbl (a:=a.conj b.neg) ⟨by simp only [rank]; omega,z⟩ List.mem_cons_self).pair
+-- @use Quotient 126 128
+  have u := (h.dbl (a:=b.conj a.neg) ⟨by simp only [rank]; omega,z⟩ List.mem_cons_self).pair
+-- @use Quotient 130 131
+
+theorem forbid (s : ROp K w Γ) (e : 2 ≤ w) (i : Form.imp a b ∈ Γ) (ha : a ∈ Γ) (hb : b.neg ∈ Γ)
+    (f : rank a < K) (f' : rank b+1 < K) (z : high g < K) : False := by
+  rcases (s.low (w':=0+2) e).either (a:=a) (b:=b.neg) ⟨f,z⟩ ⟨f',z⟩ i with h|h
+-- @use Quotient 136 137
+
+theorem agree (s : ROp K w Γ) (e : 2 ≤ w) (i : Form.iffF a b ∈ Γ)
+    (f : rank a+1 < K) (f' : rank b+1 < K) (z : high g < K) :
+-- @use Quotient 140 141
+  exact ⟨fun l u => t.forbid e (a:=a) (b:=b) List.mem_cons_self
+    (by simp [l]) (by simp [u]) (by omega) f' z,fun l u => t.forbid e (a:=b) (b:=a)
+      (by simp) (by simp [l]) (by simp [u]) (by omega) f z⟩
+end ROp
+
+/-! ### Extensional equality, with the weight that using it costs -/
+section Exchange
+variable {Γ Δ : Hyps g} {x y z : V g (pwr κ)}
+
+inductive RAl (Γ : Hyps g) : Nat → V g (pwr κ) → V g (pwr κ) → Prop where
+  | refl {c : Nat} (x : V g (pwr κ)) : RAl Γ c x x
+  | atom {c : Nat} {x y : V g (pwr κ)} : equivName x y ∈ Γ → RAl Γ (c+4) x y
+  | sym {c : Nat} {x y : V g (pwr κ)} : RAl Γ c x y → RAl Γ c y x
+  | join {c : Nat} {x y z : V g (pwr κ)} : RAl Γ c x y → RAl Γ c y z → RAl Γ (c+1) x z
+
+theorem RAl.add (e : RAl Γ c x y) (a : Form g) : RAl (a::Γ) c x y := by
+-- @use Exchange 17 21
+
+theorem RAl.up (e : RAl Γ c x y) (k) : RAl (more k Γ) c (.s x) (.s y) := by
+-- @use Exchange 24 26
+    apply RAl.atom
+-- @use Exchange 28 32
+
+theorem RAl.matchAt (e : RAl Γ c x y) (i : V g κ) (r : rkb κ+3 < K) (z : high g < K) :
+    ∀ w Δ, (∀ a, a ∈ Γ → a ∈ Δ) → c ≤ w → ROp K w Δ →
+-- @use Exchange 36 38
+  | refl => exact fun _ _ _ _ s => ⟨s.clash,s.clash⟩
+  | @atom c x y h =>
+    intro w Δ m e s
+    have rx := rank_belongs (V.s (j:=κ) x) .z
+    have ry := rank_belongs (V.s (j:=κ) y) .z
+    have l := (s.low (w':=(c+2)+2) e).every (u:=Form.iffF (belongs (.s x) .z) (belongs (.s y) .z)) (m _ h) i
+      (by simp only [Form.iffF,Form.imp,rank,rx,ry]; omega) z
+-- @use Exchange 43 43
+    change ROp K (c+2) (Form.iffF (belongs x i) (belongs y i)::Δ) at l
+    have k := l.agree (by omega) (a:=belongs x i) (b:=belongs y i) List.mem_cons_self
+      (by rw [rank_belongs]; omega) (by rw [rank_belongs]; omega) z
+-- @use Exchange 46 47
+    intro w Δ m e s
+    exact And.symm (ih w Δ m e s)
+  | @join c x y z' _ _ p q =>
+    intro w Δ m e s
+    have f : Fit K (belongs y i) := ⟨by rw [rank_belongs]; omega,z⟩
+    have s := s.low e
+    constructor
+    · intro u v
+      rcases s.split (belongs y i) f with l|l
+      · exact (q _ _ (fun _ a => List.mem_cons_of_mem _ (m _ a)) (Nat.le_refl _) l).1
+-- @use Exchange 56 56
+      exact (p _ _ (fun _ a => List.mem_cons_of_mem _ (m _ a)) (Nat.le_refl _) l).1
+-- @use Exchange 58 59
+      rcases s.split (belongs y i) f with l|l
+      · exact (p _ _ (fun _ a => List.mem_cons_of_mem _ (m _ a)) (Nat.le_refl _) l).2
+-- @use Exchange 56 56
+      exact (q _ _ (fun _ a => List.mem_cons_of_mem _ (m _ a)) (Nat.le_refl _) l).2
+-- @use Exchange 58 58
+
+theorem RAl.noDiff (e : RAl Γ c x y) (s : ROp K w Γ) (le : c+4 ≤ w) (r : rkb κ+3 < K)
+    (z : high (κ::g) < K) (h : (equivName x y).neg ∈ Γ) : False := by
+  have z0 : high g < K := by simp only [high] at z; omega
+  have rx := rank_belongs (V.s (j:=κ) x) .z
+  have ry := rank_belongs (V.s (j:=κ) y) .z
+  have w' := (s.low (w':=(c+3)+1) le).failAll (u:=Form.iffF (belongs (.s x) .z) (belongs (.s y) .z)) h
+    (by simp only [Form.iffF,Form.imp,rank,rx,ry]; omega) z0
+  rcases w'.failIff (a:=belongs (.s x) .z) (b:=belongs (.s y) .z) List.mem_cons_self
+    (by omega) (by omega) z with l|l
+  · exact ((e.up κ).matchAt .z r z _ _ (by intro a i; simp [i]) (Nat.le_refl _) l).1 (by simp) (by simp)
+  exact ((e.up κ).matchAt .z r z _ _ (by intro a i; simp [i]) (Nat.le_refl _) l).2 (by simp) (by simp)
+
+theorem directR' (s : ROp K w Γ) (le : 7 ≤ w) (r : rkb κ+4 < K) (z : high (κ::g) < K)
+    {u : V g (pwr (pwr κ))} (h : Form.mem u x ∈ Γ)
+-- @use Exchange 73 73
+  have z0 : high g < K := by simp only [high] at z; omega
+  have w' := (s.low (w':=6+1) le).use (u:=Form.conj (equivName (.s x) .z) (.mem (.s u) .z)) b x
+    ⟨by rw [ROp.rank_at]; simp only [rank,rank_equiv]; omega,z0⟩
+  simp only [Form.atV,Form.ren,equiv_ren,plug] at w'
+  rcases w'.either (w:=4) (a:=equivName x x) (b:=.mem u x) ⟨by rw [rank_equiv]; exact r,z0⟩
+    ⟨by simp only [rank]; omega,z0⟩ List.mem_cons_self with l|l
+  · exact (RAl.refl (c:=0) x).noDiff l (by omega) (by omega) z List.mem_cons_self
+-- @use Exchange 78 78
+
+theorem RAl.wider (e : RAl Γ c x y) : RAl Γ (c+1) x y := by
+-- @use Exchange 17 18
+  | @atom c _ _ h => have := RAl.atom (c:=c+1) h; rwa [show c+1+4 = c+4+1 by omega] at this
+-- @use Exchange 20 21
+
+theorem RAl.family (e : RAl Γ (c+4) x y) (s : ROp K w Γ) (le : c+12 ≤ w) (r : rkb κ+4 < K)
+    (z : high (κ::pwr κ::g) < K) {u : V g (pwr (pwr κ))}
+-- @use Exchange 81 81
+  have z1 : high (pwr κ::g) < K := by simp only [high] at z ⊢; omega
+-- @use Exchange 82 82
+  have l := ((s.low (w':=((c+9)+2)+1) le).fresh (u:=A) h).pair (a:=equivName (.s x) .z) (b:=.mem (.s u) .z) List.mem_cons_self
+-- @use Exchange 84 87
+    ⟨by rw [ROp.rank_at]; simp only [rank,rank_equiv]; omega,z1⟩
+-- @use Exchange 88 88
+  rcases a.either (a:=equivName (.s y) .z) (b:=.mem (.s u) .z) ⟨by rw [rank_equiv]; exact r,z1⟩
+    ⟨by simp only [rank]; omega,z1⟩ List.mem_cons_self with p|p
+  · refine RAl.noDiff (c:=c+5) ?_ p (by omega) (by omega) z List.mem_cons_self
+-- @use Exchange 91 92
+end Exchange
+structure RMt (Γ : Hyps h) (c : Nat) (ρ σ : Ren g h) : Prop where
+  num (i : V g n) : ρ i = σ i
+  sets {i : Lev} (x : V g (pwr i)) : RAl Γ (c+4) (ρ x) (σ x)
+
+-- @use Swap 11 11
+theorem RMt.add (m : RMt Γ c ρ σ) (a : Form h) : RMt (a::Γ) c ρ σ :=
+-- @use Swap 13 13
+theorem RMt.inv (m : RMt Γ c ρ σ) : RMt Γ c σ ρ :=
+-- @use Swap 15 15
+theorem RMt.push (m : RMt Γ c ρ σ) (k) :
+    RMt (more k Γ) c (lift k ρ) (lift k σ) := by
+-- @use Swap 18 26
+
+theorem swapR' (a : Form g) (s : ROp K w Γ) (m : RMt Γ c ρ σ) (le : 2*dep a+c+13 ≤ w)
+    (r : rank (tr a) < K) (t : slots a+1 < K) (r4 : ∀ k, typeSlot k ≤ slots a → rkb k+4 < K) (z : high h < K)
+-- @use Swap 33 33
+  induction a generalizing h w with
+-- @use Swap 35 39
+    simp only [dep] at le
+    have ri := r4 i (Nat.le_refl _)
+-- @use Swap 40 42
+      exact ((m.sets y).matchAt (σ x) (by omega) z w Γ (fun _ h => h) (by omega) s).1 u v
+    | pwr j =>
+      simp only [rkb] at ri
+      simp only [slots,typeSlot] at t
+      rcases (s.low (w':=(c+12)+1) (by omega)).split (belongs (σ y) (ρ x))
+        ⟨by rw [rank_belongs]; simp only [rkb]; omega,z⟩ with l|l
+      · exact ((m.sets x).add _).family l (by omega) (by omega) (by simp only [high,typeSlot]; omega)
+          (u:=σ y) List.mem_cons_self (List.mem_cons_of_mem _ v)
+      exact ((m.sets y).matchAt (ρ x) (by simp only [rkb]; omega) z _ _ (fun _ h => List.mem_cons_of_mem _ h) (by omega) l).1
+-- @use Swap 48 50
+    simp only [dep] at le
+    simp only [tr,rank] at r
+    exact ih ((s.low (w':=(2*dep a+c+13)+1) (by omega)).dbl ⟨by rw [rank_ren]; omega,z⟩ v) (m.inv.add _)
+      (Nat.le_refl _) (by omega) t r4 z List.mem_cons_self (List.mem_cons_of_mem _ u)
+-- @use Swap 52 53
+    simp only [dep] at le
+    simp only [tr,rank] at r
+    simp only [slots] at t r4
+    have s' := s.pair u
+    rcases (s'.low (w':=(2*max (dep a) (dep b)+c+13)+2) (by omega)).either (a:=(tr a).ren σ) (b:=(tr b).ren σ)
+      ⟨by rw [rank_ren]; omega,z⟩ ⟨by rw [rank_ren]; omega,z⟩
+-- @use Swap 56 56
+    · exact p l (((m.add _).add _).add _) (by omega) (by omega) (by omega) (fun k hk => r4 k (by omega)) z
+        (by simp) List.mem_cons_self
+    · exact q l (((m.add _).add _).add _) (by omega) (by omega) (by omega) (fun k hk => r4 k (by omega)) z
+        (by simp) List.mem_cons_self
+-- @use Swap 59 60
+    simp only [dep] at le
+    simp only [tr,rank] at r
+    simp only [slots] at t r4
+    have z' : high (k::h) < K := by simp only [high]; omega
+-- @use Swap 61 62
+    have l := (s'.low (w':=(2*dep a+c+13)+1) (by omega)).use (u:=B.ren (keepArg k k))
+      (List.mem_cons_of_mem _ (more_mem k v)) .z ⟨by rw [again,rank_ren]; exact r,z'⟩
+    rw [again] at l
+    exact ih l (((m.push k).add _).add _) (Nat.le_refl _) r (by omega) (fun k hk => r4 k (by omega)) z'
+      (by simp) List.mem_cons_self
+theorem atTopR' {a : Form ((pwr κ)::h)} {Δ : Hyps ((pwr κ)::h)} {u : V ((pwr κ)::h) (pwr (pwr κ))}
+    (s : ROp K (w+2) Δ) (m : spec u (a.ren (keepArg (pwr κ) (pwr κ))) ∈ Δ)
+    (r : rank a+3 < K) (z : high ((pwr κ)::h) < K) :
+    ROp K w (Form.iffF (.mem u .z) a::Δ) := by
+  have h : ROp K w (Form.iffF (.mem u .z) ((a.ren (keepArg (pwr κ) (pwr κ))).atV .z)::Δ) :=
+-- @use ExtCollection 20 20
+      (by simp only [Form.iffF,Form.imp,rank,rank_ren]; omega) z
+  rw [again] at h
+  exact h
+
+theorem liftFamR' {Γ : Hyps h} {y : V h (pwr (pwr κ))} (a : Form ((pwr κ)::g)) (ρ : Ren g h)
+    (s : ROp K (2*dep a+20) Γ)
+    (ra : rank (tr a)+3 < K) (sa : 4*slots a < K+8 ∧ slots a+1 < K) (z : high h < K)
+    (hk : 4*typeSlot (pwr κ) < K+8) (hk' : typeSlot (pwr κ) < K)
+-- @use ExtCollection 25 26
+  have rk := rkb_slot (pwr κ)
+  have z1 : high ((pwr κ)::h) < K := by simp only [high]; omega
+  have z2 : high ((pwr κ)::(pwr κ)::h) < K := by simp only [high]; omega
+  have r4 : ∀ k, typeSlot k ≤ slots a → rkb k+4 < K := by intro k l; have := rkb_slot k; omega
+-- @use ExtCollection 27 27
+  have rB : rank B = rank (tr a) := rank_ren _ _
+-- @use ExtCollection 28 30
+  have rb : rank (belongs z x) = rkb (pwr κ) := rank_belongs _ _
+  have l : ROp K (2*dep a+16+3) (C.neg :: more (pwr κ) Γ) := s.failAll (w:=2*dep a+16+3) (u:=C) v
+    (by simp only [C,Form.iffF,Form.imp,rank,rb,rB]; omega) (by assumption)
+-- @use ExtCollection 32 32
+  rcases l.failIff (a:=belongs z x) (b:=B) List.mem_cons_self (by omega) (by omega) z1 with p|p
+-- @use ExtCollection 34 39
+    have rL : rank L = rank (tr a) := by simp only [L,rank_ren,rB]
+-- @use ExtCollection 40 41
+-- @adapt ExtCollection 42 43
+    rcases t.split L ⟨by omega,z2⟩ with w|w
+-- @use ExtCollection 45 54
+      apply swapR' (c:=0) a w (ρ:=α) (σ:=β) _ (by omega) (by omega) sa.2 r4 z2 m₁ m₂
+-- @use ExtCollection 56 58
+        | z => exact RAl.sym (.atom (by simp [α,β,keepArg,lift,x]))
+        | s => exact .refl _
+    exact (w.agree (by omega) (a:=R) (b:=L) (by simp [R]) (by simp only [R,rank]; omega) (by omega) z2).1
+      (by simp [R]) List.mem_cons_self
+-- @adapt ExtCollection 62 63
+    rcases t.split (.mem z .z) ⟨by simp only [rank]; omega,z1⟩ with w|w
+    · exact directR' w (by omega) (by simp only [rkb] at rk; omega) (by simp only [high,typeSlot] at z1 ⊢; omega)
+        List.mem_cons_self (by simp [x])
+    exact (w.agree (by omega) (a:=.mem z .z) (b:=B) (by simp) (by simp only [rank]; omega) (by omega) z1).2
+      (by simp) List.mem_cons_self
+
+/-- Comprehension for the saturated membership, at element level pwr κ. -/
+theorem liftCollectionR' (a : Form ((pwr κ)::g)) {Γ : Hyps g}
+    (lo : Low (typeSlot (pwr κ)) a)
+    (ra : rank (tr a)+4 < K) (sa : 4*slots a < K+8 ∧ slots a+1 < K) (hh : 4*high (pwr (pwr κ)::g) < K+8)
+    (z : high (pwr (pwr κ)::g) < K)
+    (e : 2*dep a+20 ≤ w) (e' : typeSlot (pwr κ) ≤ w+1)
+    (p : RDer K w (tr (setDef a)::more (pwr (pwr κ)) Γ)) : RDer K (w+2) Γ := by
+  refine Classical.byContradiction fun s => ?_
+  have s : ROp K (w+2) Γ := s
+  have w1 : ROp K (w+1) (setDef (tr a)::more (pwr (pwr κ)) Γ) := fun h =>
+    s ((RDer.collect _ lo.saturate (by omega) z h).mono (by omega))
+-- @use ExtCollection 71 72
+  rw [eq] at p
+  have rk := rkb_slot (pwr κ)
+  simp only [high,typeSlot] at hh z
+  have rb : rank (belongs (.s (.z : V (pwr (pwr κ)::g) (pwr (pwr κ)))) (.z : V (pwr κ::pwr (pwr κ)::g) (pwr κ))) = rkb (pwr κ) :=
+    rank_belongs _ _
+  rcases w1.split (liftedSpec .z ((tr a).ren (keepArg (pwr κ) (pwr (pwr κ)))))
+    ⟨by simp only [liftedSpec,Form.all,Form.iffF,Form.imp,rank,rank_ren,rb]; simp only [typeSlot] at rk; omega,
+     by simp only [high,typeSlot]; omega⟩ with l|l
+  · exact l.sub (by intro b i; simp only [List.mem_cons] at *;grind only) p
+  exact (liftFamR' a (wk (pwr (pwr κ))) (y:=.z) (l.low e) (by omega) sa
+    (by simp only [high,typeSlot]; omega)
+    (by simp only [typeSlot]; omega) (by simp only [typeSlot]; omega)
+-- @use ExtCollection 77 77
+theorem RTree.der {P : Nat} {Γ : Hyps g} (p : RTree K P d Γ) : RDer K (load K P d) (Γ.map tr) := by
+  induction p with
+  | clash a i j => exact (RDer.clash (tr a) (inside i) (inside j)).mono (Nat.zero_le _)
+  | arithmetic u =>
+    exact (RDer.arithmetic (fun v h b => u v (fun a i => h a (inside i)) (fun a i => b a (inside i)))).mono (Nat.zero_le _)
+  | @ext g k Γ x y u f h p q =>
+    have hx := high_var x
+    have rk := rkb_slot k
+    simp only [typeSlot] at hx
+    refine Classical.byContradiction fun s => ?_
+    refine RAl.family (c:=0) (x:=x) (y:=y) (.atom (inside h)) (K:=K) (w:=load K P 0) s ?_ (by omega)
+      (by simp only [high,typeSlot]; omega) (u:=u) (inside p) (inside q)
+    have := load_ge K P 0; omega
+  | thin l e _ u =>
+    refine .thin (load_mono l) ?_ u
+-- @use Extensional 52 54
+  | cut a f _ _ l h => exact (RDer.cut (tr a) f l h).mono (by rw [load_succ]; omega)
+  | @dn _ _ _ a f i _ u => exact (RDer.dn (a:=tr a) f (inside i) u).mono (by rw [load_succ]; omega)
+  | @pair _ _ _ a b i _ u => exact (RDer.pair (a:=tr a) (b:=tr b) (inside i) u).mono (by rw [load_succ]; omega)
+  | @branch _ _ _ a b f f' i _ _ u v =>
+    exact (RDer.branch (a:=tr a) (b:=tr b) f f' (inside i) u v).mono (by rw [load_succ]; omega)
+  | @fresh _ _ _ _ a i _ u =>
+-- @use Extensional 59 59
+    exact (RDer.fresh (a:=tr a) (inside i) u).mono (by rw [load_succ]; omega)
+  | @useAt _ _ _ _ a x f i _ u =>
+    rw [List.map_cons,tr,tr_atV] at u
+    rw [tr_atV] at f
+    exact (RDer.useAt (a:=tr a) x f (inside i) u).mono (by rw [load_succ]; omega)
+  | nonempty k _ u => rw [tr_more] at u; exact (RDer.nonempty k u).mono (by rw [load_succ]; omega)
+  | number b a f t _ d =>
+-- @use Extensional 68 68
+    exact (RDer.number b a t d).mono (by rw [load_succ]; omega)
+  | replace a x y i j _ u =>
+    rw [List.map_cons,tr_atV] at u
+    have hj := inside j
+    rw [tr_atV] at hj
+    exact (RDer.replace (tr a) x y (inside i) hj u).mono (by rw [load_succ]; omega)
+  | zero _ u => rw [List.map_cons,tr_more] at u; exact (RDer.zero u).mono (by rw [load_succ]; omega)
+  | succ x _ u => rw [List.map_cons,tr_more] at u; exact (RDer.succ x u).mono (by rw [load_succ]; omega)
+  | pred x _ u => rw [List.map_cons,tr_more] at u; exact (RDer.pred x u).mono (by rw [load_succ]; omega)
+  | induction a x lo f i _ _ u v =>
+    have hi := inside i
+    rw [tr, tr_atV] at hi
+-- @use Extensional 81 81
+    exact (RDer.induction (tr a) x lo.saturate f hi u v).mono (by rw [load_succ]; omega)
+  | @collect g k Γ d a lo f f1 f2 f3 _ u =>
+-- @use Extensional 59 59
+    have lg := load_ge K P d
+    have hs := f2
+    simp only [high] at hs
+-- @use Extensional 85 89
+      refine (RDer.collect (tr a) lo.saturate (by omega) (by omega) u).mono ?_
+      rw [load_succ]; simp only [typeSlot]; omega
+    | pwr l =>
+      simp only [typeSlot] at hs
+      refine (liftCollectionR' a lo f (by omega) (by omega) (by omega) (by omega)
+        (by simp only [typeSlot]; omega) u).mono ?_
+      rw [load_succ]; omega
+
+#print axioms RTree.der
+#print axioms Low.relative
+#print axioms Low.positive
+end FiniteTypes

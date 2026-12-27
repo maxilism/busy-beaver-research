@@ -1,0 +1,90 @@
+-- maxilism | CC BY 4.0
+import KExt
+
+/-! Measuring proof size in hzyhhzy’s extensional calculus. -/
+set_option autoImplicit false
+namespace FiniteTypes
+open Lev BBZ.Free
+variable {g h : Ctx} {κ k : Lev} {K w d : Nat}
+
+/-- hzyhhzy's extensional calculus with a height d, a width K and a bound P on
+    the depth of numerical bounds. All premises have the same height, so a height
+    d can be chosen that is at most the number of rules. Width: ranks are ranks after saturation (`tr`). -/
+inductive Tree (K P : Nat) : Nat → {g : Ctx} → Hyps g → Prop where
+  | clash {g : Ctx} {Γ : Hyps g} (a : Form g) : a ∈ Γ → a.neg ∈ Γ → Tree K P 0 Γ
+-- @use Extensional 23 24
+        (∀ a, (Form.ar a).neg ∈ Γ → ¬ a v) → False) → Tree K P 0 Γ
+  | ext {g : Ctx} {k : Lev} {Γ : Hyps g} (x y : V g (pwr k)) (u : V g (pwr (pwr k))) : 4*high g < K →
+      same x y ∈ Γ → Form.mem u x ∈ Γ → (Form.mem u y).neg ∈ Γ → Tree K P 0 Γ
+  | thin {g : Ctx} {Γ Δ : Hyps g} {d d' : Nat} : d ≤ d' → (∀ a, a ∈ Δ → a ∈ Γ) → Tree K P d Δ → Tree K P d' Γ
+  | cut {g : Ctx} {Γ : Hyps g} {d : Nat} (a : Form g) : Fit K (tr a) →
+      Tree K P d (a::Γ) → Tree K P d (a.neg::Γ) → Tree K P (d+1) Γ
+  | dn {g : Ctx} {Γ : Hyps g} {d : Nat} {a : Form g} : Fit K (tr a) → a.neg.neg ∈ Γ →
+      Tree K P d (a::Γ) → Tree K P (d+1) Γ
+  | pair {g : Ctx} {Γ : Hyps g} {d : Nat} {a b : Form g} :
+      a.conj b ∈ Γ → Tree K P d (a::b::Γ) → Tree K P (d+1) Γ
+  | branch {g : Ctx} {Γ : Hyps g} {d : Nat} {a b : Form g} : Fit K (tr a) → Fit K (tr b) →
+      (a.conj b).neg ∈ Γ → Tree K P d (a.neg::Γ) → Tree K P d (b.neg::Γ) → Tree K P (d+1) Γ
+  | fresh {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} {a : Form (k::g)} :
+      Form.ex k a ∈ Γ → Tree K P d (a::more k Γ) → Tree K P (d+1) Γ
+  | useAt {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} {a : Form (k::g)} (x : V g k) : Fit K (tr (a.atV x)) →
+      (Form.ex k a).neg ∈ Γ → Tree K P d ((a.atV x).neg::Γ) → Tree K P (d+1) Γ
+  | nonempty {g : Ctx} {Γ : Hyps g} {d : Nat} (k : Lev) : Tree K P d (more k Γ) → Tree K P (d+1) Γ
+  | number {g : Ctx} {Γ : Hyps g} {d : Nat} (b : Cap g) (a : Numeric (n::g)) : depth b ≤ P →
+      Total b a → Tree K P d (Form.ar a::more n Γ) → Tree K P (d+1) Γ
+  | replace {g : Ctx} {Γ : Hyps g} {d : Nat} (a : Form (n::g)) (x y : VN g) :
+      eqF x y ∈ Γ → a.atV x ∈ Γ → Tree K P d (a.atV y::Γ) → Tree K P (d+1) Γ
+  | zero {g : Ctx} {Γ : Hyps g} {d : Nat} : Tree K P d (zeroF .z::more n Γ) → Tree K P (d+1) Γ
+  | succ {g : Ctx} {Γ : Hyps g} {d : Nat} (x : VN g) :
+      Tree K P d (succF (.s x) .z::more n Γ) → Tree K P (d+1) Γ
+  | pred {g : Ctx} {Γ : Hyps g} {d : Nat} (x : VN g) :
+      Tree K P d (predF x::more n Γ) → Tree K P (d+1) Γ
+  | induction {g : Ctx} {Γ : Hyps g} {d : Nat} (a : Form (n::g)) (x : VN g) : Fit K (tr a) →
+      (a.atV x).neg ∈ Γ → Tree K P d (zeroF .z::a.neg::more n Γ) →
+      Tree K P d (succF (.s .z) .z::a.up n::(a.ren (keepArg n n)).neg::more n (more n Γ)) →
+      Tree K P (d+1) Γ
+  | collect {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} (a : Form (k::g)) : rank (tr a)+4 < K →
+      4*slots a < K → 4*high (pwr k::g) < K → 2*dep a ≤ K →
+      Tree K P d (setDef a::more (pwr k) Γ) → Tree K P (d+1) Γ
+
+/-- Weight of a tree after removing extensionality. -/
+def load (K P d : Nat) := (2*P+7)*d+K+20
+theorem load_succ (K P d : Nat) : load K P (d+1) = load K P d+2*P+7 := by
+  unfold load; rw [Nat.mul_succ]; omega
+theorem load_ge (K P d : Nat) : K+20 ≤ load K P d := by unfold load; omega
+theorem load_mono {K P d d' : Nat} (l : d ≤ d') : load K P d ≤ load K P d' := by
+  unfold load; have := Nat.mul_le_mul_left (2*P+7) l; omega
+
+theorem tr_atV (a : Form (k::g)) (x : V g k) : tr (a.atV x) = (tr a).atV x := tr_ren _ _
+
+theorem Tree.wider {K K' P P' : Nat} {Γ : Hyps g} (p : Tree K P d Γ) (l : K ≤ K') (l' : P ≤ P') :
+    Tree K' P' d Γ := by
+  induction p with
+  | clash a i j => exact .clash a i j
+  | arithmetic h => exact .arithmetic h
+  | ext x y u f h p q => exact .ext x y u (Nat.lt_of_lt_of_le f l) h p q
+  | thin e s _ u => exact .thin e s u
+  | cut a f _ _ u v => exact .cut a (f.up l) u v
+  | dn f i _ u => exact .dn (f.up l) i u
+  | pair i _ u => exact .pair i u
+  | branch f f' i _ _ u v => exact .branch (f.up l) (f'.up l) i u v
+  | fresh i _ u => exact .fresh i u
+  | useAt x f i _ u => exact .useAt x (f.up l) i u
+  | nonempty k _ u => exact .nonempty k u
+  | number b a f t _ u => exact .number b a (Nat.le_trans f l') t u
+  | replace a x y i j _ u => exact .replace a x y i j u
+  | zero _ u => exact .zero u
+  | succ x _ u => exact .succ x u
+  | pred x _ u => exact .pred x u
+  | induction a x f i _ _ u v => exact .induction a x (f.up l) i u v
+  | collect a f f1 f2 f3 _ u =>
+    exact .collect a (Nat.lt_of_lt_of_le f l) (Nat.lt_of_lt_of_le f1 l) (Nat.lt_of_lt_of_le f2 l) (Nat.le_trans f3 l) u
+theorem Tree.taller {P d' : Nat} {Γ : Hyps g} (p : Tree K P d Γ) (l : d ≤ d') : Tree K P d' Γ :=
+  p.thin l (fun _ h => h)
+
+end FiniteTypes
+
+namespace BBZ.Free
+/-- Threshold in terms of width, numerical depth and height. -/
+def threshold (K P d : Nat) : Nat := (4*P+14)*d+2*K+91
+end BBZ.Free

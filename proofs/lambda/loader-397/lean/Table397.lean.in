@@ -1,0 +1,61 @@
+-- maxilism | CC BY 4.0 for original contributions
+-- Free Return, calculus and proof extraction: hzyhhzy. The d1 rule: maxilism.
+import GC397
+/- Realizability for the numerical tables. Adapted from hzyhhzy's Fold.
+   Heights index continuations and reversed levels index labels. -/
+set_option autoImplicit false
+namespace BBZ.DOne.T397
+open BBZ.Head Driver Rev
+open BBZ.Code (Lab two' emptyTerm)
+noncomputable section
+
+def Cont (o k : Nat) (W : Cand) : Cand := fun s d => ∃ A : Cand,
+  (∀ e, Has e 1 W → Has e 2 (GC o k) → Has e extender A) ∧ A s d
+
+def FnL (f : Nat → Nat) := each fun i => Lab i ⇾ Lab (f i)
+
+def Ext (g : Cl → Cand → Cand → Prop) : Cand := fun s d =>
+  ∃ c u P Q, s = c::u ∧ g c P Q ∧ (P ⇾ Q) u d
+
+def spec (o : Nat) : Tab → Cl → Cand → Cand → Prop
+  | [],_,P,Q => P = Q
+  | .mk k W f :: ts,c,P,Q => ∃ A, Real c (FnL f ⇾ Cont o k (Ext (spec o W)) ⇾
+      Lab (birth o (lev o k)) ⇾ P ⇾ A) ∧ spec o ts c A Q
+termination_by W => sizeOf W
+
+def Table (o : Nat) (T : Tab) := Ext (spec o T)
+def rest (o : Nat) (t : Row) (A : Cand) :=
+  Cont o t.k (Table o t.src) ⇾ Lab (birth o (lev o t.k)) ⇾ A
+
+def RC (o : Nat) (t : Row) (A : Cand) := FnL t.f ⇾ rest o t A
+variable {o n j : Nat} {t : Row} {T U : Tab} {c : Cl} {P Q A : Cand} {e : Head.Env} {p x y : E}
+
+@[simp] theorem spec_nil : spec o [] c P Q ↔ P = Q := by rw [spec]
+theorem spec_cons : spec o (t::T) c P Q ↔
+    ∃ A, Real c (RC o t (P ⇾ A)) ∧ spec o T c A Q := by cases t; rw [spec]; rfl
+
+theorem spec_append : spec o (T++U) c P Q ↔ ∃ A, spec o T c P A ∧ spec o U c A Q := by
+  induction T generalizing P with
+  | nil => simp
+  | cons t ts ih =>
+-- @use Fold 33 40
+
+theorem spec_var (h : spec o T c P Q) (l : e[j]? = some c) :
+    spec o T (.close (.var j) e) P Q := by
+  induction T generalizing P with
+  | nil => simpa using h
+  | cons t ts ih =>
+    obtain ⟨A,a,b⟩ := spec_cons.mp h
+    exact spec_cons.mpr ⟨_,lookup l a,ih b⟩
+
+theorem fold (hw : Has e p (Table o T)) (hc : spec o T (.close x e) P Q) :
+    Has e (p ⬝ x) (P ⇾ Q) := fun ⦃_ _⦄ h => .ap (hw ⟨_,_,_,_,rfl,hc,h⟩)
+
+theorem empty_ok : Has e emptyTerm (Table o []) := by
+  rintro s d ⟨c,u,P,Q,rfl,h,l⟩
+  rw [←spec_nil.mp h] at l
+  exact .lam (identity P l)
+
+#print axioms spec_append
+end
+end BBZ.DOne.T397

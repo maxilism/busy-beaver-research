@@ -1,0 +1,115 @@
+-- maxilism | CC BY 4.0 for original contributions
+import SCoin
+
+/- Interpret arbitrary formulas with either prefix guards or final
+   closed guards. Quantifiers never relativize the numerical sort. -/
+set_option autoImplicit false
+namespace FiniteTypes.Birth
+open Lev BBZ.Free Ordered
+variable {g h : Ctx} {i t : Lev}
+
+inductive Chart (t : Lev) (g : Ctx) where
+  | here (S : View t g)
+  | final (R : Rule (cell t))
+
+namespace Chart
+
+def ren (A : Chart t g) (ρ : Ren g h) : Chart t h := match A with
+  | here S => here (S.ren ρ)
+  | final R => final R
+
+def cap (A : Chart t g) : Nat := match A with
+  | here _ => 7*typeSlot t + 180
+  | final R => scale R
+
+def test (A : Chart t g) (x : V g (pwr i)) := match A with
+  | here S => S.permit x
+  | final R => Guard.ok (guards R) x
+
+def wrap (A : Chart t g) : (k : Lev) → Form (k::g) → Form (k::g)
+  | n, a => a
+  | pwr i, a => ((A.ren (wk (pwr i))).test .z).conj a
+
+def read : {g : Ctx} → Chart t g → Form g → Form g
+  | _, _, .ar p => .ar p
+  | _, _, .mem x y => .mem x y
+  | _, A, .neg a => (A.read a).neg
+  | _, A, .conj a b => (A.read a).conj (A.read b)
+  | _, A, .ex i a => .ex i (A.wrap i ((A.ren (wk i)).read a))
+
+def exactAt (A : Chart t g) (a : Form (i::g)) := A.wrap i ((A.ren (wk i)).read a)
+
+theorem renRen (A : Chart t g) (ρ : Ren g h) {k : Ctx} (σ : Ren h k) :
+    (A.ren ρ).ren σ = A.ren (thenR ρ σ) := by
+  cases A <;> simp only [ren,View.renRen]
+
+theorem testRen (A : Chart t g) (x : V g (pwr i)) (ρ : Ren g h) :
+    (A.test x).ren ρ = (A.ren ρ).test (ρ x) := by
+  cases A <;> simp only [ren,test,View.permitRen,Guard.okRen]
+
+theorem wrapRen (A : Chart t g) (a : Form (i::g)) (ρ : Ren g h) :
+    (A.wrap i a).ren (lift i ρ) = (A.ren ρ).wrap i (a.ren (lift i ρ)) := by
+  cases i with
+  | n => rfl
+  | pwr i => simp only [wrap,Form.ren,testRen,renRen]; rfl
+
+theorem readRen (A : Chart t g) (a : Form g) (ρ : Ren g h) :
+    (A.read a).ren ρ = (A.ren ρ).read (a.ren ρ) := by
+-- @use Quotient 82 82
+  | ar | mem => rfl
+  | neg _ f => simp only [read,Form.ren,f]
+  | conj _ _ f g => simp only [read,Form.ren,f,g]
+  | ex _ _ f => simp only [read,Form.ren,wrapRen,f,renRen]; rfl
+
+theorem exactRen (A : Chart t g) (a : Form (i::g)) (ρ : Ren g h) :
+    (A.exactAt a).ren (lift i ρ) = (A.ren ρ).exactAt (a.ren (lift i ρ)) := by
+  simp only [exactAt,wrapRen,readRen,renRen]; rfl
+
+theorem finalWrap (R : Rule (cell t)) (a : Form (i::g)) :
+    (final R).wrap i a = Guard.wrap (guards R) i a := by cases i <;> rfl
+
+theorem finalRead (R : Rule (cell t)) (a : Form g) :
+    (final R).read a = Guard.rel (guards R) a := by
+  induction a with
+  | ar | mem => rfl
+  | neg _ f => simp only [read,Guard.rel,f]
+  | conj _ _ f g => simp only [read,Guard.rel,f,g]
+  | ex _ _ f => simp only [read,Guard.rel,finalWrap,ren,f]
+
+theorem finalExact (R : Rule (cell t)) (a : Form (i::g)) :
+    (final R).exactAt a = Guard.supported (guards R) a := by
+  simp only [exactAt,ren,finalWrap,finalRead,Guard.supported]
+
+theorem renCap (A : Chart t g) (ρ : Ren g h) : (A.ren ρ).cap = A.cap := by cases A <;> rfl
+
+theorem testSize (A : Chart t g) (x : V g (pwr i)) : sz (A.test x) ≤ A.cap := by
+  cases A with
+  | here S => exact S.permitSize x
+  | final R => rw [test,Guard.okSize]; exact guardsSize R _
+
+theorem wrapSize (A : Chart t g) (a : Form (i::g)) : sz (A.wrap i a) ≤ max A.cap (sz a)+1 := by
+  cases i with
+  | n => simp only [wrap]; omega
+  | pwr i =>
+    have := (A.ren (wk (pwr i))).testSize .z
+    rw [renCap] at this
+    rw [wrap,sz]; omega
+
+theorem readSize (A : Chart t g) (a : Form g) : sz (A.read a) ≤ A.cap+2*sz a := by
+  induction a with
+  | ar | mem => simp only [read]; omega
+  | neg _ f => have := f A; simp only [read,sz]; omega
+  | conj _ _ f g => have := f A; have := g A; simp only [read,sz]; omega
+  | ex i a f =>
+    have := f (A.ren (wk i))
+    have := A.wrapSize ((A.ren (wk i)).read a)
+    simp only [read,sz,renCap] at *; omega
+
+theorem exactSize (A : Chart t g) (a : Form (i::g)) : sz (A.exactAt a) ≤ A.cap+2*sz a+1 := by
+  have u := (A.ren (wk i)).readSize a
+  rw [renCap] at u
+  exact Nat.le_trans (A.wrapSize _) (by omega)
+
+end Chart
+#print axioms Chart.finalExact
+end FiniteTypes.Birth

@@ -1,0 +1,33 @@
+-- maxilism | CC BY 4.0
+import FNat
+
+/-! Relativizing numerical quantifiers in hzyhhzy’s calculus. -/
+set_option autoImplicit false
+namespace BBZ.Free
+noncomputable section
+open FiniteTypes FiniteTypes.Lev
+
+variable {k : Lev} {g b : Ctx} {A C : Form g} {Γ Δ : Hyps g}
+
+def rel : {g : Ctx} → Form g → Form g
+  | _, .ar a => .ar a
+  | _, .mem x y => .mem x y
+  | _, .neg A => .neg (rel A)
+  | _, .conj A C => .conj (rel A) (rel C)
+  | _, .ex n A => .ex n (.conj (isN .z) (rel A))
+  | _, .ex (pwr k) A => .ex (pwr k) (rel A)
+
+theorem rel_ren (ρ : Ren g b) (A : Form g) : rel (A.ren ρ) = (rel A).ren ρ := by
+-- @use Meaning 67 69
+  | neg _ ih => simp only [Form.ren,rel,ih]
+  | conj _ _ ia ib => simp only [Form.ren,rel,ia,ib]
+  | ex k _ ih =>
+    cases k with
+    | n => simp only [Form.ren,rel,ih,isN_ren]; rfl
+    | pwr k => simp only [Form.ren,rel,ih]
+
+def tw : Nat → Nat
+  | 0 => 0
+  | s+1 => 2^(tw s)
+end
+end BBZ.Free

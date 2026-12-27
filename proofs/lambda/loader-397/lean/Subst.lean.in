@@ -1,0 +1,128 @@
+-- maxilism | CC BY 4.0 for original contributions
+import Restricted
+
+/- Substitution by reindexing. No comprehension or number induction. -/
+set_option autoImplicit false
+namespace FiniteTypes
+open Lev BBZ.Free
+variable {g h : Ctx} {k i : Lev} {M P d : Nat} {Γ Δ : Hyps h}
+
+structure Agree (Γ : Hyps h) (ρ σ : Ren g h) : Prop where
+  num : ∀ x : VN g, ρ x = σ x
+  set : ∀ {k} (x : V g (pwr k)), ρ x = σ x ∨
+    (same (ρ x) (σ x) ∈ Γ ∧ same (σ x) (ρ x) ∈ Γ)
+
+namespace Agree
+variable {ρ σ : Ren g h}
+
+theorem rev (a : Agree Γ ρ σ) : Agree Γ σ ρ :=
+  ⟨fun x => (a.num x).symm, fun x => (a.set x).imp Eq.symm And.symm⟩
+
+theorem weak (a : Agree Γ ρ σ) (f : ∀ b, b ∈ Γ → b ∈ Δ) : Agree Δ ρ σ :=
+  ⟨a.num, fun x => (a.set x).imp_right (fun p => ⟨f _ p.1, f _ p.2⟩)⟩
+
+theorem under (a : Agree Γ ρ σ) (k : Lev) : Agree (more k Γ) (lift k ρ) (lift k σ) := by
+  constructor
+  · intro x
+    cases x with
+    | z => rfl
+    | s x => exact congrArg V.s (a.num x)
+  · intro i x
+    cases x with
+    | z => exact Or.inl rfl
+    | s x =>
+      rcases a.set x with e|⟨l,r⟩
+      · exact Or.inl (congrArg V.s e)
+      · exact Or.inr ⟨more_mem k l, more_mem k r⟩
+end Agree
+
+namespace RPrv
+theorem flipSame {x y : V h (pwr k)} (e : same x y ∈ Γ) : RPrv M P 9 Γ (same y x) := by
+  apply RPrv.allI
+  apply RPrv.iffI
+  · exact RPrv.setI (S:=.s x) (a:=.mem (.s (.s y)) .z)
+      (.tail _ (more_mem k e)) .z (.hyp (.head _))
+  · exact RPrv.setE (S:=.s x) (a:=.mem (.s (.s y)) .z)
+      (.tail _ (more_mem k e)) .z (.hyp (.head _))
+
+theorem moveElt (ρ σ : Ren g h) (e : Agree Γ ρ σ) (x : V h (pwr i)) (t : V g i)
+    (p : Form.mem x (ρ t) ∈ Γ) : RPrv M P 0 Γ (.mem x (σ t)) := by
+  cases i with
+  | n => rw [← e.num t]; exact .hyp p
+  | pwr i =>
+    rcases e.set t with q|q
+    · rw [← q]; exact .hyp p
+    · exact .extI x q.1 p
+
+theorem transport (a : Form g) (ρ σ : Ren g h) (e : Agree Γ ρ σ)
+    (p : a.ren ρ ∈ Γ) : RPrv M P (2*dep a+4) Γ (a.ren σ) := by
+-- @use Quotient 82 82
+  | ar b =>
+    have eq : (Form.ar b).ren ρ = (Form.ar b).ren σ := by
+      simp only [Form.ren]
+      congr 1
+      funext v
+      exact congrArg b (funext fun i => congrArg v (e.num i))
+    rw [← eq]
+    exact .hyp p
+  | @mem g i x t =>
+    change Form.mem (ρ x) (ρ t) ∈ Γ at p
+    change RPrv M P 4 Γ (.mem (σ x) (σ t))
+    rcases e.set x with q|q
+    · rw [← q]; exact (moveElt ρ σ e _ _ p).mono (by decide)
+    · exact RPrv.setE (S:=ρ x) (a:=.mem (.s (σ x)) .z) q.1 (σ t) (moveElt ρ σ e _ _ p)
+  | neg a ih =>
+    refine RPrv.mono (RPrv.negI (RPrv.negE (.tail _ p)
+      (ih σ ρ (e.rev.weak fun _ i => .tail _ i) (.head _)))) ?_
+    simp only [dep]; omega
+  | conj a b ih jh =>
+    let Γ' := a.ren ρ :: b.ren ρ :: Γ
+    have u : Agree Γ' ρ σ := e.weak fun _ i => .tail _ (.tail _ i)
+    refine RPrv.andE (a:=a.ren ρ) (b:=b.ren ρ) p (d:=2*max (dep a) (dep b)+5) ?_
+    exact .andI ((ih ρ σ u (.head _)).mono (by omega))
+      ((jh ρ σ u (.tail _ (.head _))).mono (by omega))
+  | ex k a ih =>
+    have b := (e.under k).weak (Δ:=a.ren (lift k ρ)::more k Γ) (fun _ i => .tail _ i)
+    exact RPrv.exE (a:=a.ren (lift k ρ)) p (RPrv.exHere (ih _ _ b (.head _)))
+
+end RPrv
+end FiniteTypes
+
+namespace FiniteTypes
+open Lev BBZ.Free
+variable {g h l : Ctx} {k i : Lev} {M P d : Nat} {Γ : Hyps h}
+
+/-- Extend a renaming with a chosen argument. -/
+def put (ρ : Ren g h) (x : V h k) : Ren (k::g) h
+  | _, .z => x
+  | _, .s v => ρ v
+
+def thenR (ρ : Ren g h) (σ : Ren h l) : Ren g l := fun v => σ (ρ v)
+
+theorem Agree.head (ρ : Ren g h) {x y : V h (pwr i)}
+    (xy : same x y ∈ Γ) (yx : same y x ∈ Γ) : Agree Γ (put ρ x) (put ρ y) where
+  num v := by cases v; rfl
+  set v := by cases v with
+    | z => exact Or.inr ⟨xy,yx⟩
+    | s => exact Or.inl rfl
+
+theorem Agree.also {ρ σ : Ren g h} (e : Agree Γ ρ σ) (x : V h k) :
+    Agree Γ (put ρ x) (put σ x) where
+  num v := by cases v with
+    | z => rfl
+    | s v => exact e.num v
+  set v := by cases v with
+    | z => exact Or.inl rfl
+    | s v => exact e.set v
+
+theorem RPrv.swapParameter (a : Form (k::pwr i::g)) (ρ : Ren g h)
+    (x : V h k) (p q : V h (pwr i)) (e : same p q ∈ Γ)
+    (t : a.ren (put (put ρ p) x) ∈ Γ) (l : typeSlot i + 7 ≤ M) :
+    RPrv M P (2*dep a+15) Γ (a.ren (put (put ρ q) x)) := by
+  refine .have' (same q p) (by rw [sz_same]; exact l)
+    ((flipSame e).mono (by omega)) ?_
+  exact (transport a _ _ ((Agree.head ρ (.tail _ e) (.head _)).also x)
+    (.tail _ t)).mono (by omega)
+
+#print axioms RPrv.swapParameter
+end FiniteTypes

@@ -1,0 +1,128 @@
+-- maxilism | CC BY 4.0 for original contributions
+-- Free Return, calculus and proof extraction: hzyhhzy. The d1 rule: maxilism.
+import Driver
+
+/- A numerical arena for the scheduler. Adapted from d1 Frame and KWorld,
+   based on hzyhhzy's Free Return. No position subtable alignment. -/
+set_option autoImplicit false
+namespace BBZ.DOne.Sched
+open Driver (tag birth)
+variable {o : Nat} {A B C : Tab} {f g : Nat → Nat}
+
+def Pos (o : Nat) (T : Tab) (x s : Nat) := ∃ t ∈ T, t.k = s ∧ tag o t = x
+
+def pub (o i : Nat) := birth o (o-2-i)
+
+structure Map (o : Nat) (B A : Tab) (f : Nat → Nat) : Prop where
+  into : ∀ {i s}, Pos o B i s → Pos o A (f i) s
+  inj : ∀ {i j s t}, Pos o B i s → Pos o B j t → f i = f j → i = j
+
+theorem Map.refl (o : Nat) (A : Tab) : Map o A A id :=
+  ⟨fun h => h,fun _ _ eq => eq⟩
+
+theorem Map.comp (hg : Map o B C g) (hf : Map o A B f) : Map o A C (g ∘ f) where
+-- @use Rows 87 87
+  inj hi hj h := hf.inj hi hj (hg.inj (hf.into hi) (hf.into hj) h)
+
+theorem Map.left (o : Nat) (A B : Tab) : Map o A (A ++ B) id where
+  into hi := by
+    obtain ⟨r,b,l,a⟩ := hi; exact ⟨r,List.mem_append_left _ b,l,a⟩
+  inj _ _ eq := eq
+
+structure Arena where
+  o : Nat
+  ok : Nat → Tab → Nat → Prop
+  save : ∀ {h A x}, ok (h+1) A x → 1 ≤ h → ok h (put h A) (2^x)
+  back : ∀ {h k H A P x y f r},
+    ok h A y → ok H P x → x ≤ y → 1 ≤ h → 1 ≤ k →
+    Row.mk k P f ∈ A → Map o P A f → r+2 ≤ o → f (birth o r) = birth o r →
+    ∃ (U : Tab) (u : Nat → Nat), ok k (P++U) y ∧ Map o A (P++U) u ∧
+      (∀ t ∈ A, Row.shift u t ∈ P++U) ∧
+      (∀ ⦃s : Nat⦄, r < s → s < o → u (birth o s) = birth o s) ∧
+      (∀ ⦃j s⦄, Pos o P j s → s < r → u (f j) = j)
+
+structure World (q : Arena) (c : Nat) where
+  h : Nat
+  A : Tab
+  x : Nat
+  ok : q.ok h A x
+  pos : 2 ≤ x
+  live : 1 ≤ h
+  big : 2*c+1 ≤ q.o
+
+variable {q : Arena} {c h p k d l i j a b : Nat} {U : Tab}
+variable {W Y Z : World q c}
+
+-- @use Worlds 93 94
+  map : Map q.o W.A Y.A f
+-- @use Worlds 96 96
+  fixes : ∀ ⦃v : Nat⦄, v < d → f (pub q.o v) = pub q.o v
+
+def Supports (i y : Nat) := ∃ q : Arena, q.o=i ∧ q.ok (i-1) [Row.mk (i-1) [] id] 4 ∧
+  ∀ ⦃h T x⦄, q.ok h T x → x ≤ y
+
+-- @use Worlds 100 100
+  ⟨e.le,e.map,e.copies,fun _ h => e.fixes (Nat.lt_of_lt_of_le h l)⟩
+-- @use Worlds 102 108
+-- @use Worlds 110 114
+  fun _ => ⟨Nat.le_refl _,.refl _ _,fun r hr => by rwa [shift_id],fun _ _ => rfl⟩
+-- @use Worlds 116 118
+theorem Incl.of_add (le : W.x ≤ Y.x) (eq : Y.A = W.A++U) : Incl W Y := by
+  intro d
+  refine ⟨le,?_,?_,fun _ _ => rfl⟩
+  · rw [eq]; exact Map.left _ _ _
+-- @use Worlds 124 125
+
+-- @use Worlds 158 158
+  W.x ≤ Y.x ∧ Row.mk k W.A id ∈ Y.A ∧ 1 ≤ k ∧ Map q.o W.A Y.A id
+
+/-- The only growth step. It saves the table and exponentiates the budget. -/
+theorem World.save (W : World q c) (pos : 2 ≤ W.h) :
+-- @use Worlds 165 165
+      Saved W Y Y.h ∧ 2^W.x ≤ Y.x := by
+  rcases W with ⟨h,A,x,ok,px,live,big⟩
+  obtain ⟨k,rfl⟩ : ∃ k, h = k+1 := ⟨h-1,by dsimp only at pos; omega⟩
+  dsimp only at pos
+  have le : x ≤ 2^x := Nat.le_of_lt Nat.lt_two_pow_self
+  let Y : World q c := ⟨k,put k A,2^x,q.save ok (by omega),
+    Nat.le_trans px le,by omega,big⟩
+  exact ⟨Y,Incl.of_add (U:=[Row.mk k A id]) le rfl,rfl,rfl,
+    ⟨le,by simp [Y,put],show 1 ≤ k by omega,Map.left _ _ _⟩,Nat.le_refl _⟩
+
+theorem World.raise (W : World q c) (pos : 2 ≤ W.h) :
+-- @use Worlds 173 173
+  obtain ⟨Y,a,b,_,_,d⟩ := W.save pos
+  exact ⟨Y,a,b,d⟩
+
+theorem World.descend (W : World q c) (lo : 1 ≤ h) (le : h ≤ W.h) :
+    ∃ Y : World q c, Incl W Y ∧ Y.h = h := by
+-- @use Worlds 149 150
+  | refl => exact ⟨W,.refl _,he⟩
+  | @step k m ih =>
+    have m' : h ≤ k := m
+    obtain ⟨Z,e,d,_⟩ := W.save (by omega)
+    obtain ⟨Y,t,p⟩ := ih Z (by omega)
+    exact ⟨Y,e.trans t,p⟩
+
+theorem World.restore (W Y : World q c) (le : W.x ≤ Y.x) (hk : 1 ≤ k)
+    (row : Row.mk k W.A f ∈ Y.A) (m : Map q.o W.A Y.A f) {r : Nat} (l : r+2 ≤ q.o)
+    (fe : f (birth q.o r) = birth q.o r) :
+    ∃ (Z : World q c) (u : Nat → Nat), Z.h = k ∧ Incl W Z ∧ Ext Y Z (q.o-2-r) u ∧
+      ∀ ⦃j s⦄, Pos q.o W.A j s → s < r → u (f j) = j := by
+  obtain ⟨U,u,ok,m,cp,fix,undo⟩ := q.back Y.ok W.ok le Y.live hk row m l fe
+  exact ⟨⟨k,W.A++U,Y.x,ok,Y.pos,hk,W.big⟩,u,rfl,Incl.of_add (U:=U) le rfl,
+    ⟨Nat.le_refl _,m,cp,fun v hp => fix (s:=q.o-2-v) (by omega) (by omega)⟩,undo⟩
+
+-- @use Worlds 203 204
+      ∀ ⦃j s⦄, Pos q.o W.A j s → s < c → u (f j) = j := by
+-- @use Worlds 208 208
+  have m : Map q.o W.A Y.A id := by
+    -- Supplied by Saved, which must remember positions of the saved source.
+    exact sv.2.2.2
+  have big := W.big
+  obtain ⟨D,u,hh,inc,out,fix⟩ := W.restore Z (Nat.le_trans sv.1 e.le) sv.2.2.1 row
+    (e.map.comp m) (r:=q.o-2-p) (by omega) (e.fixes (Nat.lt_succ_self _))
+  exact ⟨D,u,hh,inc,out.weaken (by omega),fun _ _ j l => fix j (by omega)⟩
+
+#print axioms Saved.recover
+end BBZ.DOne.Sched

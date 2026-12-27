@@ -1,0 +1,303 @@
+-- maxilism | CC BY 4.0 for original contributions
+import Code
+
+/- Restricted measured calculus, adapted from KSize, Kit and Code.
+   Free Return and the original calculus are hzyhhzy's. -/
+set_option autoImplicit false
+namespace FiniteTypes
+open Lev BBZ.Free
+variable {g h : Ctx} {k : Lev} {K d : Nat}
+
+/-- The body is a weakening/reindexing of a formula whose free parameters
+    have slots at most b. This also permits an unused high context variable. -/
+def Low (b : Nat) (a : Form (k::g)) : Prop :=
+  ∃ (h : Ctx) (c : Form (k::h)) (ρ : Ren h g), high h ≤ b ∧ c.ren (lift k ρ) = a
+
+theorem Low.here (a : Form (k::g)) {b} (e : high g ≤ b) : Low b a :=
+  ⟨g, a, fun v => v, e, Form.ident _ _ (by intro j v; cases v <;> rfl)⟩
+
+
+/-- hzyhhzy's extensional calculus with a height h, a width K and a bound P on
+    the depth of numerical bounds. All premises have the same height, so h is at
+    most the number of rules. Width: ranks are ranks after saturation (`tr`). -/
+inductive RTree (K P : Nat) : Nat → {g : Ctx} → Hyps g → Prop where
+  | clash {g : Ctx} {Γ : Hyps g} (a : Form g) : a ∈ Γ → a.neg ∈ Γ → RTree K P 0 Γ
+-- @use Extensional 23 24
+        (∀ a, (Form.ar a).neg ∈ Γ → ¬ a v) → False) → RTree K P 0 Γ
+  | ext {g : Ctx} {k : Lev} {Γ : Hyps g} (x y : V g (pwr k)) (u : V g (pwr (pwr k))) : 4*high g < K →
+      same x y ∈ Γ → Form.mem u x ∈ Γ → (Form.mem u y).neg ∈ Γ → RTree K P 0 Γ
+  | thin {g : Ctx} {Γ Δ : Hyps g} {d d' : Nat} : d ≤ d' → (∀ a, a ∈ Δ → a ∈ Γ) → RTree K P d Δ → RTree K P d' Γ
+  | cut {g : Ctx} {Γ : Hyps g} {d : Nat} (a : Form g) : Fit K (tr a) →
+      RTree K P d (a::Γ) → RTree K P d (a.neg::Γ) → RTree K P (d+1) Γ
+  | dn {g : Ctx} {Γ : Hyps g} {d : Nat} {a : Form g} : Fit K (tr a) → a.neg.neg ∈ Γ →
+      RTree K P d (a::Γ) → RTree K P (d+1) Γ
+  | pair {g : Ctx} {Γ : Hyps g} {d : Nat} {a b : Form g} :
+      a.conj b ∈ Γ → RTree K P d (a::b::Γ) → RTree K P (d+1) Γ
+  | branch {g : Ctx} {Γ : Hyps g} {d : Nat} {a b : Form g} : Fit K (tr a) → Fit K (tr b) →
+      (a.conj b).neg ∈ Γ → RTree K P d (a.neg::Γ) → RTree K P d (b.neg::Γ) → RTree K P (d+1) Γ
+  | fresh {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} {a : Form (k::g)} :
+      Form.ex k a ∈ Γ → RTree K P d (a::more k Γ) → RTree K P (d+1) Γ
+  | useAt {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} {a : Form (k::g)} (x : V g k) : Fit K (tr (a.atV x)) →
+      (Form.ex k a).neg ∈ Γ → RTree K P d ((a.atV x).neg::Γ) → RTree K P (d+1) Γ
+  | nonempty {g : Ctx} {Γ : Hyps g} {d : Nat} (k : Lev) : RTree K P d (more k Γ) → RTree K P (d+1) Γ
+  | number {g : Ctx} {Γ : Hyps g} {d : Nat} (b : Cap g) (a : Numeric (n::g)) : depth b ≤ P →
+      Total b a → RTree K P d (Form.ar a::more n Γ) → RTree K P (d+1) Γ
+  | replace {g : Ctx} {Γ : Hyps g} {d : Nat} (a : Form (n::g)) (x y : VN g) :
+      eqF x y ∈ Γ → a.atV x ∈ Γ → RTree K P d (a.atV y::Γ) → RTree K P (d+1) Γ
+  | zero {g : Ctx} {Γ : Hyps g} {d : Nat} : RTree K P d (zeroF .z::more n Γ) → RTree K P (d+1) Γ
+  | succ {g : Ctx} {Γ : Hyps g} {d : Nat} (x : VN g) :
+      RTree K P d (succF (.s x) .z::more n Γ) → RTree K P (d+1) Γ
+  | pred {g : Ctx} {Γ : Hyps g} {d : Nat} (x : VN g) :
+      RTree K P d (predF x::more n Γ) → RTree K P (d+1) Γ
+  | induction {g : Ctx} {Γ : Hyps g} {d : Nat} (a : Form (n::g)) (x : VN g) : Low 3 a → Fit K (tr a) →
+      (a.atV x).neg ∈ Γ → RTree K P d (zeroF .z::a.neg::more n Γ) →
+      RTree K P d (succF (.s .z) .z::a.up n::(a.ren (keepArg n n)).neg::more n (more n Γ)) →
+      RTree K P (d+1) Γ
+  | collect {g : Ctx} {k : Lev} {Γ : Hyps g} {d : Nat} (a : Form (k::g)) : Low (typeSlot k) a → rank (tr a)+4 < K →
+      4*slots a < K → 4*high (pwr k::g) < K → 2*dep a ≤ K →
+      RTree K P d (setDef a::more (pwr k) Γ) → RTree K P (d+1) Γ
+theorem RTree.wider {K K' P P' : Nat} {Γ : Hyps g} (p : RTree K P d Γ) (l : K ≤ K') (l' : P ≤ P') :
+    RTree K' P' d Γ := by
+  induction p with
+  | clash a i j => exact .clash a i j
+  | arithmetic h => exact .arithmetic h
+  | ext x y u f h p q => exact .ext x y u (Nat.lt_of_lt_of_le f l) h p q
+  | thin e s _ u => exact .thin e s u
+  | cut a f _ _ u v => exact .cut a (f.up l) u v
+  | dn f i _ u => exact .dn (f.up l) i u
+  | pair i _ u => exact .pair i u
+  | branch f f' i _ _ u v => exact .branch (f.up l) (f'.up l) i u v
+  | fresh i _ u => exact .fresh i u
+  | useAt x f i _ u => exact .useAt x (f.up l) i u
+  | nonempty k _ u => exact .nonempty k u
+  | number b a f t _ u => exact .number b a (Nat.le_trans f l') t u
+  | replace a x y i j _ u => exact .replace a x y i j u
+  | zero _ u => exact .zero u
+  | succ x _ u => exact .succ x u
+  | pred x _ u => exact .pred x u
+  | induction a x lo f i _ _ u v => exact .induction a x lo (f.up l) i u v
+  | collect a lo f f1 f2 f3 _ u =>
+    exact .collect a lo (Nat.lt_of_lt_of_le f l) (Nat.lt_of_lt_of_le f1 l) (Nat.lt_of_lt_of_le f2 l) (Nat.le_trans f3 l) u
+theorem RTree.taller {P d' : Nat} {Γ : Hyps g} (p : RTree K P d Γ) (l : d ≤ d') : RTree K P d' Γ :=
+  p.thin l (fun _ h => h)
+
+variable {P M d' : Nat} {Γ Δ : Hyps g}
+
+def RPrv (M P d : Nat) {g : Ctx} (Γ : Hyps g) (a : Form g) : Prop :=
+  Small M Γ → sz a ≤ M → RTree (wid M) P d (a.neg::Γ)
+
+namespace RPrv
+variable {a b c : Form g}
+
+theorem mono (p : RPrv M P d Γ a) (l : d ≤ d') : RPrv M P d' Γ a :=
+  fun s z => (p s z).taller l
+theorem thin (p : RPrv M P d Δ a) (i : ∀ b, b ∈ Δ → b ∈ Γ) : RPrv M P d Γ a :=
+  fun s z => (p (s.sub i) z).thin (Nat.le_refl _) (by
+    intro b h; rcases List.mem_cons.mp h with rfl|h
+    · exact .head _
+    · exact .tail _ (i b h))
+theorem wider {M P' : Nat} (p : RPrv M P d Γ a) (l : P ≤ P') : RPrv M P' d Γ a :=
+  fun s z => (p s z).wider (Nat.le_refl _) l
+/-- Swap the context for one that contains it. -/
+private theorem th {K : Nat} {Γ Δ : Hyps g} (p : RTree K P d Δ) (i : ∀ a, a ∈ Δ → a ∈ Γ) : RTree K P d Γ :=
+  p.thin (Nat.le_refl _) i
+private theorem zeroTree {K : Nat} {Γ : Hyps g} (p : RTree K P 0 Γ) : RTree K P d Γ := p.taller (Nat.zero_le _)
+
+/-! ### Structural and propositional rules -/
+theorem hyp (i : a ∈ Γ) : RPrv M P d Γ a :=
+  fun _ _ => zeroTree (.clash a (.tail _ i) (.head _))
+/-- New formula: its size must be below M. -/
+theorem have' (c : Form g) (l : sz c ≤ M) (p : RPrv M P d Γ c) (q : RPrv M P d (c::Γ) a) : RPrv M P (d+1) Γ a := by
+  intro s z
+  refine .cut c (s.fit l) (th (q (s.cons l) z) ?_) (th (p s l) ?_)
+  · intro b h; simp only [List.mem_cons] at *; grind only
+  · intro b h; simp only [List.mem_cons] at *; grind only
+/-- Classical reasoning costs nothing. -/
+theorem contra (p : RPrv M P d (a.neg::Γ) a) (l : sz a + 1 ≤ M) : RPrv M P d Γ a := by
+  intro s z
+  exact th (p (s.cons (by simpa only [sz] using l)) z) (by intro b h; simp only [List.mem_cons] at *; grind only)
+theorem negE (i : a.neg ∈ Γ) (p : RPrv M P d Γ a) : RPrv M P d Γ c := by
+  intro s z
+  have l := s.all _ i; simp only [sz] at l
+  exact th (p s (by omega)) (by intro b h; simp only [List.mem_cons] at *; grind only)
+theorem negI (p : RPrv M P d (a::Γ) a.neg) : RPrv M P (d+1) Γ a.neg := by
+  intro s z
+  have l : sz a ≤ M := by simp only [sz] at z; omega
+  exact .dn (a:=a) (s.fit l) (.head _) (th (p (s.cons l) z) (by intro b h; simp only [List.mem_cons] at *; grind only))
+theorem andI (p : RPrv M P d Γ a) (q : RPrv M P d Γ b) : RPrv M P (d+1) Γ (a.conj b) := by
+  intro s z
+  simp only [sz] at z
+  exact .branch (a:=a) (b:=b) (s.fit (by omega)) (s.fit (by omega)) (.head _)
+    (th (p s (by omega)) (by intro b h; simp only [List.mem_cons] at *; grind only))
+    (th (q s (by omega)) (by intro b h; simp only [List.mem_cons] at *; grind only))
+theorem andE (i : a.conj b ∈ Γ) (p : RPrv M P d (a::b::Γ) c) : RPrv M P (d+1) Γ c := by
+  intro s z
+  have l := s.all _ i; simp only [sz] at l
+  exact .pair (a:=a) (b:=b) (.tail _ i) (th (p ((s.cons (by omega)).cons (by omega)) z)
+    (by intro b h; simp only [List.mem_cons] at *; grind only))
+theorem impI (p : RPrv M P d (a::Γ) b) : RPrv M P (d+2) Γ (a.imp b) := by
+  intro s z
+  rw [sz_imp] at z
+  refine .dn (a:=a.conj b.neg) (s.fit (by simp only [sz]; omega)) (.head _) (.pair (a:=a) (b:=b.neg) (.head _) ?_)
+  exact th (p (s.cons (by omega)) (by omega)) (by intro b h; simp only [List.mem_cons] at *; grind only)
+/-- Backward use of an implication in the context. -/
+theorem mp (i : a.imp b ∈ Γ) (p : RPrv M P d Γ a) : RPrv M P (d+1) Γ b := by
+  intro s z
+  have l := s.all _ i; rw [sz_imp] at l
+  refine .branch (a:=a) (b:=b.neg) (s.fit (by omega)) (s.fit (by simp only [sz]; omega)) (.tail _ i)
+    (th (p s (by omega)) (by intro b h; simp only [List.mem_cons] at *; grind only)) ?_
+  exact zeroTree (.clash b.neg (.tail _ (.head _)) (.head _))
+/-- Forward use of an implication in the context. -/
+theorem impE (i : a.imp b ∈ Γ) (p : RPrv M P d Γ a) (q : RPrv M P d (b::Γ) c) : RPrv M P (d+2) Γ c := by
+  intro s z
+  have l := s.all _ i; rw [sz_imp] at l
+  refine .branch (d:=d+1) (a:=a) (b:=b.neg) (s.fit (by omega)) (s.fit (by simp only [sz]; omega)) (.tail _ i)
+    (((p s (by omega)).thin (Nat.le_succ d) (by intro b h; simp only [List.mem_cons] at *; grind only))) ?_
+  exact .dn (a:=b) (s.fit (by omega)) (.head _) (th (q (s.cons (by omega)) z)
+    (by intro b h; simp only [List.mem_cons] at *; grind only))
+theorem iffI (p : RPrv M P d (a::Γ) b) (q : RPrv M P d (b::Γ) a) : RPrv M P (d+3) Γ (a.iffF b) :=
+  (p.impI).andI q.impI
+theorem iff1 (i : a.iffF b ∈ Γ) (p : RPrv M P d Γ a) : RPrv M P (d+2) Γ b :=
+  .andE (a:=a.imp b) (b:=b.imp a) i (.mp (.head _) (p.thin fun _ h => .tail _ (.tail _ h)))
+theorem iff2 (i : a.iffF b ∈ Γ) (p : RPrv M P d Γ b) : RPrv M P (d+2) Γ a :=
+  .andE (a:=a.imp b) (b:=b.imp a) i (.mp (.tail _ (.head _)) (p.thin fun _ h => .tail _ (.tail _ h)))
+theorem orL (p : RPrv M P d Γ a) : RPrv M P (d+2) Γ (a.or b) := by
+  intro s z
+  rw [sz_or] at z
+  refine .dn (a:=a.neg.conj b.neg) (s.fit (by simp only [sz]; omega)) (.head _) (.pair (a:=a.neg) (b:=b.neg) (.head _) ?_)
+  exact th (p s (by omega)) (by intro b h; simp only [List.mem_cons] at *; grind only)
+theorem orR (p : RPrv M P d Γ b) : RPrv M P (d+2) Γ (a.or b) := by
+  intro s z
+  rw [sz_or] at z
+  refine .dn (a:=a.neg.conj b.neg) (s.fit (by simp only [sz]; omega)) (.head _) (.pair (a:=a.neg) (b:=b.neg) (.head _) ?_)
+  exact th (p s (by omega)) (by intro b h; simp only [List.mem_cons] at *; grind only)
+theorem orE (i : a.or b ∈ Γ) (p : RPrv M P d (a::Γ) c) (q : RPrv M P d (b::Γ) c) : RPrv M P (d+2) Γ c := by
+  intro s z
+  have l := s.all _ i; rw [sz_or] at l
+  refine .branch (d:=d+1) (a:=a.neg) (b:=b.neg) (s.fit (by simp only [sz]; omega)) (s.fit (by simp only [sz]; omega)) (.tail _ i)
+    (.dn (a:=a) (s.fit (by omega)) (.head _) (th (p (s.cons (by omega)) z) ?_))
+    (.dn (a:=b) (s.fit (by omega)) (.head _) (th (q (s.cons (by omega)) z) ?_))
+  · intro b h; simp only [List.mem_cons] at *; grind only
+  · intro b h; simp only [List.mem_cons] at *; grind only
+
+/-! ### Quantifiers -/
+theorem allI {a : Form (k::g)} (p : RPrv M P d (more k Γ) a) : RPrv M P (d+2) Γ (.all k a) := by
+  intro s z
+  rw [sz_all] at z
+  refine .dn (a:=.ex k a.neg) (s.fit (by simp only [sz]; omega)) (.head _) (.fresh (a:=a.neg) (.head _) ?_)
+  exact th (p (s.up (by omega)) (by omega))
+    (by intro b h; simp only [more,List.map_cons,List.mem_cons] at *; grind only)
+theorem all {a : Form (k::g)} (i : Form.all k a ∈ Γ) (x : V g k) : RPrv M P (d+1) Γ (a.atV x) := by
+  intro s z
+  refine .useAt (a:=a.neg) x (s.fit (a:=a.neg.atV x) ?_) (.tail _ i) ?_
+  · have l := s.all _ i; rw [sz_all] at l; simp only [sz_atV,sz]; omega
+  · exact zeroTree (.clash (a.atV x).neg (.tail _ (.head _)) (.head _))
+theorem allE {a : Form (k::g)} (i : Form.all k a ∈ Γ) (x : V g k) (p : RPrv M P d (a.atV x::Γ) c) : RPrv M P (d+2) Γ c := by
+  intro s z
+  have l := s.all _ i; rw [sz_all] at l
+  refine .useAt (a:=a.neg) x (s.fit (a:=a.neg.atV x) (by simp only [sz_atV,sz]; omega)) (.tail _ i) ?_
+  refine .dn (a:=a.atV x) (s.fit (by rw [sz_atV]; omega)) (.head _) (th (p (s.cons (by rw [sz_atV]; omega)) z) ?_)
+  intro b h; simp only [List.mem_cons] at *; grind only
+theorem exI {a : Form (k::g)} (x : V g k) (p : RPrv M P d Γ (a.atV x)) : RPrv M P (d+1) Γ (.ex k a) := by
+  intro s z
+  have l : sz a ≤ M := by simp only [sz] at z; omega
+  refine .useAt (a:=a) x (s.fit (by rw [sz_atV]; omega)) (.head _) (th (p s (by rw [sz_atV]; omega)) ?_)
+  intro b h; simp only [List.mem_cons] at *; grind only
+theorem exE {a : Form (k::g)} (i : Form.ex k a ∈ Γ) (p : RPrv M P d (a::more k Γ) (c.up k)) : RPrv M P (d+1) Γ c := by
+  intro s z
+  have l := s.all _ i; simp only [sz] at l
+  refine .fresh (a:=a) (.tail _ i) (th (p ((s.up (by omega)).cons (by omega)) (by rw [sz_up]; exact z)) ?_)
+  intro b h; change b ∈ a::(c.up k).neg::more k Γ; simp only [List.mem_cons] at *; grind only
+/-- Comprehension. -/
+theorem collectI (a : Form (k::g)) (lo : Low (typeSlot k) a) (l : max (typeSlot k) (sz a) + 7 ≤ M)
+    (p : RPrv M P d (setDef a::more (pwr k) Γ) (c.up (pwr k))) : RPrv M P (d+1) Γ c := by
+  intro s z
+  have r := rank_sz a; have e := dep_sz a; have f := slots_sz a; have t := s.ctx
+  have sl : typeSlot (pwr k) ≤ M := by simp only [typeSlot]; omega
+  refine .collect a lo (by unfold wid; omega) (by unfold wid; omega) ?_ (by unfold wid; omega) ?_
+  · simp only [high]; unfold wid; omega
+  · refine th (p ((s.up sl).cons (by rw [sz_setDef]; exact l)) (by rw [sz_up]; exact z)) ?_
+    intro b h; change b ∈ setDef a::(c.up (pwr k)).neg::more (pwr k) Γ; simp only [List.mem_cons] at *; grind only
+
+/-! ### Equality -/
+theorem extI {x y : V g (pwr k)} (u : V g (pwr (pwr k))) (i : same x y ∈ Γ) (j : Form.mem u x ∈ Γ) :
+    RPrv M P d Γ (.mem u y) := by
+  intro s _
+  exact zeroTree (.ext x y u (by have := s.ctx; unfold wid; omega) (.tail _ i) (.tail _ j) (.head _))
+theorem replace (a : Form (n::g)) (x y : VN g) (i : eqF x y ∈ Γ) (j : a.atV x ∈ Γ) :
+    RPrv M P (d+1) Γ (a.atV y) := by
+  intro _ _
+  exact .replace a x y (.tail _ i) (.tail _ j) (zeroTree (.clash (a.atV y) (.head _) (.tail _ (.head _))))
+
+/-! ### Numbers -/
+/-- Every true numerical clause may be used. -/
+theorem arith {b : Numeric g} (u : ∀ v : VN g → Nat, (∀ a, Form.ar a ∈ Γ → a v) → b v) : RPrv M P d Γ (.ar b) := by
+  intro _ _
+  refine zeroTree (.arithmetic fun v h n => n b (.head _) (u v fun a i => h a (.tail _ i)))
+theorem arithF (u : ∀ v : VN g → Nat, (∀ a, Form.ar a ∈ Γ → a v) → False) : RPrv M P d Γ c := by
+  intro _ _
+  exact zeroTree (.arithmetic fun v h _ => u v fun a i => h a (.tail _ i))
+/-- A new number below a cap. -/
+theorem number (r : Cap g) (a : Numeric (n::g)) (e : depth r ≤ P) (t : Total r a)
+    (p : RPrv M P d (.ar a::more n Γ) (c.up n)) : RPrv M P (d+1) Γ c := by
+  intro s z
+  refine .number r a e t (th (p ((s.up (k:=n) s.three).cons (Nat.zero_le _)) (by rw [sz_up]; exact z)) ?_)
+  intro b h; change b ∈ .ar a::(c.up n).neg::more n Γ; simp only [List.mem_cons] at *; grind only
+/-- Every level has an object. -/
+theorem some (k : Lev) (l : typeSlot k ≤ M) (p : RPrv M P d (more k Γ) (c.up k)) : RPrv M P (d+1) Γ c := by
+  intro s z
+  refine .nonempty k (th (p (s.up l) (by rw [sz_up]; exact z)) ?_)
+  intro b h; change b ∈ (c.up k).neg::more k Γ; simp only [List.mem_cons] at *; grind only
+/-- Numerical induction. -/
+theorem induct (a : Form (n::g)) (x : VN g) (lo : Low 3 a) (l : sz a + 1 ≤ M)
+    (p : RPrv M P d (zeroF .z::more n Γ) a)
+    (q : RPrv M P d (succF (.s .z) .z::a.up n::more n (more n Γ)) (a.ren (keepArg n n))) :
+    RPrv M P (d+1) Γ (a.atV x) := by
+  intro s z
+  have z1 := s.up (k:=n) s.three
+  refine .induction a x lo (z1.fit (by omega)) (.head _) (th (p (z1.cons (Nat.zero_le _)) (by omega)) ?_)
+    (th (q (((z1.up (k:=n) s.three).cons (by rw [sz_up]; omega)).cons (Nat.zero_le _)) (by rw [sz_ren]; omega)) ?_)
+  · intro b h; simp only [more,List.map_cons,List.mem_cons] at *; grind only
+  · intro b h; simp only [more,List.map_cons,List.mem_cons] at *; grind only
+end RPrv
+end FiniteTypes
+
+namespace FiniteTypes
+open Lev BBZ.Free
+variable {g : Ctx} {k : Lev} {K d M P : Nat} {Γ : Hyps g}
+
+/-- Dropping the two support checks yields a tree of the original height. -/
+theorem RTree.forget (p : RTree K P d Γ) : Tree K P d Γ := by
+  induction p with
+  | clash a i j => exact .clash a i j
+  | arithmetic h => exact .arithmetic h
+  | ext x y u f h p q => exact .ext x y u f h p q
+  | thin e s _ u => exact .thin e s u
+  | cut a f _ _ u v => exact .cut a f u v
+  | dn f i _ u => exact .dn f i u
+  | pair i _ u => exact .pair i u
+  | branch f f' i _ _ u v => exact .branch f f' i u v
+  | fresh i _ u => exact .fresh i u
+  | useAt x f i _ u => exact .useAt x f i u
+  | nonempty k _ u => exact .nonempty k u
+  | number b a f t _ u => exact .number b a f t u
+  | replace a x y i j _ u => exact .replace a x y i j u
+  | zero _ u => exact .zero u
+  | succ x _ u => exact .succ x u
+  | pred x _ u => exact .pred x u
+  | induction a x _ f i _ _ u v => exact .induction a x f i u v
+  | collect a _ f f1 f2 f3 _ u => exact .collect a f f1 f2 f3 u
+
+namespace RPrv
+variable {a b : Form g}
+theorem setE {S : V g (pwr k)} {a : Form (k::g)} (i : IsSet S a ∈ Γ) (x : V g k)
+    (p : RPrv M P d Γ (.mem S x)) : RPrv M P (d+4) Γ (a.atV x) :=
+  .allE i x (.iff1 (a:=.mem S x) (b:=a.atV x) (.head _) (p.thin fun _ h => .tail _ h))
+theorem setI {S : V g (pwr k)} {a : Form (k::g)} (i : IsSet S a ∈ Γ) (x : V g k)
+    (p : RPrv M P d Γ (a.atV x)) : RPrv M P (d+4) Γ (.mem S x) :=
+  .allE i x (.iff2 (a:=.mem S x) (b:=a.atV x) (.head _) (p.thin fun _ h => .tail _ h))
+/-- The newest variable is a witness for an older existential statement. -/
+theorem exHere {Γ : Hyps (k::g)} {b : Form (k::g)} (p : RPrv M P d Γ b) : RPrv M P (d+1) Γ ((Form.ex k b).up k) :=
+  .exI .z (cast (congrArg (RPrv M P d Γ) (again b).symm) p)
+end RPrv
+end FiniteTypes

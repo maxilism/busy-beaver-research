@@ -1,0 +1,136 @@
+-- maxilism | CC BY 4.0 for original contributions
+import HighData
+
+/- Relativize only positive sorts. In particular the closed numerical
+   goal, every numerical rule and every use of an actual number are
+   unchanged. Adapted from the measured calculus of hzyhhzy. -/
+set_option autoImplicit false
+namespace FiniteTypes.Guard
+open Lev BBZ.Free Ordered.High
+variable {g h : Ctx} {i k : Lev} {M K P d : Nat} {Γ Δ : Hyps g}
+
+abbrev Domain := (i : Lev) → Form [pwr i]
+
+def carrier (A : Domain) : (k : Lev) → Form [k]
+  | n => .ar fun _ => True
+  | pwr i => A i
+
+def ok (A : Domain) (x : V g (pwr i)) := allowed (A i) x
+
+def wrap (A : Domain) : (k : Lev) → Form (k::g) → Form (k::g)
+  | n, a => a
+  | pwr _, a => (ok A .z).conj a
+
+def rel (A : Domain) : {g : Ctx} → Form g → Form g
+  | _, .ar p => .ar p
+  | _, .mem u x => .mem u x
+  | _, .neg a => (rel A a).neg
+  | _, .conj a b => (rel A a).conj (rel A b)
+  | _, .ex k a => .ex k (wrap A k (rel A a))
+
+def Covers (A : Domain) (Δ : Hyps g) := ∀ {i : Lev} (x : V g (pwr i)), ok A x ∈ Δ
+
+def env (A : Domain) : (g : Ctx) → Hyps g
+  | [] => []
+  | n::g => more n (env A g)
+  | pwr i::g => ok A .z :: more (pwr i) (env A g)
+
+structure Template (K H : Nat) where
+  ctx : Ctx
+  el : Lev
+  body : Form (el::ctx)
+  length : ctx.length ≤ H
+  room : high (pwr el::ctx) ≤ K
+  size : sz body ≤ 2*K
+
+def Template.goal {H : Nat} (t : Template K H) (A : Domain) := rel A (.ex (pwr t.el) (setDef t.body))
+
+/-- For inhabited domains closed downwards, the only further premises
+    will be specific comprehension instances listed by the proof. -/
+structure Frame (A : Domain) (K M P d : Nat) : Prop where
+  size : ∀ i, sz (A i)+8*K+180 ≤ M
+  witness : ∀ {g : Ctx} (i : Lev), typeSlot (pwr i) < K →
+    RPrv M P d (g:=g) [] (.ex (pwr i) (ok A .z))
+  down : ∀ {g : Ctx} {k : Lev} (x : V g (pwr k)) (y : V g k), typeSlot (pwr k) < K →
+    RPrv M P d [.mem x y,ok A x] (allowed (carrier A k) y)
+
+def Solves {H : Nat} (A : Domain) (M P d : Nat) (t : Template K H) :=
+  RPrv M P d (env A t.ctx) (t.goal A)
+
+variable (A : Domain)
+
+theorem okRen (x : V g (pwr i)) (σ : Ren g h) : (ok A x).ren σ = ok A (σ x) := allowedRen _ _ _
+
+theorem wrapRen (a : Form (k::g)) (σ : Ren g h) :
+    (wrap A k a).ren (lift k σ) = wrap A k (a.ren (lift k σ)) := by
+  cases k with
+  | n => rfl
+  | pwr i => simp only [wrap,Form.ren,okRen]; rfl
+
+theorem relRen (a : Form g) (σ : Ren g h) : (rel A a).ren σ = rel A (a.ren σ) := by
+-- @use Quotient 82 82
+  | ar | mem => rfl
+  | neg a ih => simp only [rel,Form.ren,ih]
+  | conj a b p q => simp only [rel,Form.ren,p,q]
+  | ex k a ih => simp only [rel,Form.ren,wrapRen,ih]
+
+theorem relUp (a : Form g) (k : Lev) : (rel A a).up k = rel A (a.up k) := relRen _ _ _
+
+theorem relAt (a : Form (k::g)) (x : V g k) : (rel A a).atV x = rel A (a.atV x) := relRen _ _ _
+
+theorem okSize (x : V g (pwr i)) : sz (ok A x) = sz (A i) := sz_ren _ _
+
+theorem rankRel (z : ∀ i, sz (A i) ≤ M) (a : Form g) : rank (tr (rel A a)) ≤ rank (tr a)+4*M := by
+  induction a with
+  | ar | mem => simp only [rel]; omega
+  | neg _ p | conj _ _ p q => simp only [rel,tr,rank]; omega
+  | @ex g k a ih =>
+    cases k with
+    | n => exact ih
+    | pwr i =>
+      have e := rank_sz (ok A (.z : V (pwr i::g) (pwr i)))
+      rw [okSize] at e
+      have := z i
+      simp only [rel,tr,rank,wrap]; omega
+
+theorem sizeRel (z : ∀ i, sz (A i) ≤ M) (a : Form g) : sz (rel A a) ≤ 2*sz a+M := by
+  induction a with
+  | ar | mem => simp only [rel]; omega
+  | neg _ p | conj _ _ p q => simp only [rel,sz]; omega
+  | @ex g k a ih =>
+    cases k with
+    | n => simp only [rel,wrap,sz]; omega
+    | pwr i => have := z i; simp only [rel,wrap,sz,okSize]; omega
+
+theorem envCovers (g : Ctx) : Covers A (env A g) := by
+  induction g with
+  | nil => intro i x; nomatch x
+  | cons k g ih =>
+    intro i x
+    cases x with
+    | z => exact .head _
+    | s x =>
+      have p := more_mem k (ih x)
+      rw [Form.up,okRen] at p
+      cases k with
+      | n => exact p
+      | pwr => exact .tail _ p
+
+theorem envItem {a : Form g} (h : a ∈ env A g) : ∃ i, ∃ x : V g (pwr i), a = ok A x := by
+  induction g with
+  | nil => cases h
+  | cons k g ih =>
+    have r : ∀ a ∈ more k (env A g), ∃ i, ∃ x : V (k::g) (pwr i), a = ok A x := by
+      intro a e
+      obtain ⟨b,f,rfl⟩ := List.mem_map.mp e
+      obtain ⟨i,x,rfl⟩ := ih f
+      exact ⟨i,.s x,okRen A x (wk k)⟩
+    cases k with
+    | n => exact r a h
+    | pwr i =>
+      rcases List.mem_cons.mp h with e|e
+      · exact ⟨i,.z,e⟩
+      · exact r a e
+
+#print axioms rankRel
+end FiniteTypes.Guard

@@ -1,0 +1,72 @@
+-- maxilism | CC BY 4.0 for original contributions
+-- Free Return, calculus and proof extraction: hzyhhzy. The d1 rule: maxilism.
+import Ext397
+/- The label comes from the actor's third field. -/
+set_option autoImplicit false
+namespace BBZ.DOne.T397
+open BBZ.Head Driver Rev
+open BBZ.Code (Lab ladder lab_up lab_more ge_ok lt_rem)
+noncomputable section
+variable {o n m y : Nat} {t : Row} {T : Tab} {c : Cl}
+
+/-- The rejected pair returns the *entry* numeral, acting on the current
+    accumulator. This implements m ↦ m^n. -/
+theorem raise (h : Real c (Num n)) (m : Nat) : Real c (Num m ⇾ Num (m^n)) := by
+  rintro s d ⟨q,u,rfl,hq,P,b⟩
+  let Q := fun i => advance P (m^i)
+  have z : Real q (Step Q) := by
+    apply universal; intro i
+    simp only [Q,Nat.pow_succ]; exact stride _ hq _ _
+-- @use Church 46 46
+  have a := numeral h Q
+  rw [eq] at a
+  obtain ⟨f,v,rfl,hf,j⟩ := b
+  exact a ⟨q,_,rfl,z,f,_,rfl,hf,0,by simpa using j⟩
+
+def PairOK (o : Nat) (T : Tab) (n : Nat) (t : Row) (m y : Nat) := ∀ e,
+  Has e 0 (Cont o t.k (Table o t.src)) → Has e 1 (FnL t.f) →
+  Has e 2 (Num n) → Has e 3 (Table o T) →
+  Has e pair (Lab (birth o (lev o t.k)) ⇾ Num m ⇾ Num y)
+
+/-- Since the 2i tower now stands on the left, equality also rejects. -/
+theorem reject_ok (h : 2 * birth o (lev o t.k) ≤ t.f (birth o (lev o t.k))) (m : Nat) :
+    PairOK o T n t m (m^n) := by
+  intro e _ hf hn _
+  apply lam; intro i hi
+  have I := hi.here e
+  have H : Has (i::e) (E.lam 4) (anyC ⇾ Num n) :=
+    lam fun _ _ => (hn.there _).there _
+  have l : birth o (lev o t.k) + birth o (lev o t.k) ≤ t.f (birth o (lev o t.k)) := by omega
+  apply raise
+  refine ge_ok l (lab_more I (lab_up I H)) ?_
+  exact lab_up (ap ((hf.there _).special _) I) (trivialC _)
+
+theorem invoke_ok (ho : 2 ≤ o) (h : t.f (birth o (lev o t.k)) = birth o (lev o t.k))
+    (v : Val o t.k (ret o n T t) m y) : PairOK o T n t m y := by
+  intro e hk hf hn hw
+  apply lam; intro i hi
+  have I := hi.here e
+  have H : Has (i::e) (E.lam 4) (anyC ⇾ Num n) :=
+    lam fun _ _ => (hn.there _).there _
+  have pos : 0 < birth o (lev o t.k) := Nat.pow_pos (by omega)
+  have B : Has (i::e) back (ladder (anyC ⇾ Num n) (birth o (lev o t.k)-1) ⇾ Num m ⇾ Num y) := by
+    apply lam; intro p hp
+    have K := activate (U:=T.map (Row.shift (rename o n (sh o t) (birth o (lev o t.k))))) (T:=t.src)
+      v ((hk.there i).there p)
+    refine ap K ?_
+    apply lam; intro w hw'
+    exact copy_ok ho (((hw.there _).there _).there _) (((hf.there _).there _).there _)
+      (hw'.here _) ((I.there _).there _) ((hp.here _).there _) pos
+  -- A successful comparison leaves (i+i)−i−1 = i−1 boxes over Z.
+  have r := lab_up (ap ((hf.there _).special _) I) B
+  rw [h] at r
+  have l := lab_more I (lab_up I H)
+  have lt : birth o (lev o t.k) < birth o (lev o t.k) + birth o (lev o t.k) := by omega
+  refine lt_rem lt l ?_
+  rw [Nat.add_sub_cancel]
+  exact r
+
+#print axioms reject_ok
+#print axioms invoke_ok
+end
+end BBZ.DOne.T397

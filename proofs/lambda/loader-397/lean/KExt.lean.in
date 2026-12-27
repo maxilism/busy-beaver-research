@@ -1,0 +1,44 @@
+-- maxilism | CC BY 4.0
+import KRel
+import Extensional
+
+/-! Ranks for hzyhhzy’s elimination of extensionality. -/
+set_option autoImplicit false
+namespace FiniteTypes
+open Lev BBZ.Free
+
+/-- Rank of saturated membership when the elements have level k. -/
+def rkb : Lev → Nat
+  | n => 0
+  | pwr k => rkb k + 4
+theorem rkb_slot (k : Lev) : rkb k + 12 = 4 * typeSlot k := by
+  induction k with
+  | n => rfl
+  | pwr k ih => simp only [rkb,typeSlot]; omega
+
+variable {g h l : Ctx} {i k κ : Lev} {K w c : Nat}
+
+theorem rank_belongs (u : V g (pwr k)) (x : V g k) : rank (belongs u x) = rkb k := by
+  induction k generalizing g with
+  | n => rfl
+  | pwr k ih =>
+    simp only [belongs_pwr,equivName,Form.all,Form.iffF,Form.imp,rank,ih,rkb]; omega
+theorem rank_equiv (x y : V g (pwr k)) : rank (equivName x y) = rkb k + 4 := by
+  simp only [equivName,Form.all,Form.iffF,Form.imp,rank,rank_belongs]; omega
+
+theorem Fit.of {a : Form g} (r : rank a < K) (s : high g < K) : Fit K a := ⟨r,s⟩
+
+/-- Nesting depth of the connectives. -/
+def dep : {g : Ctx} → Form g → Nat
+-- @use Meaning 14 15
+  | _, .neg a => dep a + 1
+  | _, .conj a b => max (dep a) (dep b) + 1
+  | _, .ex _ a => dep a + 1
+/-- Largest slot of a bound variable, or of the elements in a membership. -/
+def slots : {g : Ctx} → Form g → Nat
+  | _, .ar _ => 0
+  | _, .mem (i:=i) _ _ => typeSlot i
+  | _, .neg a => slots a
+  | _, .conj a b => max (slots a) (slots b)
+  | _, .ex k a => max (typeSlot k) (slots a)
+end FiniteTypes

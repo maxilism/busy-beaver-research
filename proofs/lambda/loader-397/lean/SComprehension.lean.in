@@ -1,0 +1,188 @@
+-- maxilism | CC BY 4.0 for original contributions
+-- Free Return, calculus and proof extraction: hzyhhzy. The d1 rule: maxilism.
+import SNames
+
+/- Recovery and comprehension. Account for each low coordinate at the creation world. -/
+set_option autoImplicit false
+namespace BBZ.DOne.Sched
+open FiniteTypes FiniteTypes.Lev
+open Driver (birth)
+open Classical
+noncomputable section
+open BBZ.Free (typeSlot typeSlot_pos high rank rank_ren)
+variable {q : Arena} {c d h l p i j : Nat} {k t : Lev} {g b : Ctx}
+-- @use Collect 12 12
+-- @use Collect 14 14
+-- @use Cuts 19 23
+  obtain ⟨Z,u,x,y,z,fix⟩ := sv.recover r m
+-- @use Cuts 25 27
+-- @use Numbers 45 49
+
+-- @use Numbers 75 78
+
+
+/-! ### Comprehension -/
+-- @use Collect 16 16
+  Pos q.o W.A p (typeSlot (.pwr k))
+
+
+def entry (D : Form (k::g)) (e : Env q c g) (W : World q c) : Nm q c (pwr k) :=
+  some ((birth q.o (typeSlot (pwr k))),(birth q.o (typeSlot (pwr k))),seed q.o W.A (typeSlot (pwr k)),fun P z => Sat D P (push e z))
+
+-- @use Collect 22 22
+
+theorem mark.good (b : mark Y k (birth q.o (typeSlot (pwr k)))) (D : Form (k::g)) (e : Env q c g)
+    (i : Incl W Y) :
+    GoodName Y (pwr k) (entry D e W) := ⟨b,(seedOk i).1⟩
+
+-- @use Collect 27 27
+  exact (i 0).map.into b
+
+-- @use Collect 32 34
+def pairEnv (D : Form (k::g)) (e : Env q c g) (W : World q c) (a : Nm q c k) :=
+  push (push e (entry D e W)) a
+
+theorem deliver (b : mark Y k (birth q.o (typeSlot (pwr k)))) (h : 2 ≤ Y.h) (w : GoodName Y k a)
+-- @adapt Collect 39 45
+
+/-- Membership fixes every low coordinate of W in the source map.
+    The inverse need only recover these coordinates. -/
+theorem reflect_entry (v : Wf W e) (r : rank D.neg ≤ c) (lo : high g ≤ typeSlot k)
+    (slot : typeSlot (pwr k) < c)
+    (m : Bel Y k (entry D e W) a)
+-- @use Collect 52 52
+  obtain ⟨P,s,f,z,le,kp,_,_,mp,row,fix,guard,ok,mz,t⟩ := m
+  have big := W.big
+  obtain ⟨Z,u,_,inc,back,inv⟩ := P.restore Y le kp row mp (r:=typeSlot (pwr k)) (by omega) fix
+  have low : typeSlot k < typeSlot (pwr k) := Nat.lt_succ_self _
+  have uz := Undo.name z ok low (show Undo P (typeSlot (pwr k)) f u from inv)
+-- @use Collect 58 58
+  have unc : Undo W (typeSlot (pwr k)) id u := by
+    intro j s hj lj
+    have se : seed q.o W.A (typeSlot (pwr k)) j = some j := ite_eq_left ⟨s,hj,lj⟩
+    obtain ⟨t₀,t₁,t₂,t₃⟩ := guard j j se
+    have b := inv t₁ t₂
+    rw [t₃] at b
+    exact b
+  have e0 := v.undo (by rw [typeSlot]; omega) unc
+  rw [act_id] at e0
+  have n := na.sub (back.weaken (show rank D.neg ≤ q.o-2-typeSlot (pwr k) by omega))
+-- @use Collect 61 62
+
+theorem reflect_body (v : Wf W e) (r : rank D.neg ≤ c) (lo : high g ≤ typeSlot k)
+    (slot : typeSlot (pwr k) < c)
+    (t : Sat ((atom k g).conj (body D).neg) Y (pairEnv D e W a)) : False := by
+  obtain ⟨b,u⟩ := t
+  exact reflect_entry v r lo slot (a:=a) b ((sat_keep D.neg a _).mp u)
+
+-- @use Collect 70 70
+    (l : high (k::pwr k::g) < c) (lo : high g ≤ typeSlot k) (iy : Incl W Y)
+    (b : mark Y k (birth q.o (typeSlot (pwr k)))) (w : GoodName Y k a)
+    (sv : Saved Y Z h) (hh : 2 ≤ h) :
+    Sat (matrix D) Z (pairEnv D e W a) := by
+  have env : Wf Y (pairEnv D e W a) := ((v.incl iy).push (b.good D e iy)).push w
+-- @use Collect 76 79
+  have slot : typeSlot (pwr k) < c := by simp only [high] at l;omega
+-- @use Collect 81 83
+    exact reflect_body v (by rw [rank];omega) lo slot t
+-- @use Collect 85 88
+    exact deliver (b.incl i) (by omega) w' (iy.trans i) t
+
+-- @use Collect 91 93
+    (l : high (k::pwr k::g) < c) (lo : high g ≤ typeSlot k) (iy : Incl W Y)
+    (b : mark Y k (birth q.o (typeSlot (pwr k)))) (sv : Saved Y Z (typeSlot k)) :
+    Sat (setDef D) Z (push e (entry D e W)) := by
+-- @use Collect 97 99
+  have old := (v.incl iy).push (b.good D e iy)
+  change Sat (.neg (.ex k (matrix D).neg)) Z (push e (entry D e W))
+-- @use Collect 102 103
+  obtain ⟨V,u,hV,y,back,fix⟩ := sv.recover mr m
+-- @use Collect 105 106
+  have hv : 3 ≤ V.h := by rw [hV]; exact typeSlot_pos k
+  obtain ⟨T,t,h,_,st,_⟩ := V.save (by omega)
+-- @use Collect 109 109
+    (matrix_after_save v r l lo (iy.trans y) (b.incl y) (va.move back) st (by omega))
+
+
+-- @use Collect 113 116
+  ⟨Nat.le_trans sv.1 y.le,(y 0).copies _ sv.2.1,sv.2.2.1,(y 0).map.comp sv.2.2.2⟩
+def nilEnv (q : Arena) (c : Nat) : Env q c [] := fun _ v => nomatch v
+-- @use Witness 37 37
+
+/-- Excluded middle for one formula costs one level. -/
+theorem World.em (W : World q c) (A : Form g) (e : Env q c g) (hh : 2 ≤ W.h)
+    (r : rank A < c) (sz : high g < c) (v : Wf W e) :
+    ∃ Z : World q c, Incl W Z ∧ Z.h+1 = W.h ∧ (Sat A Z e ∨ Sat A.neg Z e) := by
+  obtain ⟨Y,y,d,_,sv,_⟩ := W.save hh
+  by_cases ban : ∃ Z : World q c, Z.h = Y.h ∧ Incl W Z ∧ Sat A Z e
+  · obtain ⟨Z,hz,i,s⟩ := ban
+    exact ⟨Z,i,by omega,.inl s⟩
+  · exact ⟨Y,y,d,.inr (sv.neg r sz v (fun Z hz i s => ban ⟨Z,hz,i,s⟩))⟩
+
+/-- Removing a double negation costs one level. -/
+theorem World.dn (W : World q c) {A : Form g} {e : Env q c g} (s : Sat A.neg.neg W e)
+    (hh : 2 ≤ W.h) (r : rank A < c) (sz : high g < c) (v : Wf W e) :
+    ∃ Z : World q c, Incl W Z ∧ Z.h+1 = W.h ∧ Sat A Z e := by
+  obtain ⟨Z,i,l,a|a⟩ := W.em A e hh r sz v
+  · exact ⟨Z,i,l,a⟩
+  · exact ((s.incl i).conflict a).elim
+
+/-- Comprehension costs one level, once the height is above the type level. -/
+theorem World.compAll (W : World q c) (D : Form (k::g)) (e : Env q c g) (v : Wf W e)
+    (lo : high g ≤ typeSlot k)
+    (r : rank D+5 < c) (sz : high (k::pwr k::g) < c) (hh : typeSlot (pwr k)+2 ≤ W.h) :
+    ∃ (Z : World q c) (X : Nm q c (pwr k)), Incl W Z ∧ Z.h+1 = W.h ∧ GoodName Z (pwr k) X ∧
+      Sat (setDef D) Z (push e X) := by
+  have tp := typeSlot_pos k
+  have ts : typeSlot (pwr k) = typeSlot k+1 := rfl
+  obtain ⟨S,s,d,_,sv,_⟩ := W.save (by omega)
+  obtain ⟨P,b,h⟩ := S.descend (h:=typeSlot (pwr k)+1) (by omega) (by omega)
+  have l := s.trans b
+  obtain ⟨Y,y,yh,Ytab,_,_⟩ := P.save (by omega)
+  obtain ⟨Z,z',zh,Ztab,localSave,_⟩ := Y.save (by omega)
+  have z := y.trans z'
+  have yk : Y.h = typeSlot (pwr k) := by omega
+  have zk : Z.h = typeSlot k := by omega
+  rw [zk] at localSave
+  have pr : mark Y k (birth q.o (typeSlot (pwr k))) := by
+    unfold mark
+    rw [Ytab,yk]
+    exact ⟨Row.mk _ P.A id,List.mem_append_right _ (.head _),rfl,rfl⟩
+  have vc := v.incl l
+  have m0 := check_entry vc (D:=D) (by omega) sz lo y pr localSave
+  have mr := rank_setDef D
+  have high0 : high g < c := by simp only [high] at sz;omega
+-- @use Collect 142 142
+  obtain ⟨U,u,hu,i,ext,fix⟩ := hh0.recover (p:=rank (setDef D)) (by omega)
+-- @use Collect 144 146
+    have e0 := v.undo (f:=id) (u:=u) high0 fix
+-- @use Collect 148 149
+  have gX := (pr.good D e y).move (z' 0)
+  rw [moveName_id] at gX
+  exact ⟨U,_,i,by omega,gX.move ext,en⟩
+
+/-- Shrink the context before creating a name. This removes unused high
+    parameters while leaving arbitrary bound quantifiers in D untouched. -/
+theorem World.comp (W : World q c) (D : Form (k::g)) (e : Env q c g) (v : Wf W e)
+    (lo : FiniteTypes.Low (typeSlot k) D)
+    (r : rank D+5 < c) (sz : high (k::pwr k::g) < c) (hh : typeSlot (pwr k)+2 ≤ W.h) :
+    ∃ (Z : World q c) (X : Nm q c (pwr k)), Incl W Z ∧ Z.h+1 = W.h ∧ GoodName Z (pwr k) X ∧
+      Sat (setDef D) Z (push e X) := by
+  obtain ⟨h,a,ρ,low,rfl⟩ := lo
+  rw [rank_ren] at r
+  have small : high (k::pwr k::h) < c := by simp only [high] at sz ⊢; omega
+  obtain ⟨Z,X,i,l,gX,s⟩ := W.compAll a (pull ρ e) (fun _ x => v (ρ x)) low r small hh
+  refine ⟨Z,X,i,l,gX,?_⟩
+  have ren : setDef (a.ren (lift k ρ)) = (setDef a).ren (lift (pwr k) ρ) := by
+    have eq : (a.ren (keepArg k (pwr k))).ren (lift k (lift (pwr k) ρ)) =
+        (a.ren (lift k ρ)).ren (keepArg k (pwr k)) :=
+      ren_two _ _ _ _ _ (by intro j v; cases v <;> rfl)
+    change _ = IsSet .z ((a.ren (keepArg k (pwr k))).ren (lift k (lift (pwr k) ρ)))
+    rw [eq]; rfl
+  rw [ren,sat_ren,pull_lift]
+  exact s
+
+#print axioms reflect_entry
+#print axioms World.comp
+end
+end BBZ.DOne.Sched

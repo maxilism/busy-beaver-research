@@ -1,0 +1,78 @@
+-- maxilism | CC BY 4.0 for original contributions
+-- Free Return, calculus and proof extraction: hzyhhzy. The d1 rule: maxilism.
+import Fold397
+/- One continuation-passing iteration builds the reverse schedule. -/
+set_option autoImplicit false
+namespace BBZ.DOne.T397
+open BBZ.Head Driver Rev
+open BBZ.Code (Lab tupl emptyTerm)
+noncomputable section
+variable {o n y : Nat} {e : Head.Env}
+
+/-- k remaining wrappers turn an arbitrary callback at height j into
+    one at j+k. Requiring j+k ≤ o ensures every birth label agrees
+    with the actual power used in its wrapper. -/
+def Builder (o k : Nat) := each fun j : {j : Nat // j+k ≤ o} =>
+  Lab (o^j.val) ⇾ GC o j.val ⇾ GC o (j.val+k)
+
+theorem init_ok : Has e emptyTerm (Builder o 0) := by
+  apply universal; rintro ⟨j,_⟩
+  exact lam fun _ _ => identity _
+
+theorem base_ok (ho : Has e 0 (Num o)) : Has e base (GC o 0) := by
+  rintro s d ⟨A,h,b⟩; exact h e ho b
+
+/-- The first wrapper captures the current label, while the remaining
+    builder receives the next label, obtained by multiplying by o. -/
+theorem call_ok (ho : Has e 0 (Num o)) : Has e call (Step (Builder o)) := by
+  apply universal; intro k
+  apply lam; intro g hg
+  apply universal; rintro ⟨j,le⟩
+  apply lam; intro l hl
+  apply lam; intro h hh
+  have L : Has (h::l::g::e) 1 (Lab (o^j)) := lookup (j:=1) rfl hl
+  have N : Has (h::l::g::e) (3 ⬝ 1) (Lab (o^(j+1))) := by
+    rw [Nat.pow_succ,Nat.mul_comm]
+    exact multiply L (((ho.there g).there l).there h)
+  have G : Has (h::l::g::e) 2 (Lab (o^(j+1)) ⇾ GC o (j+1) ⇾ GC o (j+(k+1))) := by
+    rw [show j+(k+1)=j+1+k by omega]
+    exact lookup (j:=2) rfl (hg.special ⟨j+1,by omega⟩)
+  refine ap (ap G N) ?_
+  rintro s d ⟨A,a,b⟩
+  rw [← birth_lev (o:=o) (k:=j) (by omega)] at L
+  exact a _ (hh.here _) L b
+
+/-- Only the numerical derivation is read. The laws and cost bound in
+    each `invoke` constructor are irrelevant to execution. -/
+theorem realizes {k : Nat} {T : Tab} (ho : 2 ≤ o) (run : RunG o k T n y) : Val o k T n y := by
+  induction run using RunG.rec
+      (motive_2:=fun _ T n js m y _ => Steps o T n js m y) with
+  | zero => exact stop_ok
+  | next _ _ ih ig => exact next_ok ih ig
+  | done => exact .nil
+  | reject e _ ih => exact .cons (reject_ok e _) ih
+  | invoke e _ _ _ _ ih ig => exact .cons (invoke_ok ho e ih) ig
+
+theorem driver_ok (ho : 2 ≤ o) (run : RunG o o [] o y) : Has e driver (Num o ⇾ Num y) := by
+  apply lam; intro r hr
+  have R := hr.here e
+  have G := ap (ap (numeral R (Builder o)) (call_ok R)) init_ok
+  have J : Has (r::e) tupl (Lab 1) := by
+    rintro s d ⟨P,st,b⟩
+    exact ((st.step _).special 0) b
+  have H := G.special ⟨0,by omega⟩
+  change Has _ _ (Lab (o^0) ⇾ GC o 0 ⇾ GC o (0+o)) at H
+  rw [Nat.zero_add,Nat.pow_zero] at H
+  have V := realizes ho run _ (ap (ap H J) (base_ok R))
+  exact ap (ap V empty_ok) R
+
+theorem two_ok : Has e two (Num 2) := by
+-- @use Church 22 25
+  exact ap (h.special 1) (ap (h.special 0) (hx.here _))
+
+#print axioms call_ok
+#print axioms realizes
+#print axioms driver_ok
+#print axioms two_ok
+end
+end BBZ.DOne.T397
