@@ -19,6 +19,7 @@ For the packages below, run `sh verify.sh` in the linked directory. The fast che
 | [432-state CCω](../proofs/binary/cc-omega-432/) | Source, binary table and the evaluator input produced by the writer |
 | [899-state Berkeley](../proofs/binary/berkeley-899/) and [1,371-state limit club Berkeley](../proofs/binary/limit-club-berkeley/) | Each membership formula, its compiled source, and the corresponding writer and evaluator |
 | [33-state Laver machine](../proofs/binary/laver-33/) | Transition table and period search in row 17 |
+| [Ordered Laver stacks](../proofs/families/laver-stacks/) | The 7×4 and 10×3 tables and the first retry from blank. With a fresh output directory, `sh verify.sh ../laver-build` runs Lean 4.36.0 and `leanchecker` on the halting criteria and conditional running times |
 | [Laver Table Yarn machines](../proofs/families/laver-yarn/) | Source-to-table certificates, legal reads, and literal tape checks for the 88-, 48-, 38- and 149-state machines |
 | [Adaptive 1-Y and ternary BM4](../proofs/families/adaptive-one-y/) | Adaptive packing, fixed-input ternary tables, and the two compositions with the 24-state ULPrSS machine |
 | [Eight-entry 1-Y and the radix card game](../proofs/families/one-y/) | Finite expansion examples and the relation between the card-game bead count and the 1-Y running time |

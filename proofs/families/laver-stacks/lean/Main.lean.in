@@ -1,0 +1,25 @@
+-- maxilism | CC BY 4.0 for original contributions
+import Results
+
+namespace LaverStacks
+
+/-- The single-digit, single-letter encoding used for these two tables.
+    Positive direction is right. Z denotes the halting action. -/
+def showCmd {n k : Nat} (c : Fin k × Bool × Option (Fin n)) : List Char :=
+  [Char.ofNat (48+c.1.val), if c.2.1 then 'R' else 'L',
+   match c.2.2 with | some q => Char.ofNat (65+q.val) | none => 'Z']
+
+def showTable {n k : Nat} (M : TM.Physical n k) : String :=
+  String.ofList (List.intercalate ['_'] ((List.finRange n).map fun q =>
+    (List.finRange k).flatMap fun x => showCmd (M q x)))
+
+theorem literal74 : showTable machine74 =
+  "@TABLE74@" := by decide +kernel
+
+theorem literal103 : showTable machine103 =
+  "2RF2LA1LA_1RZ2RB0LA_0LD0LA1RC_0RJ2LD1LD_1RD2RH0RE_2RI2RF2LG_2RC2RG1RG_0LJ2RH1RB_1LG2LB1RE_2RI0RE1LJ" := by decide +kernel
+
+end LaverStacks
+
+#print axioms LaverStacks.literal74
+#print axioms LaverStacks.literal103

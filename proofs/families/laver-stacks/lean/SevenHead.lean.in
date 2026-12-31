@@ -1,0 +1,28 @@
+-- maxilism | CC BY 4.0 for original contributions
+/- 7×4 machine. Basis: hzyhhzy's ordered/triple-7x4 and mixed
+   constructions, busy-beaver-results/multicolor-laver/ordered.
+   This controller uses widths 8, 16, … and retains `A3 = 3RD`. -/
+import TM
+import SevenWire
+
+namespace Seven
+open TM
+
+abbrev A : Nat := 0
+abbrev B : Nat := 1
+abbrev C : Nat := 2
+abbrev D : Nat := 3
+abbrev E : Nat := 4
+abbrev F : Nat := 5
+abbrev G : Nat := 6
+
+/-- @TABLE74@ -/
+def M (q x : Nat) : Cmd :=
+  match q, x with
+@ROWS74@
+  | _, _ => (0,true,Z)
+
+def flipW (U : W) := U.map (fun x => 3-x)
+def incW (U : W) := U.map (fun x => x+1)
+
+end Seven

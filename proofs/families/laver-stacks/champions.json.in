@@ -1,0 +1,14 @@
+[
+  {
+    "name": "LaverStack7x4",
+    "states": 7,
+    "symbols": 4,
+    "table": "@TABLE74@"
+  },
+  {
+    "name": "LaverStack10x3",
+    "states": 10,
+    "symbols": 3,
+    "table": "2RF2LA1LA_1RZ2RB0LA_0LD0LA1RC_0RJ2LD1LD_1RD2RH0RE_2RI2RF2LG_2RC2RG1RG_0LJ2RH1RB_1LG2LB1RE_2RI0RE1LJ"
+  }
+]
