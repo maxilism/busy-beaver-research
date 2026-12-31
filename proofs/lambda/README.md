@@ -2,7 +2,7 @@
 
 maxilism · CC BY 4.0
 
-The 397-bit term has the Church numeral of some $`d>D^5(99)`$ as its only β-normal form, where $D^5(99)$ is Loader's number. It uses hzyhhzy's Free Return construction. [Term, Lean proof and verification](loader-397/). The earlier [473-bit](loader-473/), [511-bit](loader-511/) and [519-bit](loader-519/) terms have the same kind of proof.
+The [384-bit term](loader-384/) has a unique reachable β-normal form, the Church numeral for an integer $d$ greater than Loader's number. The score is $5d+6$ bits. The term uses hzyhhzy's Free Return construction. Earlier terms use [397](loader-397/), [473](loader-473/), [511](loader-511/) and [519](loader-519/) bits.
 
 The 1,508-bit CoC term exceeds Loader's number in full normal-form size. The 1,542-bit term reaches a higher threshold for the same diagonal. [Terms, proof and verification](loader/)
 

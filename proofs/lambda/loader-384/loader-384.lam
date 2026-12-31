@@ -1,0 +1,18 @@
+-- maxilism | CC BY 4.0 for original contributions
+-- Free Return by hzyhhzy. Binary lambda calculus by John Tromp.
+(\R. R R R
+  (\o. o
+    (\H w n. (\K. K (\V c. c (\a. a) K (H (\c y. y) o (\F W. W F))))
+         (\A. H (\c y. A w c (w c y)))
+         (w (\f k i.
+             i (i (\Q. n))
+              (f i (\P. k (\v.
+                (\L c. w (\F. c (\z. L (F z))))
+                (\x. v
+                  (\p D j. j (\A B C. C) (f (p j) i (x j)) (\A B. p j))
+                  (x (\a b. b) P x))))))
+          n))
+    (\w. o)
+    (\c y. y) o)
+  R)
+(\f x. f (f x))

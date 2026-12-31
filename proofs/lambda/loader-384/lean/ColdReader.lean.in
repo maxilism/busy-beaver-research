@@ -1,0 +1,567 @@
+-- maxilism | CC BY 4.0 for original contributions
+-- Free Return, calculus and proof extraction: hzyhhzy. The d1 rule: maxilism.
+import ColdCheck
+import AxTower
+import Raw397
+import NRun
+set_option autoImplicit false
+namespace BBZ.DOne.ColdReader
+
+section -- Raw
+open BBZ.Head
+open BBZ.Code (two' three tupl emptyTerm)
+def grow := two' (0 ⬝ Head.ident ⬝ 2 ⬝ (5 ⬝ emptyTerm ⬝ 6 ⬝ tupl))
+def probe := three (0 ⬝ three 0 ⬝ (8 ⬝ (2 ⬝ 0) ⬝ 6 ⬝ (3 ⬝ 0)) ⬝ two' (4 ⬝ 2))
+def look := E.lam (1 ⬝ probe ⬝ (0 ⬝ two' 0 ⬝ 2 ⬝ 0))
+def wrap := E.lam (1 ⬝ E.lam (3 ⬝ (1 ⬝ 0)))
+def copy := two' (8 ⬝ wrap) ⬝ look
+def back := E.lam (2 ⬝ E.lam copy)
+def pair := E.lam (0 ⬝ (0 ⬝ E.lam 4) ⬝ (2 ⬝ 0 ⬝ back))
+def row := two' pair
+def sweep := 1 ⬝ row ⬝ 0
+def extender := E.lam (3 ⬝ two' (2 ⬝ 4 ⬝ 1 ⬝ (4 ⬝ 1 ⬝ 0)))
+def stage := three (E.lam (0 ⬝ grow) ⬝ extender ⬝ sweep)
+def base := E.lam 1
+def driver := E.lam (0 ⬝ stage ⬝ base ⬝ emptyTerm ⬝ 0)
+def two := two' (1 ⬝ (1 ⬝ 0))
+def program := E.lam (0 ⬝ 0 ⬝ 0 ⬝ driver ⬝ 0) ⬝ two
+
+def bits : List Nat := [
+  0,1,0,0,0,1,0,1,0,1,0,1,1,0,1,0,1,0,0,0,0,1,0,1,0,1,0,1,1,0,0,0,0,0,0,0,0,1,0,1,0,0,0,1,1,0,0,0,
+  0,0,0,1,0,1,0,1,1,0,0,0,1,0,1,1,1,0,0,1,0,1,0,1,1,1,1,1,1,1,0,0,0,0,0,1,0,1,1,1,1,1,1,1,0,0,0,0,
+  0,0,1,1,0,1,1,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,1,0,1,0,1,1,1,1,0,1,1,1,1,1,0,1,1,0,0,1,0,1,1,1,1,1,
+  1,0,1,1,0,1,0,0,1,0,1,1,1,0,0,0,0,0,0,0,0,1,0,1,1,0,0,1,1,0,0,0,1,1,1,1,1,0,0,1,0,1,1,1,1,0,1,0,
+  0,0,0,1,1,1,1,0,0,0,0,1,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,1,1,1,0,0,0,0,1,1,1,1,1,0,0,1,1,1,
+  0,1,0,0,0,0,1,0,1,1,1,0,0,0,0,0,0,0,0,1,0,1,0,1,1,0,0,0,0,0,0,0,1,0,0,1,0,1,0,1,1,1,1,1,1,1,1,1,
+  1,0,0,1,1,1,1,0,1,0,1,1,1,1,1,1,1,0,0,1,1,1,1,1,0,1,0,0,0,0,0,0,1,1,1,1,1,1,0,1,1,1,0,0,1,0,1,0,
+  1,1,0,0,0,0,0,1,0,1,1,1,0,1,0,1,0,0,0,1,1,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,1,1,1,0,0,1,1,1,0,1,0]
+set_option maxRecDepth 20000 in
+theorem source : Audit.encode program = Audit.bits bits ∧ bits.length = 384 ∧
+    Beta.closedAt 0 program = true := by decide +kernel
+end
+
+section -- GC397
+open BBZ.Head Driver
+open Phys hiding cross start spend covers advance
+open BBZ.Code (Lab two')
+noncomputable section
+variable [Ladder]
+
+/-- The label printed by a row of height k. Height 0 returns o^o whatever the ladder says. -/
+def act (o : Nat) : Nat → Nat
+  | 0 => o^o
+  | k+1 => lab o (lev o (k+1))
+
+theorem act_eq {o k : Nat} (h : 0 < k) : act o k = lab o (lev o k) := by
+  cases k with
+  | zero => exact absurd h (Nat.lt_irrefl 0)
+  | succ k => rfl
+
+/-- The function of height k, a closure over the function below it and the radix. -/
+def GC (o : Nat) : Nat → Cand
+  | 0 => fun s d => ∃ A : Cand, (∀ e, Has e 0 (Num o) → Has e base A) ∧ A s d
+  | k+1 => fun s d => ∃ A : Cand, (∀ e, Has e 0 (GC o k) → Has e 1 (Num o) →
+      Has e (two' (E.lam (0 ⬝ grow) ⬝ extender ⬝ sweep)) A) ∧ A s d
+
+end
+end
+
+section -- Table397
+open BBZ.Head Driver
+open Phys hiding cross start spend covers advance
+open BBZ.Code (Lab two' emptyTerm)
+noncomputable section
+variable [Ladder]
+
+def Cont (o k : Nat) (W : Cand) : Cand := fun s d => ∃ A : Cand,
+  (∀ e, Has e 1 W → Has e 2 (GC o k) → Has e extender A) ∧ A s d
+
+def FnL (f : Nat → Nat) := each fun i => Lab i ⇾ Lab (f i)
+
+def Ext (g : Cl → Cand → Cand → Prop) : Cand := fun s d =>
+  ∃ c u P Q, s = c::u ∧ g c P Q ∧ (P ⇾ Q) u d
+
+def spec (o : Nat) : Tab → Cl → Cand → Cand → Prop
+  | [],_,P,Q => P = Q
+  | .mk k W f :: ts,c,P,Q => ∃ A, Real c (FnL f ⇾ Cont o k (Ext (spec o W)) ⇾
+      Lab (act o k) ⇾ P ⇾ A) ∧ spec o ts c A Q
+termination_by W => sizeOf W
+
+def Table (o : Nat) (T : Tab) := Ext (spec o T)
+def rest (o : Nat) (t : Row) (A : Cand) :=
+  Cont o t.k (Table o t.src) ⇾ Lab (act o t.k) ⇾ A
+
+def RC (o : Nat) (t : Row) (A : Cand) := FnL t.f ⇾ rest o t A
+variable {o n j : Nat} {t : Row} {T U : Tab} {c : Cl} {P Q A : Cand} {e : Head.Env} {p x y : E}
+
+@[simp] theorem spec_nil : spec o [] c P Q ↔ P = Q := by rw [spec]
+theorem spec_cons : spec o (t::T) c P Q ↔
+    ∃ A, Real c (RC o t (P ⇾ A)) ∧ spec o T c A Q := by cases t; rw [spec]; rfl
+
+theorem spec_append : spec o (T++U) c P Q ↔ ∃ A, spec o T c P A ∧ spec o U c A Q := by
+  induction T generalizing P with
+  | nil => simp
+  | cons t ts ih =>
+-- @use Fold 33 40
+
+theorem spec_var (h : spec o T c P Q) (l : e[j]? = some c) :
+    spec o T (.close (.var j) e) P Q := by
+  induction T generalizing P with
+  | nil => simpa using h
+  | cons t ts ih =>
+    obtain ⟨A,a,b⟩ := spec_cons.mp h
+    exact spec_cons.mpr ⟨_,lookup l a,ih b⟩
+
+theorem fold (hw : Has e p (Table o T)) (hc : spec o T (.close x e) P Q) :
+    Has e (p ⬝ x) (P ⇾ Q) := fun ⦃_ _⦄ h => .ap (hw ⟨_,_,_,_,rfl,hc,h⟩)
+
+theorem empty_ok : Has e emptyTerm (Table o []) := by
+  rintro s d ⟨c,u,P,Q,rfl,h,l⟩
+  rw [←spec_nil.mp h] at l
+  exact .lam (identity P l)
+
+end
+end
+
+section -- Probe397
+open BBZ.Head Driver
+open Phys hiding cross start spend covers advance
+open BBZ.Code (Lab ladder lab_up lab_more lab_use ladder_cl ge_ok lt_ok lt_rem cross
+  lab_orth tow_any two' three)
+noncomputable section
+variable [Ladder]
+variable {o n m j a b i x y : Nat} {t s : Row} {T U : Tab} {A B : Cand} {e : Head.Env} {u v z : E}
+
+omit [BBZ.DOne.Ladder] in
+theorem tower_add (h : Real (.close u e) (Lab a)) :
+    Has e u (ladder A b ⇾ ladder A (b+a)) :=
+  lab_use h (fun k => ladder A (b+k)) ((ladder_cl A).shift b)
+
+omit [BBZ.DOne.Ladder] in
+theorem compare_lo (hy : Has e u (Lab y)) (hi : Has e v (Lab i)) (hx : Has e z (Lab x))
+    (hj : Has e 0 A) (l : y ≤ x) :
+    Has e (u ⬝ v ⬝ (z ⬝ 0)) (ladder A (i+x-y)) := by
+  have c := cross (A:=Lab i) (B:=A) (k:=x-y) (S:=ladder A (x-y+i))
+    (fun _ h => lab_use h (fun k => ladder A (x-y+k)) ((ladder_cl A).shift _)) y _ (lab_up hy hi)
+  rw [show y+(x-y)=x by omega,show x-y+i=i+x-y by omega] at c
+  exact ap c (lab_up hx hj)
+
+omit [BBZ.DOne.Ladder] in
+/- In context j,D,p,x,v,P,i,k,f,... with i the actor's own birth.
+   On a miss the first exit skips the crossing payload and the second exit,
+   then returns the accumulator. A hit skips its payload and accumulator. -/
+theorem probeTest (hx : Has e 3 (Lab x)) (hi : Has e 6 (Lab i))
+    (hy : Has e (8 ⬝ (2 ⬝ 0)) (Lab y)) (hj : Has e 0 (Lab j)) (ht : Has e 2 (Lab j ⇾ B))
+    (pj : 1 ≤ j) (A : Cand) :
+    Has e (0 ⬝ three 0 ⬝ (8 ⬝ (2 ⬝ 0) ⬝ 6 ⬝ (3 ⬝ 0)) ⬝ two' (4 ⬝ 2))
+      (A ⇾ if y ≤ x ∧ j > i+x-y then B else A) := by
+  have miss : ∀ k, j ≤ k → Has e (8 ⬝ (2 ⬝ 0) ⬝ 6 ⬝ (3 ⬝ 0)) (ladder anyC k) →
+      Has e (0 ⬝ three 0 ⬝ (8 ⬝ (2 ⬝ 0) ⬝ 6 ⬝ (3 ⬝ 0)) ⬝ two' (4 ⬝ 2)) (A ⇾ A) := by
+    intro k le w
+    refine ap (ge_ok le (lab_up hj ?_) w) (trivialC _)
+    exact lam fun _ _ => lam fun _ _ => identity _
+  split
+  · rename_i h
+    have he : Has e (two' (4 ⬝ 2)) (anyC ⇾ A ⇾ B) := lam fun _ _ => lam fun _ _ =>
+      ap ((ht.there _).there _) ((hj.there _).there _)
+    have hh : Has e 0 (ladder anyC (j-(i+x-y)-1) ⇾ (anyC ⇾ A ⇾ B) ⇾ A ⇾ B) := by
+      refine lab_orth pj hj ?_
+      intro c hc
+      obtain ⟨d,e⟩ : ∃ d, j-(i+x-y)-1+j=d+1 := ⟨j-(i+x-y)-1+j-1,by omega⟩
+      rw [e] at hc; exact tow_any hc
+    exact ap (lt_rem h.2 (lab_up hj (trivialC _)) (compare_lo hy hi hx hh h.1)) he
+  · rename_i h
+    by_cases l : y ≤ x
+    · exact miss _ (by omega : j ≤ i+x-y) (compare_lo hy hi hx (trivialC _) l)
+    · exact miss (y-x-1+j) (by omega)
+        (lt_rem (Nat.lt_of_not_ge l) (lab_up hy (trivialC _)) (lab_up hx (tower_add hj)))
+
+def hitStep (o : Nat) (t : Row) (i x a : Nat) (s : Row) :=
+  if pmatch o t i x s then ptag o s else a
+
+/-- Here t is the actor already interpreted numerically in the shaded table.
+    s is a raw source row, so its observed level is lev o s.k. -/
+theorem probe_ok (ho : 2 ≤ o) (hf : Has e 5 (FnL t.f)) (hi : Has e 3 (Lab i)) (hx : Has e 0 (Lab x))
+    (s : Row) (hs : 0 < s.k) (a : Nat) : Has e probe (RC o s (Lab a ⇾ Lab (hitStep o t i x a (sh o s)))) := by
+  apply lam; intro c hc
+  apply lam; intro d _
+  apply lam; intro j hj
+  rw [act_eq hs] at hj
+  have p : Has (j::d::c::e) 2 (Lab (lab o (lev o s.k)) ⇾ Lab (ptag o (sh o s))) :=
+    lookup (j:=2) rfl (hc.special _)
+  have h := probeTest (((hx.there c).there d).there j) (((hi.there c).there d).there j)
+    (ap ((((hf.there c).there d).there j).special _) (ap p (hj.here _))) (hj.here _) p
+    (show 1 ≤ lab o (lev o s.k) from Ladder.pos ho) (Lab a)
+  unfold hitStep; rw [apply_ite Lab]; exact h
+
+theorem probe_all (ho : 2 ≤ o) (hf : Has e 5 (FnL t.f)) (hi : Has e 3 (Lab i)) (hx : Has e 0 (Lab x))
+    (a : Nat) (T : Tab) : (∀ s ∈ T, 0 < s.k) → spec o T (.close probe e) (Lab a) (Lab ((shade o T).foldl (hitStep o t i x) a)) := by
+  induction T generalizing a with
+  | nil => intro _; rw [shade_nil]; exact spec_nil.mpr rfl
+  | cons s T ih =>
+    intro ps
+    rw [shade_cons,List.foldl_cons]
+    exact spec_cons.mpr ⟨_,probe_ok ho hf hi hx s (ps s (.head _)) a,ih _ fun u m => ps u (.tail _ m)⟩
+
+omit [BBZ.DOne.Ladder] in
+theorem multiply (hx : Has e u (Lab x)) (hn : Has e v (Num n)) : Has e (v ⬝ u) (Lab (n*x)) := by
+  rintro s d ⟨P,st,b⟩
+  have step : Has e u (Step fun k => P (k*x)) := by
+    apply universal; intro k
+    have h := lab_use hx (fun l => P (k*x+l)) (st.shift _)
+    simpa only [Nat.succ_mul,Nat.add_zero] using h
+  have h := ap (numeral hn (fun k => P (k*x))) step
+  simp only [Nat.zero_mul] at h
+  exact h b
+
+omit [BBZ.DOne.Ladder] in
+/-- `Code.ge_ok` with an arbitrary terminal candidate in the right tower.
+    On acceptance the right tower is already formed over the multiplier. -/
+private theorem ge_right (le : a ≤ b) (hp : Has e u (ladder (anyC ⇾ A) a))
+    (hq : Has e v (ladder B b)) : Has e (u ⬝ v) A := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le le
+  refine ap (cross ?_ a _ hp) hq
+  rintro c h s d ⟨x,t,rfl,_,p⟩
+  exact h ⟨x,t,rfl,trivialC _,p⟩
+
+theorem look_ok (ho : 2 ≤ o) (ps : ∀ s ∈ t.src, 0 < s.k) (hf : Has e 4 (FnL t.f)) (hv : Has e 0 (Table o t.src))
+    (hi : Has e 2 (Lab i)) (hp : Has e 1 (ladder (anyC ⇾ Num n) (i-1))) (pi : 0 < i) :
+    Has e look (FnL (prename o n (sh o t) i)) := by
+  apply universal; intro x
+  apply lam; intro c hc
+  have hx := hc.here e
+  -- The flipped gate supplied i−1 boxes. With x on the left, equality
+  -- x=i−1 selects the bare x, giving the original threshold x<i.
+  have start : Has (c::e) (0 ⬝ two' 0 ⬝ 2 ⬝ 0) (Lab (if x < i then x else n*x)) := by
+    split
+    · rename_i l
+      have b : Has (c::e) (two' 0) (anyC ⇾ Lab x ⇾ Lab x) := lam fun _ _ => identity _
+      have le : x ≤ i-1 := by omega
+      exact ap (ge_right le (lab_up hx b) (hp.there c)) hx
+    · rename_i l
+      have lt : i-1 < x := by omega
+      have val : Has (c::e) (0 ⬝ two' 0 ⬝ 2) (Num n) :=
+        lt_ok lt (lab_up hx (trivialC _)) (hp.there c)
+      exact multiply hx val
+  exact ap (fold (hv.there _) (probe_all (t:=sh o t) ho (hf.there _) (hi.there _) hx _ t.src ps)) start
+
+end
+end
+
+section -- Ext397
+open BBZ.Head Driver
+open Phys hiding cross start spend covers advance
+open BBZ.Code (Lab ladder two')
+noncomputable section
+variable [Ladder]
+variable {o n k i y : Nat} {t : Row} {T U : Tab} {A B : Cand} {e : Head.Env}
+  {c f : Cl} {u : Nat → Nat}
+
+/-- Pushing a composition through the fold changes only the first field. -/
+theorem wrap_ok (h : spec o (T.map (Row.shift u)) c A B) (hl : Real f (FnL u)) :
+    spec o T (.close wrap (c::f::e)) A B := by
+  induction T generalizing A with
+  | nil => simpa using h
+  | cons t ts ih =>
+    rw [List.map_cons] at h
+    obtain ⟨P,b,d⟩ := spec_cons.mp h
+    refine spec_cons.mpr ⟨_,?_,ih d⟩
+    apply lam; intro g hg
+    have C : Has (g::c::f::e) 1 (FnL (u ∘ t.f) ⇾ rest o t (A ⇾ P)) := lookup (j:=1) rfl b
+    refine ap C ?_
+    apply universal; intro x
+    apply lam; intro z hz
+    exact ap (lookup (j:=3) rfl (hl.special _)) (ap (lookup (j:=1) rfl (hg.special _)) (hz.here _))
+
+theorem copy_ok (ho : 2 ≤ o) (ps : ∀ s ∈ t.src, 0 < s.k) (hw : Has e 6 (Table o T)) (hf : Has e 4 (FnL t.f))
+    (hv : Has e 0 (Table o t.src)) (hi : Has e 2 (Lab i))
+    (hp : Has e 1 (ladder (anyC ⇾ Num n) (i-1))) (pi : 0 < i) :
+    Has e copy (Table o (T.map (Row.shift (prename o n (sh o t) i)))) := by
+  apply lets
+  rintro stk d ⟨c,a,P,Q,rfl,h,b⟩
+  exact .lam (fold ((hw.there _).there _) (wrap_ok h (look_ok ho ps hf hv hi hp pi)) b)
+
+/-- The function of height k takes table T and counter n to y. -/
+def Val (o k : Nat) (T : Tab) (n y : Nat) : Prop :=
+  ∀ c, Real c (GC o k) → Real c (Table o T ⇾ Num n ⇾ Num y)
+
+/-- The new row computes its own label by running H on the empty table at counter o. -/
+theorem grow_ok (v0 : Val o k [] o (act o k)) (hk : Has e 0 (Cont o k (Table o T)))
+    (hg : Has e 3 (GC o k)) (hr : Has e 4 (Num o)) :
+    Has e grow (Table o T ⇾ Table o [Row.mk k T id]) := by
+  apply lam; intro w _
+  rintro stk d ⟨c,a,P,Q,rfl,h,b⟩
+  obtain ⟨J,z,l⟩ := spec_cons.mp h
+  rw [spec_nil.mp l] at z
+  have C : Has (c::w::e) 0 (FnL id ⇾ Cont o k (Table o T) ⇾ Lab (act o k) ⇾ P ⇾ Q) := z.here _
+  have ident : Has (c::w::e) Head.ident (FnL id) := universal fun _ => identity _
+  have N := ap (ap (v0 _ ((hg.there w).there c)) empty_ok) ((hr.there w).there c)
+  exact .lam (ap (ap (ap C ident) ((hk.there _).there _)) (BBZ.Code.num_lab N) b)
+
+theorem concat_ok (hw : Has e 2 (Table o T)) (ha : Has e 0 (Table o T ⇾ Table o U)) :
+    Has e (two' (2 ⬝ 4 ⬝ 1 ⬝ (4 ⬝ 1 ⬝ 0))) (Table o (T++U)) := by
+  rintro stk d ⟨c,a,P,Q,rfl,h,y,l,rfl,hy,b⟩
+  obtain ⟨X,r,z⟩ := spec_append.mp h
+  have W := (hw.there c).there y
+  have A := ap ((ha.there c).there y) W
+  exact .lam (.lam (ap (fold A (spec_var (j:=1) z rfl))
+    (ap (fold W (spec_var (j:=1) r rfl)) (hy.here _)) b))
+
+theorem activate (v : Val o k (T++U) n y) (h : Real c (Cont o k (Table o T))) :
+    Real c ((Table o T ⇾ Table o U) ⇾ Num n ⇾ Num y) := by
+  intro s d b
+  refine h ⟨_,?_,b⟩
+  intro e hw hg
+  apply lam; intro a ha
+  have G := v _ (hg.there a)
+  exact ap G (concat_ok (hw.there _) (ha.here _))
+
+theorem extender_ok (hw : Has e 1 (Table o T)) (hg : Has e 2 (GC o k)) : Has e extender (Cont o k (Table o T)) := by
+  rintro s d ⟨A,h,b⟩
+  exact h e hw hg b
+
+end
+end
+
+section -- Pair397
+open BBZ.Head Driver
+open Phys hiding cross start spend covers advance
+open BBZ.Code (Lab ladder lab_up lab_more ge_ok lt_rem)
+noncomputable section
+variable [Ladder]
+variable {o n m y : Nat} {t : Row} {T : Tab} {c : Cl}
+
+omit [BBZ.DOne.Ladder] in
+/-- The rejected pair returns the *entry* numeral, acting on the current
+    accumulator. This implements m ↦ m^n. -/
+theorem raise (h : Real c (Num n)) (m : Nat) : Real c (Num m ⇾ Num (m^n)) := by
+  rintro s d ⟨q,u,rfl,hq,P,b⟩
+  let Q := fun i => advance P (m^i)
+  have z : Real q (Step Q) := by
+    apply universal; intro i
+    simp only [Q,Nat.pow_succ]; exact stride _ hq _ _
+-- @use Church 46 46
+  have a := numeral h Q
+  rw [eq] at a
+  obtain ⟨f,v,rfl,hf,j⟩ := b
+  exact a ⟨q,_,rfl,z,f,_,rfl,hf,0,by simpa using j⟩
+
+def PairOK (o : Nat) (T : Tab) (n : Nat) (t : Row) (m y : Nat) := ∀ e,
+  Has e 0 (Cont o t.k (Table o t.src)) → Has e 1 (FnL t.f) →
+  Has e 2 (Num n) → Has e 3 (Table o T) →
+  Has e pair (Lab (act o t.k) ⇾ Num m ⇾ Num y)
+
+/-- Since the 2i tower now stands on the left, equality also rejects. -/
+theorem reject_ok (h0 : 0 < t.k) (h : 2 * lab o (lev o t.k) ≤ t.f (lab o (lev o t.k))) (m : Nat) :
+    PairOK o T n t m (m^n) := by
+  intro e _ hf hn _
+  apply lam; intro i hi
+  rw [act_eq h0] at hi
+  have I := hi.here e
+  have H : Has (i::e) (E.lam 4) (anyC ⇾ Num n) :=
+    lam fun _ _ => (hn.there _).there _
+  have l : lab o (lev o t.k) + lab o (lev o t.k) ≤ t.f (lab o (lev o t.k)) := by omega
+  apply raise
+  refine ge_ok l (lab_more I (lab_up I H)) ?_
+  exact lab_up (ap ((hf.there _).special _) I) (trivialC _)
+
+theorem invoke_ok (ho : 2 ≤ o) (h0 : 0 < t.k) (ps : ∀ s ∈ t.src, 0 < s.k)
+    (h : t.f (lab o (lev o t.k)) = lab o (lev o t.k))
+    (v : Val o t.k (ret o n T t) m y) : PairOK o T n t m y := by
+  intro e hk hf hn hw
+  apply lam; intro i hi
+  rw [act_eq h0] at hi
+  have I := hi.here e
+  have H : Has (i::e) (E.lam 4) (anyC ⇾ Num n) :=
+    lam fun _ _ => (hn.there _).there _
+  have pos : 0 < lab o (lev o t.k) := Ladder.pos ho
+  have B : Has (i::e) back (ladder (anyC ⇾ Num n) (lab o (lev o t.k)-1) ⇾ Num m ⇾ Num y) := by
+    apply lam; intro p hp
+    have K := activate (U:=T.map (Row.shift (prename o n (sh o t) (lab o (lev o t.k))))) (T:=t.src)
+      v ((hk.there i).there p)
+    refine ap K ?_
+    apply lam; intro w hw'
+    exact copy_ok ho ps (((hw.there _).there _).there _) (((hf.there _).there _).there _)
+      (hw'.here _) ((I.there _).there _) ((hp.here _).there _) pos
+  -- A successful comparison leaves (i+i)−i−1 = i−1 boxes over Z.
+  have r := lab_up (ap ((hf.there _).special _) I) B
+  rw [h] at r
+  have l := lab_more I (lab_up I H)
+  have lt : lab o (lev o t.k) < lab o (lev o t.k) + lab o (lev o t.k) := by omega
+  refine lt_rem lt l ?_
+  rw [Nat.add_sub_cancel]
+  exact r
+
+end
+end
+
+section -- Fold397
+open BBZ.Head Driver
+open Phys hiding cross start spend covers advance
+noncomputable section
+variable [Ladder]
+
+inductive Steps (o : Nat) (T : Tab) (n : Nat) : Tab → Nat → Nat → Prop where
+  | nil {m} : Steps o T n [] m m
+  | cons {t ts m x y} : PairOK o T n t m x → Steps o T n ts x y →
+      Steps o T n (t::ts) m y
+
+variable {o n m k x y : Nat} {T U : Tab} {e : Head.Env}
+
+/-- The fold keeps the same table and entry numeral through all row calls. -/
+theorem outer (hn : Has e 0 (Num n)) (hw : Has e 1 (Table o T))
+    (l : Steps o T n U x y) : spec o U (.close row e) (Num x) (Num y) := by
+  induction l with
+  | nil => exact spec_nil.mpr rfl
+  | cons b _ ih =>
+    refine spec_cons.mpr ⟨_,?_,ih⟩
+    apply lam; intro f hf
+    apply lam; intro a ha
+    exact b (a::f::e) (ha.here _) (lookup (j:=1) rfl hf)
+      ((hn.there _).there _) ((hw.there _).there _)
+
+/-- At height zero we return the radix and apply it to n. -/
+theorem stop_ok : Val o 0 T n (n^o) := by
+  intro c hc s d b
+  refine hc ⟨_,?_,b⟩
+  intro e R
+  exact lam fun _ _ => raise (R.there _) n
+
+/-- At positive height the function below is H. Its value on the empty table labels the
+    new row, and growth and the saved row share one extender closure. -/
+theorem next_ok (v0 : Val o k [] o (act o k)) (l : Steps o T n T n m)
+    (v : Val o k (put k T) m y) : Val o (k+1) T n y := by
+  intro c hc s d b
+  refine hc ⟨_,?_,b⟩
+  intro e hg ho
+  apply lam; intro w hw
+  apply lam; intro r hr
+  have W : Has (r::w::e) 1 (Table o T) := lookup (j:=1) rfl hw
+  have N := hr.here (w::e)
+  have sweepVal : Has (r::w::e) sweep (Num m) := ap (fold W (outer N W l)) N
+  refine ap ?_ sweepVal
+  apply lets
+  have G : Has (r::w::e) 2 (GC o k) := (hg.there w).there r
+  have K := (extender_ok W G).here (r::w::e)
+  exact ap (activate (U:=[Row.mk k T id]) (T:=T) v K)
+    (grow_ok v0 K (G.there _) (((ho.there w).there r).there _))
+
+end
+end
+
+section -- Low
+variable {q k : Nat} {T : Tab} {t : Row}
+
+/-- Every row, at any depth, has a height strictly between 0 and q. -/
+inductive Low (q : Nat) : Tab → Prop where
+  | mk {T : Tab} (row : ∀ t ∈ T, 0 < t.k ∧ t.k < q) (sub : ∀ t ∈ T, Low q t.src) : Low q T
+
+theorem Low.row (l : Low q T) (e : t ∈ T) : 0 < t.k ∧ t.k < q := by cases l with | mk a _ => exact a t e
+theorem Low.sub (l : Low q T) (e : t ∈ T) : Low q t.src := by cases l with | mk _ a => exact a t e
+theorem Low.nil : Low q [] := .mk (fun _ e => nomatch e) (fun _ e => nomatch e)
+
+theorem Low.grow (l : Low q T) (p : 0 < k) (h : k < q) : Low q (put k T) := by
+  constructor <;> intro t e <;> rcases List.mem_append.mp e with m|m
+  · exact l.row m
+  · cases List.mem_singleton.mp m; exact ⟨p,h⟩
+  · exact l.sub m
+  · cases List.mem_singleton.mp m; exact l
+
+theorem Low.back [Ladder] {o n : Nat} (l : Low q T) (e : t ∈ T) : Low q (Phys.ret o n T t) := by
+  have w := l.sub e
+  unfold Phys.ret glue
+  constructor <;> intro s b <;> rcases List.mem_append.mp b with m|m
+  · exact w.row m
+  · obtain ⟨a,h,rfl⟩ := List.mem_map.mp m; exact l.row (t:=a) h
+  · exact w.sub m
+  · obtain ⟨a,h,rfl⟩ := List.mem_map.mp m; exact l.sub (t:=a) h
+end
+
+section -- realizes
+open BBZ.Head Driver
+open Phys hiding cross start spend covers advance
+open BBZ.Code (Lab tupl emptyTerm)
+noncomputable section
+variable [Ladder]
+variable {o n q y : Nat} {e : Head.Env}
+
+/-- Only the numerical derivation is read. The laws and cost bound in each `invoke` constructor
+    are irrelevant to execution. All growth happens below q, where the labels are known. -/
+theorem realizes {k : Nat} {T : Tab} (ho : 2 ≤ o) (below : ∀ j, j < q → Val o j [] o (act o j))
+    (run : RunG o k T n y) : k ≤ q → (0 < k → Low q T) → Val o k T n y := by
+  induction run using RunG.rec
+      (motive_2:=fun _ T n js m y _ => Low q T → (∀ t ∈ js, t ∈ T) → Steps o T n js m y) with
+  | zero => intro _ _; exact stop_ok
+  | next _ _ ih ig =>
+    intro hk lo
+    have L := lo (Nat.succ_pos _)
+    exact next_ok (below _ hk) (ih L fun _ e => e) (ig (Nat.le_of_lt hk) fun p => L.grow p hk)
+  | done => exact .nil
+  | reject e _ ih =>
+    rename_i L s
+    exact .cons (reject_ok (L.row (s _ (.head _))).1 e _) (ih L fun _ m => s _ (.tail _ m))
+  | invoke e _ _ _ _ ih ig =>
+    rename_i L s
+    have m := s _ (.head _)
+    exact .cons (invoke_ok ho (L.row m).1 (fun _ z => ((L.sub m).row z).1) e
+      (ih (Nat.le_of_lt (L.row m).2) fun _ => L.back m)) (ig L fun _ m => s _ (.tail _ m))
+
+/-- Induction on height: the round of height j from the empty table prints the label of j. -/
+theorem ground (ho : 2 ≤ o) (R : ∀ k, 0 < k → k < o → RunG o k [] o (lab o (lev o k)))
+    (q : Nat) (hq : q ≤ o) : ∀ j, j < q → Val o j [] o (act o j) := by
+  induction q with
+  | zero => intro j h; exact absurd h (Nat.not_lt_zero j)
+  | succ q ih =>
+    have b := ih (Nat.le_of_lt hq)
+    intro j h
+    rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ h) with l|l
+    · exact b j l
+    rw [l]
+    cases q with
+    | zero => exact stop_ok
+    | succ q => exact realizes ho b (R _ (Nat.succ_pos q) hq) (Nat.le_refl _) fun _ => Low.nil
+
+omit [BBZ.DOne.Ladder] in
+theorem base_ok (ho : Has e 0 (Num o)) : Has e base (GC o 0) := by
+  rintro s d ⟨A,h,b⟩; exact h e ho b
+
+omit [BBZ.DOne.Ladder] in
+theorem stage_ok (ho : Has e 0 (Num o)) : Has e stage (Step (GC o)) := by
+  apply universal; intro k
+  apply lam; intro h hh
+  rintro s d ⟨A,a,b⟩
+  exact a _ (hh.here _) (ho.there _) b
+
+theorem driver_ok (ho : 2 ≤ o) (R : ∀ k, 0 < k → k < o → RunG o k [] o (lab o (lev o k)))
+    (run : RunG o o [] o y) : Has e driver (Num o ⇾ Num y) := by
+  apply lam; intro r hr
+  have N := hr.here e
+  have G := ap (ap (numeral N (GC o)) (stage_ok N)) (base_ok N)
+  have v : Val o o [] o y :=
+    realizes ho (ground ho R o (Nat.le_refl o)) run (Nat.le_refl o) fun _ => Low.nil
+  exact ap (ap (v _ G) empty_ok) N
+
+omit [BBZ.DOne.Ladder] in
+theorem two_ok : Has e two (Num 2) := by
+-- @use Church 22 25
+  exact ap (h.special 1) (ap (h.special 0) (hx.here _))
+
+end
+end
+
+open BBZ.Head BBZ.Beta
+/-- Unconditional facts about the literal. -/
+theorem literal384 : Audit.encode program = Audit.bits bits ∧ bits.length = 384 ∧
+    Audit.decode 384 (Audit.bits bits) = some (program, []) ∧ size program = 384 ∧
+    closedAt 0 program = true := by
+  have b : (Audit.bits bits).length = 384 := by rw [Audit.bits,List.length_map,source.2.1]
+  have l : size program = 384 := by rw [← Audit.encode_length,source.1]; exact b
+  have u := Audit.decode_encode program 384 [] (Nat.le_of_eq l)
+  rw [List.append_nil,source.1] at u
+  exact ⟨source.1,source.2.1,u,l,source.2.2⟩
+
+#print axioms source
+#print axioms literal384
+#print axioms ground
+#print axioms driver_ok
+end BBZ.DOne.ColdReader
