@@ -1,0 +1,255 @@
+@ B33Path
+d2 3
+a4 2
+import GateRaw
+import GateAdjacent
+@ BudDecode33b
+d6 8
+a26 28
+theorem firstSM (l r : Band) :
+    Exact 5 (R 15 l (S++(M++r))) (R 34 (O.reverse++(S.reverse++l)) r) :=
+  .cons rfl (.cons rfl (.cons rfl (.cons rfl (.cons rfl (.refl _)))))
+
+theorem extraSM (l r : Band) :
+    Exact 11 (R 34 (O.reverse++l) (S++(M++r)))
+      (R 34 (O.reverse++(S.reverse++(O.reverse++l))) r) :=
+  .cons rfl (.cons rfl (.cons rfl (.cons rfl (.cons rfl (.cons rfl
+    (.cons rfl (.cons rfl (.cons rfl (.cons rfl (.cons rfl (.refl _)))))))))))
+
+theorem packFirst (l r : Band) (x : Nat) :
+    Exact (3 + (enc (List.replicate (x+1) .o)).length)
+      (R 15 l (S ++ (enc (List.replicate (x+1) .m) ++ r)))
+      (R 34 ((enc (List.replicate (x+1) .o)).reverse ++ (S.reverse ++ l)) r) := by
+  rw [List.replicate_succ,List.replicate_succ,enc,enc,List.length_append,
+    List.reverse_append,List.append_assoc,List.append_assoc]
+  exact ((firstSM l _).join (packM (O.reverse++(S.reverse++l)) r x)).retime
+    (by rw [show (plain Tok.o).length = 2 from rfl]; omega)
+
+theorem packNext (l r : Band) (x : Nat) :
+    Exact (9 + (enc (List.replicate (x+1) .o)).length)
+      (R 34 (O.reverse++l) (S ++ (enc (List.replicate (x+1) .m) ++ r)))
+      (R 34 ((enc (List.replicate (x+1) .o)).reverse ++ (S.reverse ++ (O.reverse ++ l))) r) := by
+  rw [List.replicate_succ,List.replicate_succ,enc,enc,List.length_append,
+    List.reverse_append,List.append_assoc,List.append_assoc]
+  exact ((extraSM l _).join (packM (O.reverse++(S.reverse++(O.reverse++l))) r x)).retime
+    (by rw [show (plain Tok.o).length = 2 from rfl]; omega)
+
+d46 1
+a46 1
+      have a := (packNext l (enc (mints xs)) x).join
+d48 1
+a48 1
+         by rw [eq,List.append_assoc]; exact t)
+d72 1
+a72 1
+      have a := (packFirst l (enc (mints xs)) x).join
+d74 1
+a74 1
+         by rw [eq,List.append_assoc]; exact t)
+@ BudSelect33b
+d43 3
+a45 9
+/-- The detour through logical 11 restores the 1 just to the left of Y. -/
+theorem yReady (l r : Band) (hl : l.headD 0 = 1) :
+    Exact 5 (L 23 (0 :: 0 :: l) r) (R 22 (1 :: 0 :: l) r) := by
+  cases l with
+  | nil => contradiction
+  | cons x xs =>
+    change x = 1 at hl
+    subst x
+    exact .cons rfl (.cons rfl (.cons rfl (.cons rfl (.cons rfl (.refl _)))))
+d67 1
+a67 1
+  | .m :: w => fees w + extra (hop w) + 2
+d88 1
+a88 35
+/-- Left context read before the current coded token has been restored. -/
+def safe : Band → Word → Prop
+  | _, [] => True
+  | l, t :: w => (t = .m → l.headD 0 = 1) ∧ safe ((coded false t).reverse ++ l) w
+
+theorem safeRep (n : Nat) (w : Word) (hw : ∀ l, safe l w) (l : Band) :
+    safe l (List.replicate n .o ++ w) := by
+  induction n generalizing l with
+  | zero => exact hw l
+  | succ n ih =>
+    rw [List.replicate_succ,List.cons_append,safe]
+    exact ⟨by intro h; contradiction,ih _⟩
+
+theorem safeMark (n j : Nat) (w : Word) (hw : ∀ l, safe l w)
+    (l : Band) (h : j = 0 → l.headD 0 = 1) : safe l (mark n j ++ w) := by
+  induction n generalizing j l with
+  | zero => exact hw l
+  | succ n ih =>
+    cases j with
+    | zero =>
+      rw [mark,List.cons_append,safe]
+      exact ⟨fun _ => h rfl,safeRep n w hw _⟩
+    | succ j =>
+      rw [mark,List.cons_append,safe]
+      exact ⟨by intro p; contradiction,ih j _ (by intro; rfl)⟩
+
+theorem safeMarked (u : List Nat) (j : Nat) (p : 0 < j) (l : Band) :
+    safe l (marked u j) := by
+  induction u generalizing j l with
+  | nil => exact True.intro
+  | cons x u ih =>
+    rw [marked,safe]
+    exact ⟨by intro h; contradiction,safeMark x j _ (ih (j+1) (by omega)) _ (by omega)⟩
+
+theorem loop23 (l r : Band) (w : Word) (hs : safe l w) :
+a96 1
+    rw [safe] at hs
+d101 1
+a101 1
+      exact (ih _ hs.2).join (Probe.readX l _)
+d105 1
+a105 1
+      exact (ih _ hs.2).join (Probe.readZ l _)
+d108 3
+a110 3
+          show 2 + (enc w).length + (fees w + extra (hop w) + 2) =
+            (enc w).length + fees w + (5 + (extra (hop w)-1)) by omega]
+      exact (ih _ hs.2).join ((Probe.yReady l _ (hs.1 rfl)).join (move22 l r w))
+d112 2
+a113 2
+theorem pick21 (l r : Band) (w : Word) (hs : ∀ left, safe left w) :
+    Exact ((enc w).length + 7 + fees (.m :: w))
+d118 1
+a118 1
+  rw [fees, show (enc w).length + 7 + (fees w + extra (hop w) + 2) =
+d120 1
+a120 1
+  refine (Probe.dropLast _ _).join ((loop23 (H.reverse ++ (V.reverse ++ l)) r w (hs _)).join ?_)
+d161 1
+a161 1
+def work (w : Word) := 2*((enc w).length + 4) + 6 + fees (.m :: w)
+d180 1
+a180 1
+    work w = ((enc w).length+4) + (3 + ((enc w).length+7+fees (.m::w))) := by
+d184 1
+a184 1
+theorem pick15B (l r : Band) (w : Word) (hs : ∀ left, safe left w) :
+d188 1
+a188 1
+  have b := pick21 l (M ++ r) w hs
+d193 1
+a193 1
+theorem pick15Nil (l : Band) (w : Word) (hs : ∀ left, safe left w) :
+d197 1
+a197 1
+  have b := pick21 l M w hs
+a226 1
+    (by simpa only [List.append_nil] using safeRep n [] (fun _ => True.intro))
+a239 1
+    (safeRep a _ (safeMarked u 1 (by decide)))
+@ BudSquare
+d1 4
+a4 3
+import B33Path
+namespace Bud
+open TLM TLM.Guard TLM.Mirror TLM.Link.Triad TLM.Link.Tower F17.Track F17.Gate BEntry
+a6 8
+variable {p w v : Mirror.Word} {e l : List E} {n : Nat}
+def amount (p : Mirror.Word) := SafeL.Score.sum (vals 0 p)
+private theorem pay (p r : Mirror.Word) :
+    amount p + (p.length + 1) ≤ amount (p ++ [-1] ++ r) := by
+  unfold amount
+  rw [F17.Track.append,BEntry.valsGate,SafeL.Score.sum_append,SafeL.Score.sum_append,length]
+  simp only [SafeL.Score.sum]
+  omega
+d8 47
+a54 1
+private theorem bill (s : Step w e v) (ok : Legal w) (h : Ready p (e++l)) :
+d56 1
+a56 1
+      p.length+2*e.length≤q.length ∧ Ready q l ∧ amount p + e.length*(p.length+e.length) ≤ amount q := by
+d61 1
+a61 1
+    exact ⟨p,c,by simp,h,by simp⟩
+d68 3
+a70 5
+    refine ⟨_,c,?_,.inl (by simp),?_⟩
+    · simp only [block,List.length_append,List.length_singleton,upLength]
+      omega
+    · rw [block,List.append_assoc (p++[-1]),List.length_singleton,Nat.one_mul]
+      exact pay _ _
+d74 14
+a87 5
+    refine ⟨_,upZero ok (by omega),?_,.inl (by simp [block]),?_⟩
+    · simp only [block,List.length_append,List.length_singleton,upLength]
+      omega
+    · rw [List.length_singleton,Nat.one_mul]
+      exact pay _ _
+d89 2
+a90 3
+theorem massDrain (d : Drains w e n) (ok : Legal w) (h : Ready p e) :
+    ∃ q, Cuts n (block p (-1) w) (q++[-1]) ∧ p.length+2*e.length≤q.length ∧
+      amount p + e.length*(p.length+e.length) ≤ amount q := by
+d93 1
+a93 1
+    refine ⟨p,?_,by simp,by simp⟩
+d96 23
+a118 11
+  | @more w v f l n s _ ih =>
+    obtain ⟨q,c,le,h',left⟩ := bill s ok h
+    obtain ⟨z,u,b,right⟩ := ih (s.legal ok) h'
+    refine ⟨z,.more c u,?_,?_⟩
+    · rw [List.length_append]; omega
+    · rw [List.length_append]
+      have more := Nat.mul_le_mul_left l.length (Nat.add_le_add_right le l.length)
+      simp only [Nat.add_mul,Nat.mul_add,Nat.mul_left_comm l.length 2,
+        Nat.mul_comm l.length f.length] at more ⊢
+      rw [Nat.mul_add] at left right
+      omega
+d120 4
+a123 2
+#print axioms massDrain
+end Bud
+@ BudTherm33b
+d17 1
+a17 4
+  | 11, 1 => some (1, true, 22)
+  | 12, 0 => some (0, true, 32)
+  | 13, 0 => some (0, true, 42)
+  | 42, 1 => some (1, true, 35)
+d42 1
+a42 1
+  | 26, 0 => some (1, false, 11)
+d62 1
+a62 1
+  | 37, 0 => some (1, true, 12)
+d74 1
+a74 1
+  if q < 43 ∧ a < 2 then core q a else none
+d81 13
+d98 1
+a98 1
+/-- Exactly n transitions. Padding at 32 exposes implicit blank cells without a transition. -/
+a102 2
+  | pad {n : Nat} {l : Band} {c : Cfg} (z : Exact n (R 32 l [0,0]) c) : Exact n (R 32 l []) c
+
+d109 4
+a112 1
+  | pad _ ih => exact .pad (ih v)
+d153 2
+a154 3
+theorem limit36 (l : Band) : Exact 7 (R 36 l []) (L 31 l (S ++ M)) := by
+  exact .cons rfl (.cons rfl (.cons rfl (.pad
+    (.cons rfl (.cons rfl (.cons rfl (.cons rfl (.refl _))))))))
+d169 1
+a169 1
+    Exact ((enc w).length + 7) (R 36 l (enc w)) (L 31 ((code false w).reverse ++ l) (S ++ M)) := by
+d191 2
+a192 2
+    Exact (5 + ((enc w).length + 7)) (R 15 l (S ++ O ++ enc w))
+      (L 31 ((code false w).reverse ++ H.reverse ++ S.reverse ++ l) (S ++ M)) := by
+d384 1
+a384 1
+    Exact (2 * (5 + (enc w).length) + 5)
+d388 1
+a388 1
+  have q := recv (H.reverse ++ (S.reverse ++ l)) (S ++ M) w
+d422 1
+a422 1
+    2*(5 + (enc (a ++ u)).length) + 5 + cost d a (u ++ [.s,.m])
