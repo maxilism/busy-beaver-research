@@ -113,6 +113,8 @@ For the tape-restoring detours, each manifest records the seven-state table and 
 
 For [BudPlus](../proofs/binary/budplus-31/), run `sh proofs/binary/budplus-31/verify.sh` to check all 62 actions and the first 465 steps from blank. The [full proof](../proofs/binary/budplus-31/#verification) uses Lean 4.11.0 and ctpoyo’s B33b archive.
 
+For [Thirteen](../proofs/binary/thirteen-32/), run `sh proofs/binary/thirteen-32/verify.sh` to check all 64 actions and the first 2,448 steps from blank. The [comparison with B33b](../proofs/binary/thirteen-32/#verification) uses Lean 4.11.0 and the same archive.
+
 The [BB(22) and BB(23) Hydra reflection package](../proofs/binary/hydra-22-23/) checks the canonical `1RB`-TNF tables (`M22_NAT_TNF`, `M23_F3_TNF`), blank-tape boots, 2-bit block bisimulation, reflection counters, terminal halts, all-$`m \ge 3`$ Tower Law 2, and Base-$`\omega`$ even-exit in Lean 4.36.0 (`50` audited theorems) alongside a standard-library Python verifier:
 
 ```sh

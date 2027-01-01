@@ -17,6 +17,7 @@ maxilism · CC BY 4.0
 | 23 | [EPS0P1 (`W16_BB23_EPS0P1`)](../../notes/eps0p1.md) | [EPS0P1 verifier](hydra-23/) |
 | 25, 26, 28, 29, 31, and 32 | [LPrSS self-reflection (`LPRSS25_F2` to `LPRSS32_F4`)](lprss-reflect-25-32/PROOF.md) | [Lean 4.36.0 + Python verifier](lprss-reflect-25-32/) |
 | 31 | [BudPlus](budplus-31/) | [Binary table](budplus-31/BudPlus.tm) and [Lean proof](budplus-31/source/NewJoin.lean) |
+| 32 | [Thirteen and B33b](thirteen-32/) | [Binary table](thirteen-32/Thirteen.tm) and [Lean comparison](thirteen-32/source/Comparison.lean) |
 | 32 and 33 | [ULPRSS (`ULPRSS32_F4`, `ULPRSS33_F8`)](../../notes/ulprss-32-33.md) | [ULPRSS verifier](ulprss-32-33/) |
 | 33 | First period 64 in row 17 of a finite Laver table, assuming ZFC + I3 | [Table and proof](laver-33/) |
 | 42 | [Destructive-`#` Buchholz / PSS (`BB42_BHO_TNF`, with proof erratum)](buchholz-42/PROOF.md) | [Lean 4.36.0 + Python verifiers (incl. `verify_erratum.py`)](buchholz-42/) |
