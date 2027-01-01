@@ -10,6 +10,8 @@ The [release index](../README.md#milestone-constructions) links each threshold t
 
 The machine indexes group tables by [two](../proofs/binary/), [three](../proofs/ternary/) or [four](../proofs/four-symbol/) tape symbols. The [instruction-limited index](../proofs/instructions/) counts defined state and symbol pairs.
 
+The [multisymbol Free Return proofs](../proofs/families/free-return/#verify) use Lean 4.36.0 and `leanchecker` to check all five tables and their lower bounds on running time from blank.
+
 For the packages below, run `sh verify.sh` in the linked directory. The fast checks run offline. Each package documents its inputs and any longer replay.
 
 | Construction | What the verification materials cover |
